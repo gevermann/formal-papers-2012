@@ -52,6 +52,15 @@ $O(N^{1-\eta})$ for some $\eta > 0$. -/
         (n : ℤ) ∈ admissibleCurvatures v₀ ∧ (n : ℤ) ∉ gasketCurvatures v₀)).card : ℝ) ≤
         C * (N : ℝ) ^ (1 - η)
 
+private lemma card_mul_le_sum_range {S : Finset ℕ} {N : ℕ} {f : ℕ → ℝ} {c : ℝ}
+    (hsub : S ⊆ Finset.range N) (hpt : ∀ n ∈ S, c ≤ f n) (hf_nn : ∀ n, 0 ≤ f n) :
+    (S.card : ℝ) * c ≤ ∑ n ∈ Finset.range N, f n := by
+  calc (S.card : ℝ) * c
+      = ∑ _n ∈ S, c := by rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ ∑ n ∈ S, f n := Finset.sum_le_sum hpt
+    _ ≤ ∑ n ∈ Finset.range N, f n :=
+        Finset.sum_le_sum_of_subset_of_nonneg hsub (fun n _ _ ↦ hf_nn n)
+
 /-- **Theorem 3.2 $\implies$ Theorem 3.1** (`thm:CircMeth` $\implies$ `thm:RNU`):
 Given $\mathcal{R}_N^U = \mathcal{M}_N^U + \mathcal{E}_N^U$ with major-arc lower bound
 $\mathcal{M}_N^U(n) \ge c_1 \mathfrak{S}(n) T^{\delta-1}$ outside an exceptional set $E_1$,
@@ -79,8 +88,7 @@ theorem thm_3_1_of_thm_3_2
   have hZ_pt : ∀ n ∈ Z,
       ((c₁ * c₂ * (N : ℝ) ^ (-ε) * T ^ (δ - 1)) / 2) ^ 2 ≤ (E_N_U n) ^ 2 := by
     intro n hn
-    have hn_adm : n ∈ adm := (Finset.mem_filter.mp hn).1
-    have hlt : R_N_U n < (1 / 2 : ℝ) * M_N_U n := (Finset.mem_filter.mp hn).2
+    obtain ⟨hn_adm, hlt⟩ := Finset.mem_filter.mp hn
     have hM := hM_lb n hn_adm
     have hS := hsing_lb n hn_adm
     have hc₁S : c₁ * (c₂ * (N : ℝ) ^ (-ε)) * T ^ (δ - 1) ≤ M_N_U n := by
@@ -96,16 +104,12 @@ theorem thm_3_1_of_thm_3_2
     calc ((c₁ * c₂ * (N : ℝ) ^ (-ε) * T ^ (δ - 1)) / 2) ^ 2
         ≤ (-E_N_U n) ^ 2 := sq_le_sq' (by linarith) hM_half
       _ = (E_N_U n) ^ 2 := neg_sq _
-  have hZ_sub : Z ⊆ Finset.range N := fun n hn ↦
-    Finset.mem_range.mpr (hadm_lt n (Finset.mem_filter.mp hn).1)
+  have hZ_sub : Z ⊆ Finset.range N := fun n hn ↦ by
+    obtain ⟨hn_adm, _⟩ := Finset.mem_filter.mp hn
+    exact Finset.mem_range.mpr (hadm_lt n hn_adm)
   have hsum_Z : (Z.card : ℝ) * ((c₁ * c₂ * (N : ℝ) ^ (-ε) * T ^ (δ - 1)) / 2) ^ 2 ≤
-      ∑ n ∈ Finset.range N, (E_N_U n) ^ 2 := by
-    calc (Z.card : ℝ) * ((c₁ * c₂ * (N : ℝ) ^ (-ε) * T ^ (δ - 1)) / 2) ^ 2
-        = ∑ _n ∈ Z, ((c₁ * c₂ * (N : ℝ) ^ (-ε) * T ^ (δ - 1)) / 2) ^ 2 := by
-          rw [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ ∑ n ∈ Z, (E_N_U n) ^ 2 := Finset.sum_le_sum hZ_pt
-      _ ≤ ∑ n ∈ Finset.range N, (E_N_U n) ^ 2 :=
-          Finset.sum_le_sum_of_subset_of_nonneg hZ_sub (fun _ _ _ ↦ sq_nonneg _)
+      ∑ n ∈ Finset.range N, (E_N_U n) ^ 2 :=
+    card_mul_le_sum_range hZ_sub hZ_pt (fun n ↦ sq_nonneg (E_N_U n))
   have hsum_le := hsum_Z.trans hE_l2
   have hpow_T : (T ^ (δ - 1)) ^ 2 = T ^ (2 * (δ - 1)) := by
     rw [← Real.rpow_natCast, ← Real.rpow_mul hT.le]; ring_nf
@@ -166,26 +170,20 @@ theorem thm_1_2_of_thm_3_1
     rw [Finset.card_union_of_disjoint hdisj, Nat.cast_add]
   have hZW_c : (Z \ W).card ≤ (adm \ W).card :=
     Finset.card_le_card (Finset.sdiff_subset_sdiff (Finset.filter_subset _ _) Finset.Subset.rfl)
-  have hZW_sub : Z ∩ W ⊆ Finset.range N := fun n hn ↦
-    Finset.mem_range.mpr (hadm_lt n (hW_sub (Finset.mem_inter.mp hn).2))
+  have hZW_sub : Z ∩ W ⊆ Finset.range N := fun n hn ↦ by
+    obtain ⟨_, hnW⟩ := Finset.mem_inter.mp hn
+    exact Finset.mem_range.mpr (hadm_lt n (hW_sub hnW))
   have hZW_pt : ∀ n ∈ Z ∩ W,
       c₁ * c₂ * (N : ℝ) ^ (-ε) * T ^ (δ - 1) ≤ |R_N n - R_N_U n| := by
     intro n hn
-    have hnZ := (Finset.mem_inter.mp hn).1
-    have hnW := (Finset.mem_inter.mp hn).2
-    have hR0 : R_N n = 0 := (Finset.mem_filter.mp hnZ).2
+    obtain ⟨hnZ, hnW⟩ := Finset.mem_inter.mp hn
+    obtain ⟨_, hR0⟩ := Finset.mem_filter.mp hnZ
     have hlb := hRNU_lb n hnW
     rw [hR0, zero_sub, abs_neg]
     exact hlb.trans (le_abs_self _)
   have hZW_sum : ((Z ∩ W).card : ℝ) * (c₁ * c₂ * (N : ℝ) ^ (-ε) * T ^ (δ - 1)) ≤
-      C₂ * T ^ δ * X ^ 2 / U := by
-    calc ((Z ∩ W).card : ℝ) * (c₁ * c₂ * (N : ℝ) ^ (-ε) * T ^ (δ - 1))
-        = ∑ _n ∈ Z ∩ W, (c₁ * c₂ * (N : ℝ) ^ (-ε) * T ^ (δ - 1)) := by
-          rw [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ ∑ n ∈ Z ∩ W, |R_N n - R_N_U n| := Finset.sum_le_sum hZW_pt
-      _ ≤ ∑ n ∈ Finset.range N, |R_N n - R_N_U n| :=
-          Finset.sum_le_sum_of_subset_of_nonneg hZW_sub (fun _ _ _ ↦ abs_nonneg _)
-      _ ≤ C₂ * T ^ δ * X ^ 2 / U := hL1
+      C₂ * T ^ δ * X ^ 2 / U :=
+    (card_mul_le_sum_range hZW_sub hZW_pt (fun n ↦ abs_nonneg (R_N n - R_N_U n))).trans hL1
   have hZW_card : ((Z ∩ W).card : ℝ) ≤ (C₂ / (c₁ * c₂)) * ((T * X ^ 2) / U) * (N : ℝ) ^ ε := by
     rw [← le_div_iff₀ hstep_pos] at hZW_sum
     have hT_split : T ^ δ / T ^ (δ - 1) = T := by

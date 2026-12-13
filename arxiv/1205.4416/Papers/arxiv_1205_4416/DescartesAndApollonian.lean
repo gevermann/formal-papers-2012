@@ -7,10 +7,6 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 -/
 module
 
-public import Mathlib.Data.Matrix.Basic
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import Mathlib.Algebra.Group.Subgroup.Basic
-public import Mathlib.Data.Int.GCD
 public import PaperLib.Geometry.Euclidean.DescartesCircle.Basic
 
 /-!
@@ -43,7 +39,8 @@ over $\mathbb{Z}$. -/
 
 theorem descartesFormR_eq_paperLib (v : Fin 4 → ℝ) :
     descartesFormR v = 2 * EuclideanGeometry.descartesQuadForm 2 v := by
-  simp [descartesFormR, EuclideanGeometry.descartesQuadForm, Fin.sum_univ_four]
+  dsimp only [descartesFormR, EuclideanGeometry.descartesQuadForm]
+  rw [Fin.sum_univ_four, Fin.sum_univ_four]
   ring
 
 /-- First Apollonian reflection $S_1$. -/
@@ -229,8 +226,9 @@ theorem JMatInv_mul : JMatInv * JMat = 1 := by
   fin_cases i <;> fin_cases j <;>
     simp [JMat, JMatInv, Matrix.mul_apply, Fin.sum_univ_four] <;> norm_num
 
-/-- The spin homomorphism $\rho : \mathrm{SL}_2(\mathbb{R}) \to \mathrm{SL}_4(\mathbb{R})$
-from (2.9) of Bourgain–Kontorovich. -/
+/-- The spin map $\rho : \mathrm{M}_2(\mathbb{R}) \to \mathrm{M}_4(\mathbb{R})$
+from (2.9) of Bourgain–Kontorovich (restricting to an anti-homomorphism
+$\mathrm{SL}_2(\mathbb{R}) \to \mathrm{SL}_4(\mathbb{R})$, see `spinHom_mul`). -/
 @[expose] def spinHom (g : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
   !![1, 0, 0, 0;
      0, g 0 0 ^ 2, 2 * g 0 0 * g 1 0, g 1 0 ^ 2;
@@ -284,7 +282,9 @@ theorem xiMat_eq_conj_spin (a c x y : ℤ) :
 
 private lemma descartesFormR_JMat_mulVec (w : Fin 4 → ℝ) :
     descartesFormR (JMat *ᵥ w) = 4 * (w 0 ^ 2 + w 2 ^ 2 - w 1 * w 3) := by
-  simp [descartesFormR, JMat, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
+  dsimp only [descartesFormR, JMat, Matrix.mulVec, dotProduct]
+  simp_rw [Fin.sum_univ_four, Matrix.of_apply]
+  norm_num
   ring
 
 private lemma spinHom_preserves_cone (g : Matrix (Fin 2) (Fin 2) ℝ) (hg : g.det = 1)

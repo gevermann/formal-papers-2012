@@ -8,7 +8,6 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Basic.Real.Basic
@@ -129,8 +128,7 @@ private lemma diff_sq_finProd_le {G : Type*} [Fintype G] [Group G]
         _ = ((k + 1 : ℕ) : ℝ) *
               (∑ g : G, (f ((h 0)⁻¹ * g) - f g) ^ 2 +
                 (∑ g : G, (f (t⁻¹ * ((h 0)⁻¹ * g)) - f ((h 0)⁻¹ * g)) ^ 2) / (k : ℝ)) := by
-            simp only [← Finset.mul_sum, Finset.sum_add_distrib, div_eq_mul_inv]
-            rw [Finset.sum_mul]
+            simp_rw [← Finset.mul_sum, Finset.sum_add_distrib, div_eq_mul_inv, ← Finset.sum_mul]
         _ = ((k + 1 : ℕ) : ℝ) *
               (∑ g : G, (f ((h 0)⁻¹ * g) - f g) ^ 2 +
                 (∑ g : G, (f (t⁻¹ * g) - f g) ^ 2) / (k : ℝ)) := by rw [hshift]
@@ -160,7 +158,116 @@ private lemma exists_factor_step_lb {G : Type*} [Fintype G] [Group G]
   have hk_pos : (0 : ℝ) < k := Nat.cast_pos.mpr hk
   nlinarith
 
-/-- **Lemma A.2 (Varjú's Spectral Gap Transference)**:
+private lemma subgroup_avg_inv {G : Type*} [Group G]
+    (H₀ : Subgroup G) [Fintype H₀] (f : G → ℝ) (y : H₀) (g : G) :
+    (∑ x : H₀, f (x.val * (y.val * g))) / (Fintype.card H₀ : ℝ) =
+      (∑ x : H₀, f (x.val * g)) / (Fintype.card H₀ : ℝ) := by
+  congr 1
+  exact Fintype.sum_equiv (Equiv.mulRight y) _ _ (fun x ↦ by simp [mul_assoc])
+
+private lemma subgroup_orth_mean_zero {G : Type*} [Fintype G] [Group G]
+    (H₀ : Subgroup G) [Fintype H₀] (u v : G → ℝ)
+    (hu : ∀ x : H₀, ∀ g : G, u (x.val * g) = u g)
+    (hv : ∀ g : G, ∑ x : H₀, v (x.val * g) = 0) :
+    ∑ g : G, u g * v g = 0 := by
+  have hH₀_pos : (0 : ℝ) < Fintype.card H₀ := Nat.cast_pos.mpr Fintype.card_pos
+  have hN_sum : (Fintype.card H₀ : ℝ) * ∑ g : G, u g * v g = 0 := by
+    calc (Fintype.card H₀ : ℝ) * ∑ g : G, u g * v g
+        = ∑ _x : H₀, ∑ g : G, u g * v g := by
+          rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      _ = ∑ x : H₀, ∑ g : G, u (x.val * g) * v (x.val * g) :=
+          Finset.sum_congr rfl fun x _ ↦ (sum_left_mul_eq x.val (fun g ↦ u g * v g)).symm
+      _ = ∑ x : H₀, ∑ g : G, u g * v (x.val * g) :=
+          Finset.sum_congr rfl fun x _ ↦
+            Finset.sum_congr rfl fun g _ ↦ by rw [hu x g]
+      _ = ∑ g : G, u g * ∑ x : H₀, v (x.val * g) := by
+          rw [Finset.sum_comm]
+          exact Finset.sum_congr rfl fun g _ ↦ by rw [Finset.mul_sum]
+      _ = 0 := by simp [hv]
+  exact (mul_eq_zero.mp hN_sum).resolve_left hH₀_pos.ne'
+
+private lemma subgroup_gap_lift {G : Type*} [Fintype G] [Group G]
+    (H₀ : Subgroup G) [Fintype H₀] (S₀ : Finset G)
+    (hS₀_sub : ∀ s ∈ S₀, s ∈ H₀) (γ : ℝ) (f₂ : G → ℝ)
+    (hf₂_mean : ∀ g : G, ∑ x : H₀, f₂ (x.val * g) = 0)
+    (hgap : ∀ φ : H₀ → ℝ, (∑ x : H₀, φ x = 0) →
+      γ * ∑ x : H₀, φ x ^ 2 ≤
+        ∑ x : H₀, φ x ^ 2 -
+          (∑ s : S₀, ∑ x : H₀,
+            φ ⟨s.val * x.val, H₀.mul_mem (hS₀_sub s.val s.property) x.property⟩ * φ x) /
+            (S₀.card : ℝ)) :
+    γ * ∑ g : G, f₂ g ^ 2 ≤
+      ∑ g : G, f₂ g ^ 2 - (∑ s ∈ S₀, ∑ g : G, f₂ (s * g) * f₂ g) / (S₀.card : ℝ) := by
+  have hH₀_pos : (0 : ℝ) < Fintype.card H₀ := Nat.cast_pos.mpr Fintype.card_pos
+  let N : ℝ := Fintype.card H₀
+  have hcoset : ∀ g : G,
+      γ * ∑ x : H₀, f₂ (x.val * g) ^ 2 ≤
+        ∑ x : H₀, f₂ (x.val * g) ^ 2 -
+          (∑ s : S₀, ∑ x : H₀, f₂ (s.val * (x.val * g)) * f₂ (x.val * g)) / (S₀.card : ℝ) :=
+    fun g ↦ by simpa [mul_assoc] using hgap (fun x ↦ f₂ (x.val * g)) (hf₂_mean g)
+  have hsum_g := Finset.sum_le_sum fun g (_ : g ∈ (Finset.univ : Finset G)) ↦ hcoset g
+  have hnorm_f₂ : ∑ g : G, ∑ x : H₀, f₂ (x.val * g) ^ 2 = N * ∑ g : G, f₂ g ^ 2 := by
+    rw [Finset.sum_comm]
+    calc ∑ x : H₀, ∑ g : G, f₂ (x.val * g) ^ 2
+        = ∑ _x : H₀, ∑ g : G, f₂ g ^ 2 :=
+          Finset.sum_congr rfl fun x _ ↦ sum_left_mul_eq x.val (fun g ↦ f₂ g ^ 2)
+      _ = N * ∑ g : G, f₂ g ^ 2 := by
+          rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  have hinner_f₂ : ∑ g : G, ∑ s : S₀, ∑ x : H₀, f₂ (s.val * (x.val * g)) * f₂ (x.val * g) =
+      N * ∑ s ∈ S₀, ∑ g : G, f₂ (s * g) * f₂ g := by
+    rw [Finset.sum_comm]
+    calc ∑ s : S₀, ∑ g : G, ∑ x : H₀, f₂ (s.val * (x.val * g)) * f₂ (x.val * g)
+        = ∑ s : S₀, ∑ x : H₀, ∑ g : G, f₂ (s.val * (x.val * g)) * f₂ (x.val * g) :=
+          Finset.sum_congr rfl fun s _ ↦ Finset.sum_comm
+      _ = ∑ s : S₀, ∑ _x : H₀, ∑ g : G, f₂ (s.val * g) * f₂ g :=
+          Finset.sum_congr rfl fun s _ ↦ Finset.sum_congr rfl fun x _ ↦
+            sum_left_mul_eq x.val (fun g ↦ f₂ (s.val * g) * f₂ g)
+      _ = N * ∑ s : S₀, ∑ g : G, f₂ (s.val * g) * f₂ g := by
+          simp_rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Finset.mul_sum]
+          rfl
+      _ = N * ∑ s ∈ S₀, ∑ g : G, f₂ (s * g) * f₂ g :=
+          congrArg (N * ·) (Finset.sum_coe_sort S₀ (fun s ↦ ∑ g : G, f₂ (s * g) * f₂ g))
+  rw [← Finset.mul_sum, Finset.sum_sub_distrib] at hsum_g
+  simp_rw [div_eq_mul_inv] at hsum_g
+  rw [← Finset.sum_mul] at hsum_g
+  simp_rw [← div_eq_mul_inv] at hsum_g
+  rw [hnorm_f₂, hinner_f₂] at hsum_g
+  have h1 : N * (γ * ∑ g : G, f₂ g ^ 2) ≤
+      N * (∑ g : G, f₂ g ^ 2 - (∑ s ∈ S₀, ∑ g : G, f₂ (s * g) * f₂ g) / (S₀.card : ℝ)) := by
+    calc N * (γ * ∑ g : G, f₂ g ^ 2) = γ * (N * ∑ g : G, f₂ g ^ 2) := by ring
+      _ ≤ N * ∑ g : G, f₂ g ^ 2 -
+            (N * ∑ s ∈ S₀, ∑ g : G, f₂ (s * g) * f₂ g) / (S₀.card : ℝ) := hsum_g
+      _ = N * (∑ g : G, f₂ g ^ 2 -
+            (∑ s ∈ S₀, ∑ g : G, f₂ (s * g) * f₂ g) / (S₀.card : ℝ)) := by ring
+  exact le_of_mul_le_mul_left h1 hH₀_pos
+
+private lemma subgroup_sub_eq_of_orth {G : Type*} [Fintype G] [Group G]
+    (H₀ : Subgroup G) (f f₁ f₂ : G → ℝ)
+    (hf_eq : ∀ g : G, f g = f₁ g + f₂ g)
+    (hf₁_inv : ∀ x : H₀, ∀ g : G, f₁ (x.val * g) = f₁ g)
+    (hf₁_orth : ∀ u : G → ℝ, (∀ x : H₀, ∀ g : G, u (x.val * g) = u g) →
+      ∑ g : G, u g * f₂ g = 0)
+    (s : G) (hsH : s ∈ H₀) :
+    ∑ g : G, f g ^ 2 - ∑ g : G, f (s * g) * f g =
+      ∑ g : G, f₂ g ^ 2 - ∑ g : G, f₂ (s * g) * f₂ g := by
+  have hnorm_split : ∑ g : G, f g ^ 2 = ∑ g : G, f₁ g ^ 2 + ∑ g : G, f₂ g ^ 2 := by
+    have hpt : ∀ g : G, f g ^ 2 = f₁ g ^ 2 + f₂ g ^ 2 + 2 * (f₁ g * f₂ g) := fun g ↦ by
+      rw [hf_eq g]; ring
+    simp_rw [hpt, Finset.sum_add_distrib, ← Finset.mul_sum]
+    rw [hf₁_orth f₁ hf₁_inv, mul_zero, add_zero]
+  have hinner_split : ∑ g : G, f (s * g) * f g =
+      ∑ g : G, f₁ g ^ 2 + ∑ g : G, f₂ (s * g) * f₂ g := by
+    have h1 : ∀ g : G, f₁ (s * g) = f₁ g := fun g ↦ hf₁_inv ⟨s, hsH⟩ g
+    have hpt : ∀ g : G, f (s * g) * f g =
+        f₁ g ^ 2 + f₂ (s * g) * f₂ g + f₁ g * f₂ g + f₁ (s * g) * f₂ (s * g) := fun g ↦ by
+      rw [hf_eq (s * g), hf_eq g, h1 g]; ring
+    simp_rw [hpt, Finset.sum_add_distrib]
+    rw [hf₁_orth f₁ hf₁_inv, sum_left_mul_eq s (fun g ↦ f₁ g * f₂ g),
+      hf₁_orth f₁ hf₁_inv, add_zero, add_zero]
+  rw [hnorm_split, hinner_split]
+  ring
+
+/-- **Lemma A.2 (Varjú's Spectral Gap Transference, `lm_transference`)**:
 Let $G$ be a finite group, $S \subseteq G$ a nonempty subset, and $H_0, \dots, H_{k-1} \le G$
 ($k \ge 1$) subgroups such that every $g \in G$ can be written as $g = h_0 \cdots h_{k-1}$
 with $h_i \in H_i$. Suppose each $(H_i, S \cap H_i)$ has Rayleigh-quotient spectral gap
@@ -181,7 +288,8 @@ theorem lemma_A_2_transference {G : Type*} [Fintype G] [Group G]
       gap i * ∑ x : H i, φ x ^ 2 ≤
         ∑ x : H i, φ x ^ 2 -
           (∑ s : S.filter (· ∈ H i), ∑ x : H i,
-            φ ⟨s.1 * x.1, (H i).mul_mem (Finset.mem_filter.mp s.2).2 x.2⟩ * φ x) /
+            φ ⟨s.val * x.val, (H i).mul_mem (Finset.mem_filter.mp s.property).right x.property⟩ *
+              φ x) /
             ((S.filter (· ∈ H i)).card : ℝ))
     (f : G → ℝ) (hf0 : ∑ g : G, f g = 0) :
     (Finset.univ.inf' Finset.univ_nonempty fun i : Fin k ↦
@@ -210,21 +318,14 @@ theorem lemma_A_2_transference {G : Type*} [Fintype G] [Group G]
   by_cases hS₀ : S₀.Nonempty
   · have hS₀_pos : (0 : ℝ) < S₀.card := Nat.cast_pos.mpr hS₀.card_pos
     have hH₀_pos : (0 : ℝ) < Fintype.card H₀ := Nat.cast_pos.mpr Fintype.card_pos
-    let N : ℝ := Fintype.card H₀
-    let f₁ : G → ℝ := fun g ↦ (∑ x : H₀, f (x.1 * g)) / N
+    let f₁ : G → ℝ := fun g ↦ (∑ x : H₀, f (x.val * g)) / (Fintype.card H₀ : ℝ)
     let f₂ : G → ℝ := fun g ↦ f g - f₁ g
-    have hf₁_inv : ∀ y : H₀, ∀ g : G, f₁ (y.1 * g) = f₁ g := by
-      intro y g
-      dsimp [f₁]
-      congr 1
-      exact Fintype.sum_equiv (Equiv.mulRight y) _ _ (fun x ↦ by simp [mul_assoc])
-    have hf₂_diff : ∀ g : G,
-        f₂ ((h i₀)⁻¹ * g) - f₂ g = f ((h i₀)⁻¹ * g) - f g := by
+    have hf₁_inv : ∀ y : H₀, ∀ g : G, f₁ (y.val * g) = f₁ g :=
+      fun y g ↦ subgroup_avg_inv H₀ f y g
+    have hf₂_diff : ∀ g : G, f₂ ((h i₀)⁻¹ * g) - f₂ g = f ((h i₀)⁻¹ * g) - f g := by
       intro g
-      let y : H₀ := ⟨(h i₀)⁻¹, H₀.inv_mem (hh i₀)⟩
-      have hy : f₁ ((h i₀)⁻¹ * g) = f₁ g := hf₁_inv y g
-      dsimp [f₂]
-      linarith
+      have hy : f₁ ((h i₀)⁻¹ * g) = f₁ g := hf₁_inv ⟨(h i₀)⁻¹, H₀.inv_mem (hh i₀)⟩ g
+      dsimp [f₂]; linarith
     have hf₂_lb : ∑ g : G, f g ^ 2 ≤ 2 * (k : ℝ) ^ 2 * ∑ g : G, f₂ g ^ 2 := by
       have h4 : ∑ g : G, (f ((h i₀)⁻¹ * g) - f g) ^ 2 ≤ 4 * ∑ g : G, f₂ g ^ 2 := by
         have hpt : ∀ g : G, (f ((h i₀)⁻¹ * g) - f g) ^ 2 ≤
@@ -241,97 +342,27 @@ theorem lemma_A_2_transference {G : Type*} [Fintype G] [Group G]
           _ = 4 * ∑ g : G, f₂ g ^ 2 := by
               rw [sum_left_mul_eq (h i₀)⁻¹ (fun g ↦ f₂ g ^ 2)]; ring
       nlinarith
-    have hf₂_mean : ∀ g : G, ∑ x : H₀, f₂ (x.1 * g) = 0 := by
+    have hf₂_mean : ∀ g : G, ∑ x : H₀, f₂ (x.val * g) = 0 := by
       intro g
-      have h1 : ∀ x : H₀, f₁ (x.1 * g) = f₁ g := fun x ↦ hf₁_inv x g
-      simp only [f₂, Finset.sum_sub_distrib, h1, Finset.sum_const, Finset.card_univ,
-        nsmul_eq_mul]
+      have h1 : ∀ x : H₀, f₁ (x.val * g) = f₁ g := fun x ↦ hf₁_inv x g
+      simp only [f₂, Finset.sum_sub_distrib, h1, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
       dsimp [f₁]
       rw [mul_div_cancel₀ _ hH₀_pos.ne']
       ring
-    have hf₁_orth : ∀ u : G → ℝ, (∀ x : H₀, ∀ g : G, u (x.1 * g) = u g) →
-        ∑ g : G, u g * f₂ g = 0 := by
-      intro u hu
-      have hN_sum : N * ∑ g : G, u g * f₂ g = 0 := by
-        calc N * ∑ g : G, u g * f₂ g
-            = ∑ _x : H₀, ∑ g : G, u g * f₂ g := by
-              rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-          _ = ∑ x : H₀, ∑ g : G, u (x.1 * g) * f₂ (x.1 * g) := by
-              refine Finset.sum_congr rfl fun x _ ↦ ?_
-              exact (sum_left_mul_eq x.1 (fun g ↦ u g * f₂ g)).symm
-          _ = ∑ x : H₀, ∑ g : G, u g * f₂ (x.1 * g) := by
-              refine Finset.sum_congr rfl fun x _ ↦
-                Finset.sum_congr rfl fun g _ ↦ by rw [hu x g]
-          _ = ∑ g : G, u g * ∑ x : H₀, f₂ (x.1 * g) := by
-              rw [Finset.sum_comm]
-              refine Finset.sum_congr rfl fun g _ ↦ by rw [Finset.mul_sum]
-          _ = 0 := by simp [hf₂_mean]
-      exact (mul_eq_zero.mp hN_sum).resolve_left hH₀_pos.ne'
+    have hf₁_orth : ∀ u : G → ℝ, (∀ x : H₀, ∀ g : G, u (x.val * g) = u g) →
+        ∑ g : G, u g * f₂ g = 0 :=
+      fun u hu ↦ subgroup_orth_mean_zero H₀ u f₂ hu hf₂_mean
     have hgap_f₂ : gap i₀ * ∑ g : G, f₂ g ^ 2 ≤
-        ∑ g : G, f₂ g ^ 2 - (∑ s ∈ S₀, ∑ g : G, f₂ (s * g) * f₂ g) / (S₀.card : ℝ) := by
-      have hcoset : ∀ g : G,
-          gap i₀ * ∑ x : H₀, f₂ (x.1 * g) ^ 2 ≤
-            ∑ x : H₀, f₂ (x.1 * g) ^ 2 -
-              (∑ s : S₀, ∑ x : H₀, f₂ (s.1 * (x.1 * g)) * f₂ (x.1 * g)) / (S₀.card : ℝ) := by
-        intro g
-        simpa [mul_assoc] using hgap i₀ (fun x ↦ f₂ (x.1 * g)) (hf₂_mean g) hS₀
-      have hsum_g := Finset.sum_le_sum fun g (_ : g ∈ (Finset.univ : Finset G)) ↦ hcoset g
-      have hnorm_f₂ : ∑ g : G, ∑ x : H₀, f₂ (x.1 * g) ^ 2 = N * ∑ g : G, f₂ g ^ 2 := by
-        rw [Finset.sum_comm]
-        calc ∑ x : H₀, ∑ g : G, f₂ (x.1 * g) ^ 2
-            = ∑ _x : H₀, ∑ g : G, f₂ g ^ 2 :=
-              Finset.sum_congr rfl fun x _ ↦ sum_left_mul_eq x.1 (fun g ↦ f₂ g ^ 2)
-          _ = N * ∑ g : G, f₂ g ^ 2 := by
-              rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-      have hinner_f₂ : ∑ g : G, ∑ s : S₀, ∑ x : H₀, f₂ (s.1 * (x.1 * g)) * f₂ (x.1 * g) =
-          N * ∑ s ∈ S₀, ∑ g : G, f₂ (s * g) * f₂ g := by
-        rw [Finset.sum_comm]
-        calc ∑ s : S₀, ∑ g : G, ∑ x : H₀, f₂ (s.1 * (x.1 * g)) * f₂ (x.1 * g)
-            = ∑ s : S₀, ∑ x : H₀, ∑ g : G, f₂ (s.1 * (x.1 * g)) * f₂ (x.1 * g) := by
-              refine Finset.sum_congr rfl fun s _ ↦ Finset.sum_comm
-          _ = ∑ s : S₀, ∑ _x : H₀, ∑ g : G, f₂ (s.1 * g) * f₂ g := by
-              refine Finset.sum_congr rfl fun s _ ↦ Finset.sum_congr rfl fun x _ ↦ ?_
-              exact sum_left_mul_eq x.1 (fun g ↦ f₂ (s.1 * g) * f₂ g)
-          _ = N * ∑ s : S₀, ∑ g : G, f₂ (s.1 * g) * f₂ g := by
-              simp_rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Finset.mul_sum]
-              rfl
-          _ = N * ∑ s ∈ S₀, ∑ g : G, f₂ (s * g) * f₂ g :=
-              congrArg (N * ·) (Finset.sum_coe_sort S₀ (fun s ↦ ∑ g : G, f₂ (s * g) * f₂ g))
-      rw [← Finset.mul_sum, Finset.sum_sub_distrib] at hsum_g
-      simp_rw [div_eq_mul_inv] at hsum_g
-      rw [← Finset.sum_mul] at hsum_g
-      simp_rw [← div_eq_mul_inv] at hsum_g
-      rw [hnorm_f₂, hinner_f₂] at hsum_g
-      have h1 : N * (gap i₀ * ∑ g : G, f₂ g ^ 2) ≤
-          N * (∑ g : G, f₂ g ^ 2 - (∑ s ∈ S₀, ∑ g : G, f₂ (s * g) * f₂ g) / (S₀.card : ℝ)) := by
-        calc N * (gap i₀ * ∑ g : G, f₂ g ^ 2) = gap i₀ * (N * ∑ g : G, f₂ g ^ 2) := by ring
-          _ ≤ N * ∑ g : G, f₂ g ^ 2 -
-                (N * ∑ s ∈ S₀, ∑ g : G, f₂ (s * g) * f₂ g) / (S₀.card : ℝ) := hsum_g
-          _ = N * (∑ g : G, f₂ g ^ 2 -
-                (∑ s ∈ S₀, ∑ g : G, f₂ (s * g) * f₂ g) / (S₀.card : ℝ)) := by ring
-      exact le_of_mul_le_mul_left h1 hH₀_pos
+        ∑ g : G, f₂ g ^ 2 - (∑ s ∈ S₀, ∑ g : G, f₂ (s * g) * f₂ g) / (S₀.card : ℝ) :=
+      subgroup_gap_lift H₀ S₀ (fun s hs ↦ (Finset.mem_filter.mp hs).right) (gap i₀) f₂
+        hf₂_mean (fun φ hφ ↦ hgap i₀ φ hφ hS₀)
     have hf_sub_eq : ∀ s ∈ S₀,
         ∑ g : G, f g ^ 2 - ∑ g : G, f (s * g) * f g =
           ∑ g : G, f₂ g ^ 2 - ∑ g : G, f₂ (s * g) * f₂ g := by
       intro s hs
-      have hsH : s ∈ H₀ := (Finset.mem_filter.mp hs).2
-      have hf_eq : ∀ g : G, f g = f₁ g + f₂ g := fun g ↦ by dsimp [f₂]; ring
-      have hnorm_split : ∑ g : G, f g ^ 2 = ∑ g : G, f₁ g ^ 2 + ∑ g : G, f₂ g ^ 2 := by
-        have hpt : ∀ g : G, f g ^ 2 = f₁ g ^ 2 + f₂ g ^ 2 + 2 * (f₁ g * f₂ g) := by
-          intro g; rw [hf_eq g]; ring
-        simp_rw [hpt, Finset.sum_add_distrib, ← Finset.mul_sum]
-        rw [hf₁_orth f₁ hf₁_inv, mul_zero, add_zero]
-      have hinner_split : ∑ g : G, f (s * g) * f g =
-          ∑ g : G, f₁ g ^ 2 + ∑ g : G, f₂ (s * g) * f₂ g := by
-        have h1 : ∀ g : G, f₁ (s * g) = f₁ g := fun g ↦ hf₁_inv ⟨s, hsH⟩ g
-        have hpt : ∀ g : G, f (s * g) * f g =
-            f₁ g ^ 2 + f₂ (s * g) * f₂ g + f₁ g * f₂ g + f₁ (s * g) * f₂ (s * g) := by
-          intro g; rw [hf_eq (s * g), hf_eq g, h1 g]; ring
-        simp_rw [hpt, Finset.sum_add_distrib]
-        rw [hf₁_orth f₁ hf₁_inv, sum_left_mul_eq s (fun g ↦ f₁ g * f₂ g),
-          hf₁_orth f₁ hf₁_inv, add_zero, add_zero]
-      rw [hnorm_split, hinner_split]
-      ring
+      obtain ⟨_, hsH⟩ := Finset.mem_filter.mp hs
+      exact subgroup_sub_eq_of_orth H₀ f f₁ f₂ (fun g ↦ by dsimp [f₂]; ring)
+        hf₁_inv hf₁_orth s hsH
     have hS_split : ∑ s ∈ S, (∑ g : G, f g ^ 2 - ∑ g : G, f (s * g) * f g) ≥
         ∑ s ∈ S₀, (∑ g : G, f g ^ 2 - ∑ g : G, f (s * g) * f g) := by
       have hsub_nn : ∀ s ∈ S, 0 ≤ ∑ g : G, f g ^ 2 - ∑ g : G, f (s * g) * f g :=
@@ -339,8 +370,10 @@ theorem lemma_A_2_transference {G : Type*} [Fintype G] [Group G]
       have hS_eq := Finset.sum_filter_add_sum_filter_not S (· ∈ H₀)
         (fun s ↦ ∑ g : G, f g ^ 2 - ∑ g : G, f (s * g) * f g)
       have hrest_nn : 0 ≤ ∑ s ∈ S.filter (fun s ↦ s ∉ H₀),
-          (∑ g : G, f g ^ 2 - ∑ g : G, f (s * g) * f g) :=
-        Finset.sum_nonneg fun s hs ↦ hsub_nn s (Finset.mem_filter.mp hs).1
+          (∑ g : G, f g ^ 2 - ∑ g : G, f (s * g) * f g) := by
+        refine Finset.sum_nonneg fun s hs ↦ ?_
+        obtain ⟨hsS, _⟩ := Finset.mem_filter.mp hs
+        exact hsub_nn s hsS
       linarith
     have hS₀_sum : ∑ s ∈ S₀, (∑ g : G, f g ^ 2 - ∑ g : G, f (s * g) * f g) =
         (S₀.card : ℝ) * ∑ g : G, f₂ g ^ 2 - ∑ s ∈ S₀, ∑ g : G, f₂ (s * g) * f₂ g := by
@@ -360,8 +393,7 @@ theorem lemma_A_2_transference {G : Type*} [Fintype G] [Group G]
             = gap i₀ * ((∑ g : G, f g ^ 2) / (2 * (k : ℝ) ^ 2)) := by ring
           _ ≤ gap i₀ * ∑ g : G, f₂ g ^ 2 := by
               refine mul_le_mul_of_nonneg_left ?_ (hgap_nn i₀)
-              rw [div_le_iff₀ hk2_pos]
-              linarith
+              rw [div_le_iff₀ hk2_pos]; linarith
       exact (mul_le_mul_of_nonneg_left hgap_f hS₀_pos.le).trans (hS₀_lb.trans hS_split)
     have hdiv : ((S₀.card : ℝ) / (S.card : ℝ) * (gap i₀ / (2 * (k : ℝ) ^ 2))) *
         ∑ g : G, f g ^ 2 ≤

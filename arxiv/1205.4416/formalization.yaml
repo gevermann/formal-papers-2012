@@ -45,6 +45,11 @@ automation:
         - "Gemini 4"
 
 status:
+  scope: "partial"
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
   sorry_count: 0
   sorry_in_definitions: 0
   main_results:

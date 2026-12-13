@@ -7,9 +7,7 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 -/
 module
 
-public import Mathlib.Data.ZMod.Basic
-public import Mathlib.Data.Nat.Factorization.Basic
-public import Mathlib.Algebra.GCDMonoid.Nat
+import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -47,6 +45,24 @@ private lemma crt_pair {q₁ q₂ : ℕ} (hcop : Nat.Coprime q₁ q₂) (a₁ a�
           rw [show (q₁ : ℤ) * Nat.gcdA q₁ q₂ - 1 = -((q₂ : ℤ) * Nat.gcdB q₁ q₂) by linarith]
       _ = (q₂ : ℤ) * ((a₁ - a₂) * Nat.gcdB q₁ q₂) := by ring
 
+private lemma inv_mod_pow {p e : ℕ} (hp : Nat.Prime p) (X : ℤ) (hpX : ¬ (p : ℤ) ∣ X) :
+    ∃ xInv : ℤ, (p ^ e : ℤ) ∣ X * xInv - 1 := by
+  have hcop : Nat.Coprime X.natAbs (p ^ e) := by
+    refine Nat.Coprime.pow_right e ?_
+    exact (hp.coprime_iff_not_dvd.mpr fun h ↦ hpX (Int.ofNat_dvd_left.mpr h)).symm
+  have hbez := Nat.gcd_eq_gcd_ab X.natAbs (p ^ e)
+  rw [hcop] at hbez
+  refine ⟨if 0 ≤ X then Nat.gcdA X.natAbs (p ^ e) else -Nat.gcdA X.natAbs (p ^ e),
+    -Nat.gcdB X.natAbs (p ^ e), ?_⟩
+  rcases le_or_gt 0 X with hX | hX
+  · simp only [hX, ↓reduceIte]
+    have hX' : (X.natAbs : ℤ) = X := Int.natAbs_of_nonneg hX
+    rw [hX'] at hbez; push_cast at hbez; linarith
+  · have hnot : ¬ 0 ≤ X := not_le.mpr hX
+    simp only [hnot, ↓reduceIte]
+    have hX' : (X.natAbs : ℤ) = -X := Int.ofNat_natAbs_of_nonpos hX.le
+    rw [hX'] at hbez; push_cast at hbez; linarith
+
 private lemma lemma_5_12_prime_pow {p e : ℕ} (hp : Nat.Prime p) (he : 1 ≤ e)
     (A B C : ℤ) (hprim : Int.gcd A (Int.gcd B C) = 1) (hd : (p ^ e : ℤ) ∣ A * C - B ^ 2) :
     ∃ k ℓ : ℤ, Int.gcd k (Int.gcd ℓ (p ^ e)) = 1 ∧
@@ -71,23 +87,7 @@ private lemma lemma_5_12_prime_pow {p e : ℕ} (hp : Nat.Prime p) (he : 1 ≤ e)
           (Nat.dvd_gcd (Int.ofNat_dvd_left.mp hpB) (Int.ofNat_dvd_left.mp hpC))
       rw [hprim] at hdvd_gcd
       exact hp.not_dvd_one hdvd_gcd
-    have hcop : Nat.Coprime C.natAbs (p ^ e) := by
-      refine Nat.Coprime.pow_right e ?_
-      exact (hp.coprime_iff_not_dvd.mpr fun h ↦ hpC (Int.ofNat_dvd_left.mpr h)).symm
-    have hinv : ∃ cInv : ℤ, (p ^ e : ℤ) ∣ C * cInv - 1 := by
-      have hbez := Nat.gcd_eq_gcd_ab C.natAbs (p ^ e)
-      rw [hcop] at hbez
-      refine ⟨if 0 ≤ C then Nat.gcdA C.natAbs (p ^ e) else -Nat.gcdA C.natAbs (p ^ e), ?_⟩
-      refine ⟨-Nat.gcdB C.natAbs (p ^ e), ?_⟩
-      rcases le_or_gt 0 C with hC | hC
-      · simp only [hC, ↓reduceIte]
-        have hC' : (C.natAbs : ℤ) = C := Int.natAbs_of_nonneg hC
-        rw [hC'] at hbez; push_cast at hbez; linarith
-      · have hnot : ¬ 0 ≤ C := not_le.mpr hC
-        simp only [hnot, ↓reduceIte]
-        have hC' : (C.natAbs : ℤ) = -C := Int.ofNat_natAbs_of_nonpos hC.le
-        rw [hC'] at hbez; push_cast at hbez; linarith
-    rcases hinv with ⟨cInv, hcInv⟩
+    rcases inv_mod_pow hp C hpC with ⟨cInv, hcInv⟩
     refine ⟨cInv * B, 1, by simp, fun m n hdiv ↦ ?_⟩
     have hmul : (p ^ e : ℤ) ∣ cInv * (A * m ^ 2 + 2 * B * m * n + C * n ^ 2) :=
       dvd_mul_of_dvd_right hdiv cInv
@@ -109,23 +109,7 @@ private lemma lemma_5_12_prime_pow {p e : ℕ} (hp : Nat.Prime p) (he : 1 ≤ e)
       rw [this]
       exact dvd_sub (dvd_mul_of_dvd_right hB2 _) (dvd_mul_of_dvd_right hcInv _)
     exact (dvd_sub_left hmul).mp hdiff
-  · have hcop : Nat.Coprime A.natAbs (p ^ e) := by
-      refine Nat.Coprime.pow_right e ?_
-      exact (hp.coprime_iff_not_dvd.mpr fun h ↦ hpA (Int.ofNat_dvd_left.mpr h)).symm
-    have hinv : ∃ aInv : ℤ, (p ^ e : ℤ) ∣ A * aInv - 1 := by
-      have hbez := Nat.gcd_eq_gcd_ab A.natAbs (p ^ e)
-      rw [hcop] at hbez
-      refine ⟨if 0 ≤ A then Nat.gcdA A.natAbs (p ^ e) else -Nat.gcdA A.natAbs (p ^ e), ?_⟩
-      refine ⟨-Nat.gcdB A.natAbs (p ^ e), ?_⟩
-      rcases le_or_gt 0 A with hA | hA
-      · simp only [hA, ↓reduceIte]
-        have hA' : (A.natAbs : ℤ) = A := Int.natAbs_of_nonneg hA
-        rw [hA'] at hbez; push_cast at hbez; linarith
-      · have hnot : ¬ 0 ≤ A := not_le.mpr hA
-        simp only [hnot, ↓reduceIte]
-        have hA' : (A.natAbs : ℤ) = -A := Int.ofNat_natAbs_of_nonpos hA.le
-        rw [hA'] at hbez; push_cast at hbez; linarith
-    rcases hinv with ⟨aInv, haInv⟩
+  · rcases inv_mod_pow hp A hpA with ⟨aInv, haInv⟩
     refine ⟨1, aInv * B, by simp, fun m n hdiv ↦ ?_⟩
     have hmul : (p ^ e : ℤ) ∣ aInv * (A * m ^ 2 + 2 * B * m * n + C * n ^ 2) :=
       dvd_mul_of_dvd_right hdiv aInv
@@ -154,7 +138,7 @@ private lemma coprime_three_mul {a b : ℤ} {q₁ q₂ : ℕ} (hq₁ : 1 ≤ q�
   by_contra hne
   let g := Int.gcd a (Int.gcd b (q₁ * q₂))
   have hq_pos : 0 < ((q₁ : ℤ) * (q₂ : ℤ)).natAbs := by
-    simp only [Int.natAbs_pos, ne_eq, mul_eq_zero, Int.natCast_eq_zero, not_or]
+    rw [Int.natAbs_pos, ne_eq, mul_eq_zero, Int.natCast_eq_zero, not_or]
     exact ⟨by omega, by omega⟩
   have hg_pos : 0 < g :=
     Nat.gcd_pos_of_pos_right _ (Nat.gcd_pos_of_pos_right _ hq_pos)
@@ -175,6 +159,44 @@ private lemma coprime_three_mul {a b : ℤ} {q₁ q₂ : ℕ} (hq₁ : 1 ≤ q�
       Nat.dvd_gcd (Int.ofNat_dvd_left.mp hpa) (Nat.dvd_gcd (Int.ofNat_dvd_left.mp hpb) hp2)
     rw [h2] at hpd
     exact hp.not_dvd_one hpd
+
+private lemma gcd_three_of_congr {k ℓ k₁ ℓ₁ : ℤ} {q : ℕ} (hq : 1 ≤ q)
+    (hk : (q : ℤ) ∣ k - k₁) (hℓ : (q : ℤ) ∣ ℓ - ℓ₁)
+    (hgcd : Int.gcd k₁ (Int.gcd ℓ₁ q) = 1) :
+    Int.gcd k (Int.gcd ℓ q) = 1 := by
+  by_contra hne
+  let g := Int.gcd k (Int.gcd ℓ q)
+  have hg_pos : 0 < g :=
+    Nat.gcd_pos_of_pos_right _ (Nat.gcd_pos_of_pos_right _ hq)
+  let r := g.minFac
+  have hr : Nat.Prime r := Nat.minFac_prime hne
+  have hrg : r ∣ g := Nat.minFac_dvd g
+  have hrk : (r : ℤ) ∣ k := Int.ofNat_dvd_left.mpr (dvd_trans hrg (Nat.gcd_dvd_left _ _))
+  have hrℓq : r ∣ Int.gcd ℓ q := dvd_trans hrg (Nat.gcd_dvd_right _ _)
+  have hrℓ : (r : ℤ) ∣ ℓ := Int.ofNat_dvd_left.mpr (dvd_trans hrℓq (Nat.gcd_dvd_left _ _))
+  have hrq : r ∣ q := dvd_trans hrℓq (Nat.gcd_dvd_right _ _)
+  have hrk₁ : (r : ℤ) ∣ k₁ := (dvd_sub_right hrk).mp (dvd_trans (Int.ofNat_dvd.mpr hrq) hk)
+  have hrℓ₁ : (r : ℤ) ∣ ℓ₁ := (dvd_sub_right hrℓ).mp (dvd_trans (Int.ofNat_dvd.mpr hrq) hℓ)
+  have hrd : r ∣ Int.gcd k₁ (Int.gcd ℓ₁ q) :=
+    Nat.dvd_gcd (Int.ofNat_dvd_left.mp hrk₁) (Nat.dvd_gcd (Int.ofNat_dvd_left.mp hrℓ₁) hrq)
+  rw [hgcd] at hrd
+  exact hr.not_dvd_one hrd
+
+private lemma sq_lin_dvd_of_congr {k ℓ k₁ ℓ₁ m n : ℤ} {q : ℕ}
+    (hk : (q : ℤ) ∣ k - k₁) (hℓ : (q : ℤ) ∣ ℓ - ℓ₁)
+    (hdiv : (q : ℤ) ∣ (m * k₁ + n * ℓ₁) ^ 2) :
+    (q : ℤ) ∣ (m * k + n * ℓ) ^ 2 := by
+  have hlin : (q : ℤ) ∣ (m * k + n * ℓ) - (m * k₁ + n * ℓ₁) := by
+    have : (m * k + n * ℓ) - (m * k₁ + n * ℓ₁) = m * (k - k₁) + n * (ℓ - ℓ₁) := by ring
+    rw [this]
+    exact dvd_add (dvd_mul_of_dvd_right hk m) (dvd_mul_of_dvd_right hℓ n)
+  have hdiff : (q : ℤ) ∣ (m * k + n * ℓ) ^ 2 - (m * k₁ + n * ℓ₁) ^ 2 := by
+    have : (m * k + n * ℓ) ^ 2 - (m * k₁ + n * ℓ₁) ^ 2 =
+        ((m * k + n * ℓ) - (m * k₁ + n * ℓ₁)) * ((m * k + n * ℓ) + (m * k₁ + n * ℓ₁)) := by
+      ring
+    rw [this]
+    exact dvd_mul_of_dvd_left hlin _
+  exact (dvd_sub_left hdiv).mp hdiff
 
 /-- **Lemma 5.12** (`lem:kEllD` of Bourgain–Kontorovich):
 Fix $(A, B, C) = 1$ and $d \ge 1$ with $d \mid A C - B^2$. Then there exist integers
@@ -221,80 +243,16 @@ theorem lemma_5_12 (A B C : ℤ) (d : ℕ) (hd_pos : 1 ≤ d)
       rcases crt_pair hcop k₁ k₂ with ⟨k, hk_q₁, hk_q₂⟩
       rcases crt_pair hcop ℓ₁ ℓ₂ with ⟨ℓ, hℓ_q₁, hℓ_q₂⟩
       refine ⟨k, ℓ, ?_, fun m n hdiv ↦ ?_⟩
-      · have hg1 : Int.gcd k (Int.gcd ℓ q₁) = 1 := by
-          by_contra hne
-          let g := Int.gcd k (Int.gcd ℓ q₁)
-          have hg_pos : 0 < g :=
-            Nat.gcd_pos_of_pos_right _ (Nat.gcd_pos_of_pos_right _ hq₁_pos)
-          let r := g.minFac
-          have hr : Nat.Prime r := Nat.minFac_prime (by intro h; exact hne h)
-          have hrg : r ∣ g := Nat.minFac_dvd g
-          have hrk : (r : ℤ) ∣ k := Int.ofNat_dvd_left.mpr (dvd_trans hrg (Nat.gcd_dvd_left _ _))
-          have hrℓq : r ∣ Int.gcd ℓ q₁ := dvd_trans hrg (Nat.gcd_dvd_right _ _)
-          have hrℓ : (r : ℤ) ∣ ℓ := Int.ofNat_dvd_left.mpr (dvd_trans hrℓq (Nat.gcd_dvd_left _ _))
-          have hrq₁ : r ∣ q₁ := dvd_trans hrℓq (Nat.gcd_dvd_right _ _)
-          have hrk₁ : (r : ℤ) ∣ k₁ := by
-            have hdvd : (r : ℤ) ∣ k - k₁ := dvd_trans (Int.ofNat_dvd.mpr hrq₁) hk_q₁
-            exact (dvd_sub_right hrk).mp hdvd
-          have hrℓ₁ : (r : ℤ) ∣ ℓ₁ := by
-            have hdvd : (r : ℤ) ∣ ℓ - ℓ₁ := dvd_trans (Int.ofNat_dvd.mpr hrq₁) hℓ_q₁
-            exact (dvd_sub_right hrℓ).mp hdvd
-          have hrd : r ∣ Int.gcd k₁ (Int.gcd ℓ₁ q₁) :=
-            Nat.dvd_gcd (Int.ofNat_dvd_left.mp hrk₁) (Nat.dvd_gcd (Int.ofNat_dvd_left.mp hrℓ₁) hrq₁)
-          dsimp only [q₁] at hrd
-          norm_cast at hgcd1 hrd
-          rw [hgcd1] at hrd
-          exact hr.not_dvd_one hrd
-        have hg2 : Int.gcd k (Int.gcd ℓ q₂) = 1 := by
-          by_contra hne
-          let g := Int.gcd k (Int.gcd ℓ q₂)
-          have hg_pos : 0 < g :=
-            Nat.gcd_pos_of_pos_right _ (Nat.gcd_pos_of_pos_right _ hq₂_pos)
-          let r := g.minFac
-          have hr : Nat.Prime r := Nat.minFac_prime (by intro h; exact hne h)
-          have hrg : r ∣ g := Nat.minFac_dvd g
-          have hrk : (r : ℤ) ∣ k := Int.ofNat_dvd_left.mpr (dvd_trans hrg (Nat.gcd_dvd_left _ _))
-          have hrℓq : r ∣ Int.gcd ℓ q₂ := dvd_trans hrg (Nat.gcd_dvd_right _ _)
-          have hrℓ : (r : ℤ) ∣ ℓ := Int.ofNat_dvd_left.mpr (dvd_trans hrℓq (Nat.gcd_dvd_left _ _))
-          have hrq₂ : r ∣ q₂ := dvd_trans hrℓq (Nat.gcd_dvd_right _ _)
-          have hrk₂ : (r : ℤ) ∣ k₂ := by
-            have hdvd : (r : ℤ) ∣ k - k₂ := dvd_trans (Int.ofNat_dvd.mpr hrq₂) hk_q₂
-            exact (dvd_sub_right hrk).mp hdvd
-          have hrℓ₂ : (r : ℤ) ∣ ℓ₂ := by
-            have hdvd : (r : ℤ) ∣ ℓ - ℓ₂ := dvd_trans (Int.ofNat_dvd.mpr hrq₂) hℓ_q₂
-            exact (dvd_sub_right hrℓ).mp hdvd
-          have hrd : r ∣ Int.gcd k₂ (Int.gcd ℓ₂ q₂) :=
-            Nat.dvd_gcd (Int.ofNat_dvd_left.mp hrk₂) (Nat.dvd_gcd (Int.ofNat_dvd_left.mp hrℓ₂) hrq₂)
-          rw [hgcd2] at hrd
-          exact hr.not_dvd_one hrd
+      · have hg1 := gcd_three_of_congr hq₁_pos hk_q₁ hℓ_q₁ hgcd1
+        have hg2 := gcd_three_of_congr hq₂_pos hk_q₂ hℓ_q₂ hgcd2
         rw [← hd_eq]
         exact coprime_three_mul hq₁_pos hq₂_pos hg1 hg2
-      · have hdiv1 : (q₁ : ℤ) ∣ (m * k + n * ℓ) ^ 2 := by
-          have hq₁_div := hk1 m n (dvd_trans (Int.ofNat_dvd.mpr hq₁_dvd) hdiv)
-          have hdiff : (q₁ : ℤ) ∣ (m * k + n * ℓ) ^ 2 - (m * k₁ + n * ℓ₁) ^ 2 := by
-            have hlin : (q₁ : ℤ) ∣ (m * k + n * ℓ) - (m * k₁ + n * ℓ₁) := by
-              have : (m * k + n * ℓ) - (m * k₁ + n * ℓ₁) = m * (k - k₁) + n * (ℓ - ℓ₁) := by ring
-              rw [this]
-              exact dvd_add (dvd_mul_of_dvd_right hk_q₁ m) (dvd_mul_of_dvd_right hℓ_q₁ n)
-            have : (m * k + n * ℓ) ^ 2 - (m * k₁ + n * ℓ₁) ^ 2 =
-                ((m * k + n * ℓ) - (m * k₁ + n * ℓ₁)) * ((m * k + n * ℓ) + (m * k₁ + n * ℓ₁)) := by
-              ring
-            rw [this]
-            exact dvd_mul_of_dvd_left hlin _
-          exact (dvd_sub_left hq₁_div).mp hdiff
-        have hdiv2 : (q₂ : ℤ) ∣ (m * k + n * ℓ) ^ 2 := by
-          have hq₂_div := hk2 m n (dvd_trans (Int.ofNat_dvd.mpr ⟨q₁, by rw [mul_comm, hd_eq]⟩) hdiv)
-          have hdiff : (q₂ : ℤ) ∣ (m * k + n * ℓ) ^ 2 - (m * k₂ + n * ℓ₂) ^ 2 := by
-            have hlin : (q₂ : ℤ) ∣ (m * k + n * ℓ) - (m * k₂ + n * ℓ₂) := by
-              have : (m * k + n * ℓ) - (m * k₂ + n * ℓ₂) = m * (k - k₂) + n * (ℓ - ℓ₂) := by ring
-              rw [this]
-              exact dvd_add (dvd_mul_of_dvd_right hk_q₂ m) (dvd_mul_of_dvd_right hℓ_q₂ n)
-            have : (m * k + n * ℓ) ^ 2 - (m * k₂ + n * ℓ₂) ^ 2 =
-                ((m * k + n * ℓ) - (m * k₂ + n * ℓ₂)) * ((m * k + n * ℓ) + (m * k₂ + n * ℓ₂)) := by
-              ring
-            rw [this]
-            exact dvd_mul_of_dvd_left hlin _
-          exact (dvd_sub_left hq₂_div).mp hdiff
+      · have hdiv1 : (q₁ : ℤ) ∣ (m * k + n * ℓ) ^ 2 :=
+          sq_lin_dvd_of_congr hk_q₁ hℓ_q₁
+            (hk1 m n (dvd_trans (Int.ofNat_dvd.mpr hq₁_dvd) hdiv))
+        have hdiv2 : (q₂ : ℤ) ∣ (m * k + n * ℓ) ^ 2 :=
+          sq_lin_dvd_of_congr hk_q₂ hℓ_q₂
+            (hk2 m n (dvd_trans (Int.ofNat_dvd.mpr ⟨q₁, by rw [mul_comm, hd_eq]⟩) hdiv))
         have hbez : (1 : ℤ) = (q₁ : ℤ) * Nat.gcdA q₁ q₂ + (q₂ : ℤ) * Nat.gcdB q₁ q₂ := by
           have h := Nat.gcd_eq_gcd_ab q₁ q₂
           rw [hcop] at h

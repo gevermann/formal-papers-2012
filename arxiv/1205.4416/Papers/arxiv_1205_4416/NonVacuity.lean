@@ -61,4 +61,80 @@ example : (({1, 2} : Finset ℕ).filter (fun _n ↦ (1 : ℝ) < (1 / 2 : ℝ) * 
         mul_nonneg_iff_of_pos_left]
       positivity)
 
+-- Witness for Theorem 3.1 -> Theorem 1.2 on concrete parameters
+example : (({1, 2} : Finset ℕ).filter (fun _n ↦ (1 : ℝ) = 0)).card ≤
+    (({1, 2} : Finset ℕ) \ {1, 2}).card +
+      (1 / (1 * 1)) * ((1 * 1 ^ 2) / 1) * (4 : ℝ) ^ (1 / 8 : ℝ) := by
+  simpa using thm_1_2_of_thm_3_1 4 (by norm_num) 1 1 1 (3 / 2 : ℝ) (1 / 8 : ℝ)
+    1 1 1 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (fun _ ↦ 1) (fun _ ↦ 1) {1, 2} {1, 2} (Finset.Subset.refl _)
+    (fun n hn ↦ by simp at hn; omega)
+    (fun _ _ ↦ by
+      rw [one_mul, one_mul, Real.rpow_neg (by norm_num), Real.one_rpow, mul_one]
+      have h1 : (1 : ℝ) ≤ (4 : ℝ) ^ (1 / 8 : ℝ) := Real.one_le_rpow (by norm_num) (by norm_num)
+      exact inv_le_one_of_one_le₀ h1)
+    (by norm_num)
+
+-- Witness for Lemma A.2 on G = Equiv.Perm (Fin 2) with k = 2, H = ⊤, gap = 1, and nonzero f
+example :
+    (Finset.univ.inf' Finset.univ_nonempty fun _i : Fin 2 ↦
+        ((Finset.univ : Finset (Equiv.Perm (Fin 2))).card : ℝ) /
+          ((Finset.univ : Finset (Equiv.Perm (Fin 2))).card : ℝ) *
+          ((1 : ℝ) / (2 * (2 : ℝ) ^ 2))) *
+      ∑ g : Equiv.Perm (Fin 2), (if g = 1 then (1 : ℝ) else -1) ^ 2 ≤
+      ∑ g : Equiv.Perm (Fin 2), (if g = 1 then (1 : ℝ) else -1) ^ 2 -
+        (∑ s ∈ (Finset.univ : Finset (Equiv.Perm (Fin 2))),
+          ∑ g : Equiv.Perm (Fin 2),
+            (if s * g = 1 then (1 : ℝ) else -1) * (if g = 1 then (1 : ℝ) else -1)) /
+          ((Finset.univ : Finset (Equiv.Perm (Fin 2))).card : ℝ) := by
+  let G := Equiv.Perm (Fin 2)
+  let S : Finset G := Finset.univ
+  let H : Fin 2 → Subgroup G := fun _ ↦ ⊤
+  let decH : ∀ i, DecidablePred (· ∈ H i) := fun _ _ ↦ isTrue (Subgroup.mem_top _)
+  let finH : ∀ i, Fintype (H i) := fun _ ↦ Fintype.ofFinite _
+  let f : G → ℝ := fun σ ↦ if σ = 1 then 1 else -1
+  have hf0 : ∑ g : G, f g = 0 := by
+    have huniv : (Finset.univ : Finset G) = {1, Equiv.swap 0 1} := by decide
+    have hne : Equiv.swap (0 : Fin 2) 1 ≠ 1 := by decide
+    rw [huniv, Finset.sum_pair (by decide)]
+    simp [f, hne]
+  have hmain := @lemma_A_2_transference G _ _ S Finset.univ_nonempty 2 _ H finH decH
+    (fun g ↦ ⟨![g, 1], fun _ ↦ Subgroup.mem_top _, by simp [finProd]⟩)
+    (fun _ ↦ 1) (fun _ ↦ zero_le_one) ?_ f hf0
+  · simpa [S, H, f] using hmain
+  · intro i φ hφ0 _hS
+    let _ : DecidablePred (· ∈ H i) := decH i
+    let _ : Fintype (H i) := finH i
+    have hsum : (∑ s : S.filter (· ∈ H i), ∑ x : H i,
+        φ ⟨s.val * x.val, (H i).mul_mem (Finset.mem_filter.mp s.property).right x.property⟩ *
+          φ x) = 0 := by
+      have hshift : ∀ x : H i, (∑ s : S.filter (· ∈ H i),
+          φ ⟨s.val * x.val, (H i).mul_mem (Finset.mem_filter.mp s.property).right x.property⟩) =
+          ∑ y : H i, φ y := by
+        intro x
+        have heq : (∑ s : S.filter (· ∈ H i),
+            φ ⟨s.val * x.val,
+              (H i).mul_mem (Finset.mem_filter.mp s.property).right x.property⟩) =
+            ∑ s : H i, φ (s * x) := by
+          refine Fintype.sum_equiv
+            (Equiv.ofBijective (fun s : S.filter (· ∈ H i) ↦
+              (⟨s.val, (Finset.mem_filter.mp s.property).right⟩ : H i))
+              ⟨fun a b h ↦ Subtype.ext (congrArg (Subtype.val : H i → G) h),
+               fun y ↦ ⟨⟨y.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.property⟩⟩, rfl⟩⟩)
+            _ _ (fun s ↦ rfl)
+        rw [heq]
+        exact Fintype.sum_equiv (Equiv.mulRight x) _ _ (fun _ ↦ rfl)
+      calc ∑ s : S.filter (· ∈ H i), ∑ x : H i,
+              φ ⟨s.val * x.val,
+                (H i).mul_mem (Finset.mem_filter.mp s.property).right x.property⟩ * φ x
+          = ∑ x : H i, (∑ s : S.filter (· ∈ H i),
+              φ ⟨s.val * x.val,
+                (H i).mul_mem (Finset.mem_filter.mp s.property).right x.property⟩) * φ x := by
+            rw [Finset.sum_comm]
+            exact Finset.sum_congr rfl fun x _ ↦ (Finset.sum_mul _ _ _).symm
+        _ = ∑ x : H i, (∑ y : H i, φ y) * φ x :=
+            Finset.sum_congr rfl fun x _ ↦ by rw [hshift x]
+        _ = 0 := by rw [hφ0]; simp_rw [zero_mul, Finset.sum_const_zero]
+    rw [hsum, zero_div, sub_zero, one_mul]
+
 end Papers.arxiv_1205_4416
