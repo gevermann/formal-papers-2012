@@ -386,6 +386,187 @@ theorem lemma_2_1 (a c x y : ℤ) {v : Fin 4 → ℤ} (hv : descartesForm v = 0)
       _ = 4 * (v 0 + v 1) * x ^ 2 + 4 * quadFormCoeffB v * x * y +
             (v 0 + v 3) * y ^ 2 - v 0 := by rw [h4B]
 
+theorem xiMat_mul_C1 (a c x y : ℤ) :
+    xiMat (a + 2 * c) c (x + y) y = xiMat a c x y * C1 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [xiMat, C1, S4, S3, Matrix.mul_apply, Fin.sum_univ_four] <;> ring
+
+theorem xiMat_mul_C1_inv (a c x y : ℤ) :
+    xiMat (a - 2 * c) c (x - y) y = xiMat a c x y * (S3 * S4) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [xiMat, S3, S4, Matrix.mul_apply, Fin.sum_univ_four] <;> ring
+
+theorem xiMat_mul_C2 (a c x y : ℤ) :
+    xiMat a (c + 2 * a) x (y + 4 * x) = xiMat a c x y * C2 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [xiMat, C2, S2, S3, Matrix.mul_apply, Fin.sum_univ_four] <;> ring
+
+theorem xiMat_mul_C2_inv (a c x y : ℤ) :
+    xiMat a (c - 2 * a) x (y - 4 * x) = xiMat a c x y * (S3 * S2) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [xiMat, S3, S2, Matrix.mul_apply, Fin.sum_univ_four] <;> ring
+
+private lemma xiMat_one_zero_zero_one : xiMat 1 0 0 1 = 1 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [xiMat]
+
+private lemma xiMat_neg_one_zero_zero_neg_one : xiMat (-1) 0 0 (-1) = 1 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [xiMat]
+
+private lemma gcd_two_mul_add_right (x y k : ℤ) :
+    Int.gcd (2 * (x + k * y)) y = Int.gcd (2 * x) y := by
+  have heq : (2 * (x + k * y) : ℤ) = 2 * x + (2 * k) * y := by ring
+  rw [heq, Int.gcd_add_mul_right_left]
+
+private lemma gcd_two_mul_add_left (x y k : ℤ) :
+    Int.gcd (2 * x) (y + k * (2 * x)) = Int.gcd (2 * x) y := by
+  rw [Int.gcd_comm, Int.gcd_add_mul_right_left, Int.gcd_comm]
+
+private lemma natAbs_sub_four_lt {x y : ℤ} (hsign : 0 ≤ x * y) (hlt : 2 * x.natAbs < y.natAbs)
+    (hx : x ≠ 0) : (y - 4 * x).natAbs < y.natAbs := by
+  zify at hlt ⊢
+  rw [abs_lt]
+  rcases lt_trichotomy x 0 with hx0 | rfl | hx0 <;> rcases lt_trichotomy y 0 with hy0 | rfl | hy0
+  · simp only [abs_of_neg hx0, abs_of_neg hy0] at hlt ⊢; constructor <;> omega
+  · simp only [abs_zero] at hlt; have := abs_nonneg x; omega
+  · have : x * y < 0 := mul_neg_of_neg_of_pos hx0 hy0; omega
+  · exact absurd rfl hx
+  · exact absurd rfl hx
+  · exact absurd rfl hx
+  · have : x * y < 0 := mul_neg_of_pos_of_neg hx0 hy0; omega
+  · simp only [abs_zero] at hlt; have := abs_nonneg x; omega
+  · simp only [abs_of_pos hx0, abs_of_pos hy0] at hlt ⊢; constructor <;> omega
+
+private lemma natAbs_sub_lt {x y : ℤ} (hsign : 0 ≤ x * y) (hgt : y.natAbs < 2 * x.natAbs)
+    (hy : y ≠ 0) : (x - y).natAbs < x.natAbs := by
+  zify at hgt ⊢
+  rw [abs_lt]
+  rcases lt_trichotomy x 0 with hx0 | rfl | hx0 <;> rcases lt_trichotomy y 0 with hy0 | rfl | hy0
+  · simp only [abs_of_neg hx0, abs_of_neg hy0] at hgt ⊢; constructor <;> omega
+  · exact absurd rfl hy
+  · have : x * y < 0 := mul_neg_of_neg_of_pos hx0 hy0; omega
+  · simp only [abs_zero] at hgt; have := abs_nonneg y; omega
+  · exact absurd rfl hy
+  · simp only [abs_zero] at hgt; have := abs_nonneg y; omega
+  · have : x * y < 0 := mul_neg_of_pos_of_neg hx0 hy0; omega
+  · exact absurd rfl hy
+  · simp only [abs_of_pos hx0, abs_of_pos hy0] at hgt ⊢; constructor <;> omega
+
+theorem xiMat_exists_mem_apollonianSO (x y : ℤ) (hcop : Int.gcd (2 * x) y = 1) :
+    ∃ a c : ℤ, a * y - 2 * x * c = 1 ∧ xiMat a c x y ∈ apollonianSOMonoid := by
+  suffices h : ∀ n : ℕ, ∀ x y : ℤ, x.natAbs + y.natAbs ≤ n →
+      Int.gcd (2 * x) y = 1 →
+      ∃ a c : ℤ, a * y - 2 * x * c = 1 ∧ xiMat a c x y ∈ apollonianSOMonoid from
+    h (x.natAbs + y.natAbs) x y le_rfl hcop
+  intro n
+  induction n with
+  | zero =>
+    intro x y hle hgcd
+    have hx0 : x = 0 := by omega
+    have hy0 : y = 0 := by omega
+    subst hx0; subst hy0
+    simp at hgcd
+  | succ n ih =>
+    intro x y hle hgcd
+    by_cases hx0 : x = 0
+    · subst hx0
+      simp only [mul_zero, Int.gcd_zero_left] at hgcd
+      rcases Int.natAbs_eq_iff.mp hgcd with h1 | h1 <;> rw [h1]
+      · exact ⟨1, 0, by norm_num,
+          by norm_num; rw [xiMat_one_zero_zero_one]; exact apollonianSOMonoid.one_mem⟩
+      · exact ⟨-1, 0, by norm_num,
+          by norm_num; rw [xiMat_neg_one_zero_zero_neg_one]; exact apollonianSOMonoid.one_mem⟩
+    · have hy0 : y ≠ 0 := by
+        intro hy0
+        subst hy0
+        simp only [Int.gcd_zero_right] at hgcd
+        omega
+      have hne : 2 * x.natAbs ≠ y.natAbs := by
+        intro heq
+        have hdvd : (2 : ℤ) ∣ y := Int.ofNat_dvd_left.mpr ⟨x.natAbs, heq.symm⟩
+        have h2 : 2 ∣ Int.gcd (2 * x) y :=
+          Nat.dvd_gcd (Int.ofNat_dvd_left.mp ⟨x, rfl⟩) (Int.ofNat_dvd_left.mp hdvd)
+        omega
+      rcases lt_or_gt_of_ne hne with hlt | hgt
+      · by_cases hsign : 0 ≤ x * y
+        · have hlt' := natAbs_sub_four_lt hsign hlt hx0
+          have hdec : x.natAbs + (y - 4 * x).natAbs ≤ n := by omega
+          have hgcd' : Int.gcd (2 * x) (y - 4 * x) = 1 := by
+            have := gcd_two_mul_add_left x y (-2)
+            rw [show y + (-2) * (2 * x) = y - 4 * x by ring] at this
+            exact this.trans hgcd
+          rcases ih x (y - 4 * x) hdec hgcd' with ⟨a, c, hdet, hmem⟩
+          refine ⟨a, c + 2 * a, by linarith, ?_⟩
+          have heq : xiMat a (c + 2 * a) x y = xiMat a c x (y - 4 * x) * C2 := by
+            simpa [sub_add_cancel] using xiMat_mul_C2 a c x (y - 4 * x)
+          rw [heq]
+          exact apollonianSOMonoid.mul_mem hmem C2_mem_apollonianSO
+        · have hsign' : 0 ≤ (-x) * y := by linarith
+          have hlt' : (y + 4 * x).natAbs < y.natAbs := by
+            simpa [sub_eq_add_neg, mul_neg, neg_neg] using
+              natAbs_sub_four_lt hsign' (by simpa using hlt) (neg_ne_zero.mpr hx0)
+          have hdec : x.natAbs + (y + 4 * x).natAbs ≤ n := by omega
+          have hgcd' : Int.gcd (2 * x) (y + 4 * x) = 1 := by
+            have := gcd_two_mul_add_left x y 2
+            rw [show y + 2 * (2 * x) = y + 4 * x by ring] at this
+            exact this.trans hgcd
+          rcases ih x (y + 4 * x) hdec hgcd' with ⟨a, c, hdet, hmem⟩
+          refine ⟨a, c - 2 * a, by linarith, ?_⟩
+          have heq : xiMat a (c - 2 * a) x y = xiMat a c x (y + 4 * x) * (S3 * S2) := by
+            simpa [add_sub_cancel_right] using xiMat_mul_C2_inv a c x (y + 4 * x)
+          rw [heq]
+          exact apollonianSOMonoid.mul_mem hmem (Submonoid.subset_closure (by simp))
+      · by_cases hsign : 0 ≤ x * y
+        · have hgt' := natAbs_sub_lt hsign hgt hy0
+          have hdec : (x - y).natAbs + y.natAbs ≤ n := by omega
+          have hgcd' : Int.gcd (2 * (x - y)) y = 1 := by
+            have := gcd_two_mul_add_right x y (-1)
+            rw [show x + (-1) * y = x - y by ring] at this
+            exact this.trans hgcd
+          rcases ih (x - y) y hdec hgcd' with ⟨a, c, hdet, hmem⟩
+          refine ⟨a + 2 * c, c, by linarith, ?_⟩
+          have heq : xiMat (a + 2 * c) c x y = xiMat a c (x - y) y * C1 := by
+            simpa [sub_add_cancel] using xiMat_mul_C1 a c (x - y) y
+          rw [heq]
+          exact apollonianSOMonoid.mul_mem hmem C1_mem_apollonianSO
+        · have hsign' : 0 ≤ x * (-y) := by linarith
+          have hgt' : (x + y).natAbs < x.natAbs := by
+            simpa [sub_neg_eq_add] using
+              natAbs_sub_lt hsign' (by simpa using hgt) (neg_ne_zero.mpr hy0)
+          have hdec : (x + y).natAbs + y.natAbs ≤ n := by omega
+          have hgcd' : Int.gcd (2 * (x + y)) y = 1 := by
+            have := gcd_two_mul_add_right x y 1
+            rw [show x + 1 * y = x + y by ring] at this
+            exact this.trans hgcd
+          rcases ih (x + y) y hdec hgcd' with ⟨a, c, hdet, hmem⟩
+          refine ⟨a - 2 * c, c, by linarith, ?_⟩
+          have heq : xiMat (a - 2 * c) c x y = xiMat a c (x + y) y * (S3 * S4) := by
+            simpa [add_sub_cancel_right] using xiMat_mul_C1_inv a c (x + y) y
+          rw [heq]
+          exact apollonianSOMonoid.mul_mem hmem (Submonoid.subset_closure (by simp))
+
+/-- **Lemma 2.1 (Full Gasket Membership Corollary, `eq:vgIs`)**:
+Given any $\gamma \in \Gamma$ (or $\mathcal{A}$) with $v_\gamma = \gamma v_0$ and $F(v_0) = 0$,
+and any $x, y \in \mathbb{Z}$ with $\gcd(2x, y) = 1$, the shifted binary quadratic form value
+$4 A_\gamma x^2 + 4 B_\gamma x y + C_\gamma y^2 - (v_\gamma)_0$ belongs to `gasketCurvatures v₀`. -/
+theorem lemma_2_1_gasket {v₀ : Fin 4 → ℤ} (hv₀ : descartesForm v₀ = 0)
+    {γ : Matrix (Fin 4) (Fin 4) ℤ} (hγ : γ ∈ apollonianMonoid)
+    (x y : ℤ) (hcop : Int.gcd (2 * x) y = 1) :
+    4 * quadFormCoeffA (γ *ᵥ v₀) * x ^ 2 + 4 * quadFormCoeffB (γ *ᵥ v₀) * x * y +
+      quadFormCoeffC (γ *ᵥ v₀) * y ^ 2 - (γ *ᵥ v₀) 0 ∈ gasketCurvatures v₀ := by
+  rcases xiMat_exists_mem_apollonianSO x y hcop with ⟨a, c, _, hxi_mem⟩
+  have hF : descartesForm (γ *ᵥ v₀) = 0 := by
+    rw [(apollonianMonoid_preserves hγ).right v₀, hv₀]
+  have h21 := lemma_2_1 a c x y hF
+  refine ⟨xiMat a c x y * γ, apollonianMonoid.mul_mem
+    (apollonianSOMonoid_le_apollonianMonoid hxi_mem) hγ, 3, ?_⟩
+  rw [← Matrix.mulVec_mulVec, h21.left, h21.right]
+
 /-- Root quadruple $v_0 = (-11, 21, 24, 28)^t$ of the gasket in Figure 1. -/
 @[expose] def rootQuadrupleFig1 : Fin 4 → ℤ := ![-11, 21, 24, 28]
 

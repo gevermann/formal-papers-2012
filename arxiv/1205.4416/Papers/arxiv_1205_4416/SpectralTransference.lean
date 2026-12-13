@@ -421,4 +421,58 @@ theorem lemma_A_2_transference {G : Type*} [Fintype G] [Group G]
       exact hle.trans (by rw [hcard0']; norm_num)
     exact (mul_nonpos_of_nonpos_of_nonneg hinf_le hnorm_nn).trans hrhs_nn
 
+/-- The normalized Cayley averaging operator
+$(T_S f)(g) = \frac{1}{|S|} \sum_{s \in S} f(s g)$ on $G$. -/
+@[expose] noncomputable def cayleyAvg {G : Type*} [Group G]
+    (S : Finset G) (f : G → ℝ) (g : G) : ℝ :=
+  (∑ s ∈ S, f (s * g)) / (S.card : ℝ)
+
+/-- **Lemma A.2 (Eigenvalue Form, `lm_transference`)**:
+If $\lambda_1'$ is an eigenvalue of `cayleyAvg S` corresponding to a nonzero mean-zero
+eigenfunction $f : G \to \mathbb{R}$, and each $(H_i, S \cap H_i)$ has spectral gap
+$1 - \lambda_{\mathrm{sub}}(i) \ge 0$ on mean-zero functions on $H_i$, then
+$$
+1 - \lambda_1' \ge \min_{i < k} \left( \frac{|S \cap H_i|}{|S|} \cdot
+  \frac{1 - \lambda_{\mathrm{sub}}(i)}{2 k^2} \right).
+$$ -/
+theorem lemma_A_2_eigenvalue {G : Type*} [Fintype G] [Group G]
+    (S : Finset G) (hS_ne : S.Nonempty) (k : ℕ) [NeZero k]
+    (H : Fin k → Subgroup G) [∀ i, Fintype (H i)] [∀ i, DecidablePred (· ∈ H i)]
+    (hgen : ∀ g : G, ∃ h : Fin k → G, (∀ i, h i ∈ H i) ∧ finProd h = g)
+    (lamSub : Fin k → ℝ) (hlam_le : ∀ i, lamSub i ≤ 1)
+    (hgap : ∀ i : Fin k, ∀ φ : H i → ℝ, (∑ x : H i, φ x = 0) →
+      (S.filter (· ∈ H i)).Nonempty →
+      (1 - lamSub i) * ∑ x : H i, φ x ^ 2 ≤
+        ∑ x : H i, φ x ^ 2 -
+          (∑ s : S.filter (· ∈ H i), ∑ x : H i,
+            φ ⟨s.val * x.val, (H i).mul_mem (Finset.mem_filter.mp s.property).right x.property⟩ *
+              φ x) /
+            ((S.filter (· ∈ H i)).card : ℝ))
+    (lam : ℝ) (f : G → ℝ) (hf_ne : ∃ g : G, f g ≠ 0) (hf0 : ∑ g : G, f g = 0)
+    (heig : ∀ g : G, cayleyAvg S f g = lam * f g) :
+    Finset.univ.inf' Finset.univ_nonempty (fun i : Fin k ↦
+      ((S.filter (· ∈ H i)).card : ℝ) / (S.card : ℝ) *
+        ((1 - lamSub i) / (2 * (k : ℝ) ^ 2))) ≤ 1 - lam := by
+  have hmain := lemma_A_2_transference S hS_ne k H hgen (fun i ↦ 1 - lamSub i)
+    (fun i ↦ sub_nonneg.mpr (hlam_le i)) hgap f hf0
+  have hinner : (∑ s ∈ S, ∑ g : G, f (s * g) * f g) / (S.card : ℝ) =
+      lam * ∑ g : G, f g ^ 2 := by
+    calc (∑ s ∈ S, ∑ g : G, f (s * g) * f g) / (S.card : ℝ)
+        = (∑ g : G, (∑ s ∈ S, f (s * g)) * f g) / (S.card : ℝ) := by
+          rw [Finset.sum_comm]
+          simp_rw [Finset.sum_mul]
+      _ = ∑ g : G, cayleyAvg S f g * f g := by
+          simp_rw [cayleyAvg, div_eq_mul_inv, Finset.sum_mul]
+          exact Finset.sum_congr rfl fun g _ ↦ Finset.sum_congr rfl fun s _ ↦ by ring
+      _ = ∑ g : G, (lam * f g) * f g := Finset.sum_congr rfl fun g _ ↦ by rw [heig g]
+      _ = lam * ∑ g : G, f g ^ 2 := by
+          simp_rw [mul_assoc, ← sq]
+          rw [← Finset.mul_sum]
+  rw [hinner, show ∑ g : G, f g ^ 2 - lam * ∑ g : G, f g ^ 2 =
+    (1 - lam) * ∑ g : G, f g ^ 2 by ring] at hmain
+  rcases hf_ne with ⟨g₀, hg₀⟩
+  have hnorm_pos : 0 < ∑ g : G, f g ^ 2 :=
+    Finset.sum_pos' (fun g _ ↦ sq_nonneg (f g)) ⟨g₀, Finset.mem_univ g₀, sq_pos_of_ne_zero hg₀⟩
+  exact le_of_mul_le_mul_right hmain hnorm_pos
+
 end Papers.arxiv_1205_4416

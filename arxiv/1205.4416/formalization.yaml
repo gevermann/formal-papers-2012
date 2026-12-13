@@ -53,7 +53,7 @@ status:
   sorry_count: 0
   sorry_in_definitions: 0
   main_results:
-    - declaration: "Papers.arxiv_1205_4416.lemma_2_1"
+    - declaration: "Papers.arxiv_1205_4416.lemma_2_1_gasket"
       file: "Papers/arxiv_1205_4416/DescartesAndApollonian.lean"
       sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.apollonianCong_mul_coprime"
@@ -71,7 +71,7 @@ status:
     - declaration: "Papers.arxiv_1205_4416.lemma_5_12"
       file: "Papers/arxiv_1205_4416/LocalAnalysis.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1205_4416.lemma_A_2_transference"
+    - declaration: "Papers.arxiv_1205_4416.lemma_A_2_eigenvalue"
       file: "Papers/arxiv_1205_4416/SpectralTransference.lean"
       sorry_count: 0
 
