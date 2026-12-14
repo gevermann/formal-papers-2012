@@ -235,4 +235,40 @@ theorem oscillatoryIntegral_min_bound
   · exact oscillatoryIntegral_ibp_bound hab hβ hM hM' hlam hL hg_deriv hψ_deriv hψ'_deriv
       hg'_cont hψ''_cont hg_bd hg'_bd hψ'_lb hψ''_bd
 
+/-- Specialization of `oscillatoryIntegral_min_bound` to a quadratic phase
+$\psi(y) = A y^2 + B y + C$ on $[a, b]$ with $|2 A y + B| \ge \lambda > 0$. -/
+theorem oscillatoryIntegral_quadratic_min_bound
+    {a b β A B C M M' lam : ℝ} (hab : a ≤ b) (hβ : β ≠ 0)
+    (hM : 0 ≤ M) (hM' : 0 ≤ M') (hlam : 0 < lam)
+    {g g' : ℝ → ℂ}
+    (hg_deriv : ∀ y ∈ Set.Icc a b, HasDerivAt g (g' y) y)
+    (hg'_cont : ContinuousOn g' (Set.Icc a b))
+    (hg_bd : ∀ y ∈ Set.Icc a b, ‖g y‖ ≤ M)
+    (hg'_bd : ∀ y ∈ Set.Icc a b, ‖g' y‖ ≤ M')
+    (hψ'_lb : ∀ y ∈ Set.Icc a b, lam ≤ |2 * A * y + B|) :
+    let K := (2 * M / lam + (b - a) * (M' / lam + M * (2 * |A|) / lam ^ 2)) / (2 * Real.pi)
+    ‖∫ y in a..b, g y * Complex.exp (2 * Real.pi * Complex.I * (β : ℂ) *
+        ((A * y ^ 2 + B * y + C : ℝ) : ℂ))‖ ≤
+      min ((b - a) * M) (K / |β|) := by
+  have hψ_deriv : ∀ y ∈ Set.Icc a b,
+      HasDerivAt (fun t ↦ A * t ^ 2 + B * t + C) (2 * A * y + B) y := by
+    intro y _
+    have hsq : HasDerivAt (fun t : ℝ ↦ t ^ 2) (2 * y) y := by
+      have hm : HasDerivAt (fun t : ℝ ↦ t * t) (1 * y + y * 1) y :=
+        (hasDerivAt_id y).mul (hasDerivAt_id y)
+      simpa [sq] using hm.congr_deriv (by ring)
+    have h1 := (hsq.const_mul A).add ((hasDerivAt_id y).const_mul B)
+    have h2 := h1.add_const C
+    exact (h2.congr_deriv (by ring)).congr_of_eventuallyEq
+      (Filter.Eventually.of_forall fun t ↦ by dsimp)
+  have hψ'_deriv : ∀ y ∈ Set.Icc a b,
+      HasDerivAt (fun t ↦ 2 * A * t + B) (2 * A) y := by
+    intro y _
+    simpa using ((hasDerivAt_id y).const_mul (2 * A)).add_const B
+  have hψ''_bd : ∀ y ∈ Set.Icc a b, |2 * A| ≤ 2 * |A| := by
+    intro _ _
+    rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+  exact oscillatoryIntegral_min_bound hab hβ hM hM' hlam (by positivity)
+    hg_deriv hψ_deriv hψ'_deriv hg'_cont continuousOn_const hg_bd hg'_bd hψ'_lb hψ''_bd
+
 end Papers.arxiv_1205_4416
