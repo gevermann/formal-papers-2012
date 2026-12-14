@@ -254,4 +254,175 @@ theorem thm_6_2_exceptional_set (S : Finset ℕ) (M MNU : ℕ → ℝ) (L E : �
   rw [le_div_iff₀ hL]
   linarith
 
+private lemma sum_inv_sq_Icc_le (U X : ℕ) (hU : 1 ≤ U) :
+    ∑ u ∈ Finset.Icc U X, ((1 : ℝ) / ((u : ℝ) ^ 2)) ≤ 2 / (U : ℝ) := by
+  by_cases hUX : X < U
+  · have h0 : Finset.Icc U X = ∅ := Finset.Icc_eq_empty (by omega)
+    rw [h0, Finset.sum_empty]
+    positivity
+  · have hle : ∀ u ∈ Finset.Icc U X,
+        (1 : ℝ) / ((u : ℝ) ^ 2) ≤ 2 * (1 / (u : ℝ) - 1 / ((u + 1 : ℕ) : ℝ)) := by
+      intro u hu
+      have hu1 : 1 ≤ u := le_trans hU (Finset.mem_Icc.mp hu).1
+      have hu_pos : (0 : ℝ) < (u : ℝ) := Nat.cast_pos.mpr hu1
+      have hu1_pos : (0 : ℝ) < ((u + 1 : ℕ) : ℝ) := by positivity
+      have hcast : ((u + 1 : ℕ) : ℝ) = (u : ℝ) + 1 := by push_cast; ring
+      rw [hcast]
+      rw [div_sub_div _ _ hu_pos.ne' (by linarith), one_mul, mul_one]
+      have hnum : (u : ℝ) + 1 - (u : ℝ) = 1 := by ring
+      rw [hnum, mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
+      have hu1R : (1 : ℝ) ≤ (u : ℝ) := by exact_mod_cast hu1
+      nlinarith
+    have hsum1 := Finset.sum_le_sum hle
+    rw [← Finset.mul_sum] at hsum1
+    have htel : ∑ u ∈ Finset.Icc U X, (1 / (u : ℝ) - 1 / ((u + 1 : ℕ) : ℝ)) =
+        1 / (U : ℝ) - 1 / ((X + 1 : ℕ) : ℝ) := by
+      have hUX' : U ≤ X := Nat.le_of_not_lt hUX
+      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hUX'
+      clear hUX hUX' hle hsum1
+      induction k with
+      | zero => simp
+      | succ k ih =>
+        have hIcc : Finset.Icc U (U + (k + 1)) =
+            insert (U + (k + 1)) (Finset.Icc U (U + k)) := by
+          ext z; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+        have hnotmem : U + (k + 1) ∉ Finset.Icc U (U + k) := by
+          simp only [Finset.mem_Icc]; omega
+        rw [hIcc, Finset.sum_insert hnotmem, ih]
+        push_cast
+        ring
+    rw [htel] at hsum1
+    have hX1_pos : (0 : ℝ) < ((X + 1 : ℕ) : ℝ) := by positivity
+    have hle2 : 2 * (1 / (U : ℝ) - 1 / ((X + 1 : ℕ) : ℝ)) ≤ 2 / (U : ℝ) := by
+      have hpos : 0 < 1 / ((X + 1 : ℕ) : ℝ) := by positivity
+      linarith [show (2 : ℝ) * (1 / (U : ℝ)) = 2 / (U : ℝ) by ring]
+    exact hsum1.trans hle2
+
+/-- **Section 6.2 Möbius Tail Divisor Count (`thm:cMNtoMNU`, `Apoll19.tex:3560`)**:
+For $1 \le U$ and $X \ge 1$, the number of pairs $(x, y) \in [1, X]^2$ together with a
+common divisor $u \ge U$ of $2x$ and $y$ satisfies
+$$
+\sum_{y=1}^X \sum_{\substack{u \mid y \\ u \ge U}} \sum_{\substack{x=1 \\ u \mid 2x}}^X 1 \le
+  \frac{4 X^2}{U}.
+$$ -/
+theorem mobiusTail_divisor_count (U X : ℕ) (hU : 1 ≤ U) :
+    ∑ y ∈ Finset.Icc 1 X,
+      ∑ u ∈ (Finset.Icc U X).filter (fun u ↦ u ∣ y),
+        (((Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x)).card : ℝ) ≤
+      4 * (X : ℝ) ^ 2 / (U : ℝ) := by
+  have hswap :
+      ∑ y ∈ Finset.Icc 1 X,
+        ∑ u ∈ (Finset.Icc U X).filter (fun u ↦ u ∣ y),
+          (((Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x)).card : ℝ) =
+      ∑ u ∈ Finset.Icc U X,
+        (((Finset.Icc 1 X).filter (fun y ↦ u ∣ y)).card : ℝ) *
+          (((Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x)).card : ℝ) := by
+    have h1 : ∀ y ∈ Finset.Icc 1 X,
+        ∑ u ∈ (Finset.Icc U X).filter (fun u ↦ u ∣ y),
+          (((Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x)).card : ℝ) =
+        ∑ u ∈ Finset.Icc U X,
+          (if u ∣ y then (((Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x)).card : ℝ) else 0) := by
+      intro y _
+      rw [Finset.sum_filter]
+    rw [Finset.sum_congr rfl h1, Finset.sum_comm]
+    refine Finset.sum_congr rfl fun u _ ↦ ?_
+    rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+  rw [hswap]
+  have hy_bnd : ∀ u ∈ Finset.Icc U X,
+      (((Finset.Icc 1 X).filter (fun y ↦ u ∣ y)).card : ℝ) ≤ (X : ℝ) / (u : ℝ) := by
+    intro u hu
+    have hu_pos : 0 < u := lt_of_lt_of_le (by omega) (Finset.mem_Icc.mp hu).1
+    have hsub : (Finset.Icc 1 X).filter (fun y ↦ u ∣ y) ⊆
+        (Finset.Icc 1 (X / u)).image (fun k ↦ u * k) := by
+      intro y hy
+      rw [Finset.mem_filter, Finset.mem_Icc] at hy
+      rcases hy.2 with ⟨k, rfl⟩
+      rw [Finset.mem_image]
+      refine ⟨k, Finset.mem_Icc.mpr ⟨?_, ?_⟩, rfl⟩
+      · by_contra hk0
+        have : k = 0 := by omega
+        subst this; simp at hy
+      · exact (Nat.le_div_iff_mul_le hu_pos).mpr (by linarith [hy.1.2])
+    have hcard : ((Finset.Icc 1 X).filter (fun y ↦ u ∣ y)).card ≤ X / u := by
+      calc ((Finset.Icc 1 X).filter (fun y ↦ u ∣ y)).card
+          ≤ ((Finset.Icc 1 (X / u)).image (fun k ↦ u * k)).card := Finset.card_le_card hsub
+        _ ≤ (Finset.Icc 1 (X / u)).card := Finset.card_image_le
+        _ = X / u := by simp
+    have hu_posR : (0 : ℝ) < (u : ℝ) := Nat.cast_pos.mpr hu_pos
+    calc (((Finset.Icc 1 X).filter (fun y ↦ u ∣ y)).card : ℝ)
+        ≤ ((X / u : ℕ) : ℝ) := Nat.cast_le.mpr hcard
+      _ ≤ (X : ℝ) / (u : ℝ) := by
+          rw [le_div_iff₀ hu_posR]
+          exact_mod_cast Nat.div_mul_le_self X u
+  have hx_bnd : ∀ u ∈ Finset.Icc U X,
+      (((Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x)).card : ℝ) ≤ 2 * (X : ℝ) / (u : ℝ) := by
+    intro u hu
+    have hu_pos : 0 < u := lt_of_lt_of_le (by omega) (Finset.mem_Icc.mp hu).1
+    let u' := u / Nat.gcd u 2
+    have hgcd_pos : 0 < Nat.gcd u 2 := Nat.gcd_pos_of_pos_right u (by decide)
+    have hu'_pos : 0 < u' := Nat.div_pos (Nat.gcd_le_left 2 hu_pos) hgcd_pos
+    have hcop_u : Nat.Coprime u' (2 / Nat.gcd u 2) := Nat.coprime_div_gcd_div_gcd hgcd_pos
+    have hsub : (Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x) ⊆
+        (Finset.Icc 1 (X / u')).image (fun k ↦ u' * k) := by
+      intro x hx
+      rw [Finset.mem_filter, Finset.mem_Icc] at hx
+      have hdvd_u' : u' ∣ x := by
+        have hmul : Nat.gcd u 2 * u' ∣ Nat.gcd u 2 * ((2 / Nat.gcd u 2) * x) := by
+          rw [Nat.mul_div_cancel' (Nat.gcd_dvd_left u 2),
+            ← mul_assoc, Nat.mul_div_cancel' (Nat.gcd_dvd_right u 2)]
+          exact hx.2
+        have h1 : u' ∣ (2 / Nat.gcd u 2) * x :=
+          Nat.dvd_of_mul_dvd_mul_left (Nat.gcd_pos_of_pos_left _ hu_pos) hmul
+        exact hcop_u.dvd_of_dvd_mul_left h1
+      rcases hdvd_u' with ⟨k, rfl⟩
+      rw [Finset.mem_image]
+      refine ⟨k, Finset.mem_Icc.mpr ⟨?_, ?_⟩, rfl⟩
+      · by_contra hk0
+        have : k = 0 := by omega
+        subst this; simp at hx
+      · exact (Nat.le_div_iff_mul_le hu'_pos).mpr (by linarith [hx.1.2])
+    have hcard : ((Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x)).card ≤ X / u' := by
+      calc ((Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x)).card
+          ≤ ((Finset.Icc 1 (X / u')).image (fun k ↦ u' * k)).card := Finset.card_le_card hsub
+        _ ≤ (Finset.Icc 1 (X / u')).card := Finset.card_image_le
+        _ = X / u' := by simp
+    have hu'_posR : (0 : ℝ) < (u' : ℝ) := Nat.cast_pos.mpr hu'_pos
+    have hu_le_2u' : (u : ℝ) ≤ 2 * (u' : ℝ) := by
+      have hg_le : Nat.gcd u 2 ≤ 2 := Nat.gcd_le_right u (by decide)
+      have hmul : u = Nat.gcd u 2 * u' := (Nat.mul_div_cancel' (Nat.gcd_dvd_left u 2)).symm
+      have hmulR : (u : ℝ) = (Nat.gcd u 2 : ℝ) * (u' : ℝ) := by exact_mod_cast hmul
+      rw [hmulR]
+      have hg_leR : (Nat.gcd u 2 : ℝ) ≤ 2 := by exact_mod_cast hg_le
+      nlinarith
+    have hu_posR : (0 : ℝ) < (u : ℝ) := Nat.cast_pos.mpr hu_pos
+    calc (((Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x)).card : ℝ)
+        ≤ ((X / u' : ℕ) : ℝ) := Nat.cast_le.mpr hcard
+      _ ≤ (X : ℝ) / (u' : ℝ) := by
+          rw [le_div_iff₀ hu'_posR]
+          exact_mod_cast Nat.div_mul_le_self X u'
+      _ ≤ 2 * (X : ℝ) / (u : ℝ) := by
+          rw [div_le_div_iff₀ hu'_posR hu_posR]
+          nlinarith
+  have hterm : ∀ u ∈ Finset.Icc U X,
+      (((Finset.Icc 1 X).filter (fun y ↦ u ∣ y)).card : ℝ) *
+        (((Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x)).card : ℝ) ≤
+      2 * (X : ℝ) ^ 2 * (1 / ((u : ℝ) ^ 2)) := by
+    intro u hu
+    have h1 := hy_bnd u hu
+    have h2 := hx_bnd u hu
+    have hmul := mul_le_mul h1 h2 (Nat.cast_nonneg _) (by positivity)
+    linarith [show ((X : ℝ) / (u : ℝ)) * (2 * (X : ℝ) / (u : ℝ)) =
+      2 * (X : ℝ) ^ 2 * (1 / ((u : ℝ) ^ 2)) by ring]
+  calc ∑ u ∈ Finset.Icc U X,
+        (((Finset.Icc 1 X).filter (fun y ↦ u ∣ y)).card : ℝ) *
+          (((Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x)).card : ℝ)
+      ≤ ∑ u ∈ Finset.Icc U X, 2 * (X : ℝ) ^ 2 * (1 / ((u : ℝ) ^ 2)) :=
+        Finset.sum_le_sum hterm
+    _ = 2 * (X : ℝ) ^ 2 * ∑ u ∈ Finset.Icc U X, (1 / ((u : ℝ) ^ 2)) := by
+        rw [← Finset.mul_sum]
+    _ ≤ 2 * (X : ℝ) ^ 2 * (2 / (U : ℝ)) := by
+        gcongr
+        exact sum_inv_sq_Icc_le U X hU
+    _ = 4 * (X : ℝ) ^ 2 / (U : ℝ) := by ring
+
 end Papers.arxiv_1205_4416

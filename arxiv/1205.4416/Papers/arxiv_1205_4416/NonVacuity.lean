@@ -423,4 +423,11 @@ example :
           | simp
       rcases hp_cases with rfl | rfl <;> decide)
 
+example :
+    ∑ y ∈ Finset.Icc 1 6,
+      ∑ u ∈ (Finset.Icc 2 6).filter (fun u ↦ u ∣ y),
+        (((Finset.Icc 1 6).filter (fun x ↦ u ∣ 2 * x)).card : ℝ) ≤
+      4 * ((6 : ℕ) : ℝ) ^ 2 / ((2 : ℕ) : ℝ) :=
+  mobiusTail_divisor_count 2 6 (by decide)
+
 end Papers.arxiv_1205_4416
