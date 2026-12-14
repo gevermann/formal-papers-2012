@@ -19,6 +19,7 @@ public import Papers.arxiv_1205_4416.FourierCircleMethod
 public import Papers.arxiv_1205_4416.HyperbolicSpace
 public import Papers.arxiv_1205_4416.InfiniteVolumeCounting
 public import Papers.arxiv_1205_4416.LocalAnalysis
+public import Papers.arxiv_1205_4416.MinorArcDispersion
 public import Papers.arxiv_1205_4416.SingularSeries
 public import Papers.arxiv_1205_4416.SpectralTransference
 
@@ -326,5 +327,14 @@ example :
       2 * 10 / 10 :=
   thm_6_2_exceptional_set {1, 2, 3} (fun _ ↦ 10) (fun n ↦ if n = 1 then 0 else 10) 10 10
     (by norm_num) (fun _ _ ↦ le_rfl) (by norm_num)
+
+-- Witnesses for Sections 7-9 Minor-Arc Dispersion (thm:IQ0, thm:IQX, thm:IQM)
+example : ∫ β in (2 : ℝ)..5, (β ^ 2)⁻¹ ≤ (2 : ℝ)⁻¹ :=
+  integral_inv_sq_le (by norm_num) (by norm_num)
+
+example : (1 : ℝ) + ∑ j ∈ ({1, 2} : Finset ℕ), (j : ℝ) ≤
+    2 + ∑ j ∈ ({1, 2} : Finset ℕ), ((j : ℝ) + 1) :=
+  minorArc_dyadic_assembly ({1, 2} : Finset ℕ) 1 (fun j ↦ (j : ℝ)) 2 (fun j ↦ (j : ℝ) + 1)
+    (by norm_num) (fun _ _ ↦ by linarith)
 
 end Papers.arxiv_1205_4416

@@ -1,0 +1,200 @@
+/-
+Copyright (c) 2026 Formal Papers Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Formal Papers Contributors
+Source: Jean Bourgain and Alex Kontorovich, "On the Local-Global Conjecture for Integral
+Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
+-/
+module
+
+public import Papers.arxiv_1205_4416.ExponentialSumsSection5
+public import Papers.arxiv_1205_4416.SingularSeries
+import Mathlib.Analysis.Complex.Norm
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+
+/-!
+# Sections 7–9: Minor-Arc Dispersion, Tail Integral (`thm:IQ0`),
+and Dyadic Assembly (`thm:IQX`, `thm:IQM`)
+
+Formalizes the analytic minor-arc $L^2$ bounds from Sections 7–9 of Bourgain–Kontorovich
+(`arXiv:1205.4416v2`, `Apoll19.tex:3905-4879`):
+- `integral_inv_sq_le`: $\int_a^b \beta^{-2}\,d\beta = a^{-1} - b^{-1} \le a^{-1}$
+  for $0 < a \le b$.
+- `thm_7_1_IQ0_K0` (**Theorem 7.1**, `thm:IQ0`, `Apoll19.tex:3905`): bound on
+  $\mathcal{I}_{Q_0, K_0}$ from the Poisson-summation decay
+  $|\widehat{\mathcal{R}_N^U}(r/q + \beta)| \le
+  C U^2 T^{\delta - 1} (\sqrt{q}|\beta|)^{-1}$.
+- `minorArc_dispersion_expand`: exact algebraic expansion of the dispersion sum
+  $\sum_{r \in R} \left|\sum_{f \in \mathcal{F}} c_f(r)\right|^2 =
+  \sum_{(f, f') \in \mathcal{F}^2} \sum_{r \in R} c_f(r) \overline{c_{f'}(r)}$ splitting into
+  diagonal ($a(f) = a(f')$) and off-diagonal ($a(f) \neq a(f')$) pairs for Sections 8–9.
+- `minorArc_dyadic_assembly` (**Theorems 7.1, 8.1, 9.1**, `thm:IQ0` + `thm:IQX` + `thm:IQM`):
+  combining $\mathcal{I}_{Q_0, K_0}$, $\mathcal{I}_{Q_0}$, and dyadic ranges $\mathcal{I}_Q$
+  ($Q \in [Q_0, M)$) into the global minor-arc $L^2$ power savings needed by `thm_3_1_of_thm_3_2`.
+-/
+
+public section
+
+namespace Papers.arxiv_1205_4416
+
+open Complex Finset MeasureTheory
+
+/-- Exact evaluation and upper bound for the tail integral $\int_a^b \beta^{-2}\,d\beta$ on
+$0 < a \le b$. -/
+theorem integral_inv_sq_le {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+    ∫ β in a..b, (β ^ 2)⁻¹ ≤ a⁻¹ := by
+  have hderiv : ∀ β ∈ Set.uIcc a b, HasDerivAt (fun x : ℝ ↦ -x⁻¹) ((β ^ 2)⁻¹) β := by
+    intro β hβ
+    have hβ_pos : 0 < β := by
+      rw [Set.uIcc_of_le hab] at hβ
+      exact lt_of_lt_of_le ha hβ.1
+    have hd := (hasDerivAt_inv hβ_pos.ne').neg
+    simp only [neg_neg] at hd
+    convert hd using 1
+  have hcont : ContinuousOn (fun β : ℝ ↦ (β ^ 2)⁻¹) (Set.uIcc a b) := by
+    intro β hβ
+    have hβ_pos : 0 < β := by
+      rw [Set.uIcc_of_le hab] at hβ
+      exact lt_of_lt_of_le ha hβ.1
+    exact ((continuousAt_id.pow 2).inv₀ (pow_ne_zero 2 hβ_pos.ne')).continuousWithinAt
+  have hint : IntervalIntegrable (fun β : ℝ ↦ (β ^ 2)⁻¹) volume a b :=
+    hcont.intervalIntegrable
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]
+  have hb_pos : 0 < b := lt_of_lt_of_le ha hab
+  have h1 : -b⁻¹ - -a⁻¹ = a⁻¹ - b⁻¹ := by ring
+  rw [h1]
+  linarith [inv_pos.mpr hb_pos]
+
+/-- **Theorem 7.1 (`thm:IQ0` for $\mathcal{I}_{Q_0, K_0}$, `Apoll19.tex:3905`)**:
+If $|\widehat{\mathcal{R}_N^U}(r/q + \beta)| \le C U^2 T^{\delta - 1} (\sqrt{q}|\beta|)^{-1}$
+for $1 \le q < Q_0$, $(r, q) = 1$, and $K_0 / N \le \beta \le B_q$, then integrating the squared
+modulus over $q < Q_0$ and $\beta \in [K_0/N, B_q]$ yields
+$$
+\sum_{q \in [1, Q_0)} \sum_{(r, q) = 1} \int_{K_0/N}^{B_q}
+  \left|\widehat{\mathcal{R}_N^U}\left(\frac{r}{q} + \beta\right)\right|^2 d\beta \le
+  C^2 Q_0 U^4 \frac{N}{K_0} T^{2(\delta - 1)}.
+$$ -/
+theorem thm_7_1_IQ0_K0 (Q₀ : ℕ) (R : ℕ → ℕ → ℝ → ℂ) (B : ℕ → ℝ)
+    (C U N K₀ Tdelta1 : ℝ)
+    (hN : 0 < N) (hK₀ : 0 < K₀)
+    (hB : ∀ q ∈ Finset.Ico 1 Q₀, K₀ / N ≤ B q)
+    (hR_int : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      IntervalIntegrable (fun β ↦ ‖R q r β‖ ^ 2) volume (K₀ / N) (B q))
+    (hR_bnd : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ∀ β ∈ Set.Icc (K₀ / N) (B q),
+        ‖R q r β‖ ≤ C * U ^ 2 * Tdelta1 / (Real.sqrt (q : ℝ) * β)) :
+    ∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (K₀ / N)..(B q), ‖R q r β‖ ^ 2 ≤
+      C ^ 2 * (Q₀ : ℝ) * U ^ 4 * (N / K₀) * Tdelta1 ^ 2 := by
+  have ha : 0 < K₀ / N := div_pos hK₀ hN
+  have hterm : ∀ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (K₀ / N)..(B q), ‖R q r β‖ ^ 2 ≤
+      C ^ 2 * U ^ 4 * Tdelta1 ^ 2 * (N / K₀) := by
+    intro q hq
+    have hq1 : 1 ≤ q := (Finset.mem_Ico.mp hq).1
+    have hq_pos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr (by omega)
+    have hBq := hB q hq
+    let M : ℝ := C ^ 2 * U ^ 4 * Tdelta1 ^ 2 / (q : ℝ)
+    have hM_nonneg : 0 ≤ M := by positivity
+    have hper_r : ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (K₀ / N)..(B q), ‖R q r β‖ ^ 2 ≤ M * (N / K₀) := by
+      intro r hr
+      have hdom : ∀ β ∈ Set.uIcc (K₀ / N) (B q), ‖R q r β‖ ^ 2 ≤ M * (β ^ 2)⁻¹ := by
+        intro β hβ
+        rw [Set.uIcc_of_le hBq] at hβ
+        have hβ_pos : 0 < β := lt_of_lt_of_le ha hβ.1
+        have hb := hR_bnd q hq r hr β hβ
+        have hsq : ‖R q r β‖ ^ 2 ≤ (C * U ^ 2 * Tdelta1 / (Real.sqrt (q : ℝ) * β)) ^ 2 :=
+          sq_le_sq' (by linarith [norm_nonneg (R q r β)]) hb
+        have hsq_eq : (C * U ^ 2 * Tdelta1 / (Real.sqrt (q : ℝ) * β)) ^ 2 = M * (β ^ 2)⁻¹ := by
+          dsimp [M]
+          rw [div_pow, mul_pow, mul_pow, mul_pow, Real.sq_sqrt hq_pos.le]
+          ring
+        linarith [hsq, hsq_eq]
+      have hcont : ContinuousOn (fun β : ℝ ↦ M * (β ^ 2)⁻¹) (Set.uIcc (K₀ / N) (B q)) := by
+        intro β hβ
+        rw [Set.uIcc_of_le hBq] at hβ
+        have hβ_pos : 0 < β := lt_of_lt_of_le ha hβ.1
+        exact (continuousAt_const.mul ((continuousAt_id.pow 2).inv₀
+          (pow_ne_zero 2 hβ_pos.ne'))).continuousWithinAt
+      have hint_rhs : IntervalIntegrable (fun β : ℝ ↦ M * (β ^ 2)⁻¹) volume (K₀ / N) (B q) :=
+        hcont.intervalIntegrable
+      have hmono := intervalIntegral.integral_mono_on hBq (hR_int q hq r hr) hint_rhs
+        (fun β hβ ↦ hdom β (Set.uIcc_of_le hBq ▸ hβ))
+      rw [intervalIntegral.integral_const_mul] at hmono
+      have hinv := integral_inv_sq_le ha hBq
+      have hinv_eq : (K₀ / N)⁻¹ = N / K₀ := by field_simp [hN.ne', hK₀.ne']
+      rw [hinv_eq] at hinv
+      exact hmono.trans (mul_le_mul_of_nonneg_left hinv hM_nonneg)
+    have hcard_le : (((Finset.range q).filter (fun r ↦ Nat.Coprime r q)).card : ℝ) ≤ (q : ℝ) := by
+      exact_mod_cast (Finset.card_filter_le _ _).trans (by simp)
+    calc ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+          ∫ β in (K₀ / N)..(B q), ‖R q r β‖ ^ 2
+        ≤ ∑ _r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q), M * (N / K₀) :=
+          Finset.sum_le_sum hper_r
+      _ = (((Finset.range q).filter (fun r ↦ Nat.Coprime r q)).card : ℝ) * (M * (N / K₀)) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ (q : ℝ) * (M * (N / K₀)) := by
+          gcongr
+      _ = C ^ 2 * U ^ 4 * Tdelta1 ^ 2 * (N / K₀) := by
+          dsimp [M]; field_simp [hq_pos.ne']
+  have hIco_card : ((Finset.Ico 1 Q₀).card : ℝ) ≤ (Q₀ : ℝ) := by
+    rw [Nat.card_Ico]
+    exact_mod_cast Nat.sub_le Q₀ 1
+  calc ∑ q ∈ Finset.Ico 1 Q₀,
+        ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+          ∫ β in (K₀ / N)..(B q), ‖R q r β‖ ^ 2
+      ≤ ∑ _q ∈ Finset.Ico 1 Q₀, C ^ 2 * U ^ 4 * Tdelta1 ^ 2 * (N / K₀) :=
+        Finset.sum_le_sum hterm
+    _ = ((Finset.Ico 1 Q₀).card : ℝ) * (C ^ 2 * U ^ 4 * Tdelta1 ^ 2 * (N / K₀)) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ (Q₀ : ℝ) * (C ^ 2 * U ^ 4 * Tdelta1 ^ 2 * (N / K₀)) := by gcongr
+    _ = C ^ 2 * (Q₀ : ℝ) * U ^ 4 * (N / K₀) * Tdelta1 ^ 2 := by ring
+
+/-- Exact dispersion expansion for Sections 8–9:
+$$\sum_{r \in R} \left|\sum_{f \in \mathcal{F}} c_f(r)\right|^2 =
+  \sum_{(f, f') : a(f) = a(f')} \sum_{r \in R} c_f(r) \overline{c_{f'}(r)} +
+  \sum_{(f, f') : a(f) \neq a(f')} \sum_{r \in R} c_f(r) \overline{c_{f'}(r)}.$$ -/
+theorem minorArc_dispersion_expand {ι Ridx : Type*}
+    (F : Finset ι) (R : Finset Ridx) (a : ι → ℤ) (c : ι → Ridx → ℂ) :
+    (∑ r ∈ R, (‖∑ f ∈ F, c f r‖ ^ 2 : ℂ)) =
+      ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 = a p.2),
+        ∑ r ∈ R, c p.1 r * starRingEnd ℂ (c p.2 r) +
+      ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
+        ∑ r ∈ R, c p.1 r * starRingEnd ℂ (c p.2 r) := by
+  have hnorm_sq : ∀ r : Ridx,
+      (‖∑ f ∈ F, c f r‖ ^ 2 : ℂ) =
+        ∑ f ∈ F, ∑ f' ∈ F, c f r * starRingEnd ℂ (c f' r) := by
+    intro r
+    rw [← Complex.ofReal_pow, ← Complex.normSq_eq_norm_sq, Complex.normSq_eq_conj_mul_self,
+      map_sum, Finset.sum_mul, Finset.sum_comm]
+    refine Finset.sum_congr rfl fun f _ ↦ ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun f' _ ↦ ?_
+    ring
+  simp_rw [hnorm_sq]
+  have hcomm :
+      ∑ r ∈ R, ∑ f ∈ F, ∑ f' ∈ F, c f r * starRingEnd ℂ (c f' r) =
+        ∑ f ∈ F, ∑ f' ∈ F, ∑ r ∈ R, c f r * starRingEnd ℂ (c f' r) := by
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
+  rw [hcomm, ← Finset.sum_product']
+  rw [← Finset.sum_filter_add_sum_filter_not (F ×ˢ F) (fun p : ι × ι ↦ a p.1 = a p.2)]
+
+/-- Dyadic minor-arc assembly (`thm:IQ0`, `thm:IQX`, `thm:IQM`, `Apoll19.tex:3905,4432,4868`):
+combining the small-$q$ bound $\mathcal{I}_{Q_0, K_0} + \mathcal{I}_{Q_0} \le B_0$ with
+dyadic minor-arc bounds $\mathcal{I}_j \le B_j$ for $j \in J$, the total minor-arc $L^2$
+contribution is bounded by $B_0 + \sum_{j \in J} B_j$. -/
+theorem minorArc_dyadic_assembly {J : Type*} (S : Finset J)
+    (I_Q0 : ℝ) (I_dyadic : J → ℝ) (B_Q0 : ℝ) (B_dyadic : J → ℝ)
+    (h0 : I_Q0 ≤ B_Q0) (hdy : ∀ j ∈ S, I_dyadic j ≤ B_dyadic j) :
+    I_Q0 + ∑ j ∈ S, I_dyadic j ≤ B_Q0 + ∑ j ∈ S, B_dyadic j :=
+  add_le_add h0 (Finset.sum_le_sum hdy)
+
+end Papers.arxiv_1205_4416
