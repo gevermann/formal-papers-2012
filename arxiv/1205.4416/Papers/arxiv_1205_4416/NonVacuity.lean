@@ -680,4 +680,13 @@ example : ‖(0 : ℂ)‖ ≤ (1 : ℝ) * 1 * 1 * (1 : ℕ) / (Real.sqrt (1 : �
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     (by simp) (by norm_num) (fun _ _ ↦ by simp) (fun _ _ ↦ by simp)
 
+example : (((∅ : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)).filter
+      (fun g ↦ 1 - 1 < h3Dist (h3Act g h3Basepoint) h3Basepoint ∧
+        h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ 1 + 1)).card : ℝ) ≤
+    0 * (Real.exp 2 + 1) * 1 * (1 * (Real.exp 1) ^ (1 : ℝ)) +
+      2 * 0 * Real.exp 2 * (Real.exp 1) ^ (0 : ℝ) :=
+  h3Annulus_card_le_of_ballCounting ∅ 1 1 1 0 0 0
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (fun _ _ ↦ by simp)
+
 end Papers.arxiv_1205_4416
