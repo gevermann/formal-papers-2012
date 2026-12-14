@@ -855,4 +855,211 @@ theorem incomplete_sum_completion (q₀ : ℕ) (hq₀ : 1 ≤ q₀)
   rw [hquad_mod]
   field_simp [hq₀_ne]
 
+/-- Cauchy–Schwarz bound for complex finite sums:
+$\|\sum_{u \in S} g(u)\|^2 \le |S| \sum_{u \in S} \|g(u)\|^2$. -/
+theorem norm_sum_sq_le_card_mul_sum_sq {α : Type*} (S : Finset α) (g : α → ℂ) :
+    ‖∑ u ∈ S, g u‖ ^ 2 ≤ (S.card : ℝ) * ∑ u ∈ S, ‖g u‖ ^ 2 := by
+  have htri : ‖∑ u ∈ S, g u‖ ≤ ∑ u ∈ S, ‖g u‖ := norm_sum_le S g
+  have hsq : ‖∑ u ∈ S, g u‖ ^ 2 ≤ (∑ u ∈ S, ‖g u‖) ^ 2 :=
+    pow_le_pow_left₀ (norm_nonneg _) htri 2
+  have hcs := Finset.sum_mul_sq_le_sq_mul_sq S (fun _ ↦ (1 : ℝ)) (fun u ↦ ‖g u‖)
+  simp only [one_mul, one_pow, Finset.sum_const, nsmul_eq_mul, mul_one] at hcs
+  exact hsq.trans hcs
+
+/-- **Sections 8–9 General-Modulus Pair-Sum Dispersion Bound (`eq:IQbnd2`)**:
+Generalizes `minorArc_pairExpSum_dispersion` to separate modulus $q$ (for the additive
+character $e_q(-r a_f)$) and $q_0 \mid q$ (for the quadratic sum $\mathcal{S}_f(q_0, r u_0)$). -/
+theorem minorArc_pairExpSum_dispersion_mod {ι : Type*} (F : Finset ι)
+    (q q₀ : ℕ) (A B C a n m : ι → ℤ) (w : ι → ℂ) (u₀ : ℤ)
+    (pairBound : ι → ι → ℝ) (D_bound O_bound : ℝ)
+    (hpair : ∀ f ∈ F, ∀ f' ∈ F,
+      ‖pairExpSum q q₀ (A f) (B f) (C f) (a f) (A f') (B f') (C f') (a f')
+        (n f) (m f) (n f') (m f') u₀‖ ≤ pairBound f f')
+    (hdiag : ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 = a p.2),
+      ‖w p.1‖ * ‖w p.2‖ * pairBound p.1 p.2 ≤ D_bound)
+    (hoff : ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
+      ‖w p.1‖ * ‖w p.2‖ * pairBound p.1 p.2 ≤ O_bound) :
+    ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ‖∑ f ∈ F, w f * expSumQuad (A f) (B f) (C f) q₀ ((r : ℤ) * u₀) (n f) (m f) *
+        addCharMod q (-(r : ℤ) * a f)‖ ^ 2 ≤ D_bound + O_bound := by
+  let R := (Finset.range q).filter (fun r ↦ Nat.Coprime r q)
+  let c : ι → ℕ → ℂ := fun f r ↦
+    w f * expSumQuad (A f) (B f) (C f) q₀ ((r : ℤ) * u₀) (n f) (m f) *
+      addCharMod q (-(r : ℤ) * a f)
+  refine minorArc_dispersion_norm_bound F R a c
+    (fun f f' ↦ ‖w f‖ * ‖w f'‖ * pairBound f f') D_bound O_bound ?_ hdiag hoff
+  intro f hf f' hf'
+  have hsum_eq :
+      ∑ r ∈ R, c f r * starRingEnd ℂ (c f' r) =
+        w f * starRingEnd ℂ (w f') *
+          pairExpSum q q₀ (A f) (B f) (C f) (a f) (A f') (B f') (C f') (a f')
+            (n f) (m f) (n f') (m f') u₀ := by
+    unfold pairExpSum
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun r _ ↦ ?_
+    dsimp only [c]
+    have hconj_add : starRingEnd ℂ (addCharMod q (-(r : ℤ) * a f')) =
+        addCharMod q ((r : ℤ) * a f') := by
+      unfold addCharMod
+      rw [← Complex.exp_conj]
+      congr 1
+      simp only [map_div₀, map_mul, Complex.conj_ofReal, Complex.conj_I,
+        map_intCast, map_natCast, map_ofNat]
+      push_cast
+      ring
+    have hadd_mul : addCharMod q (-(r : ℤ) * a f) * addCharMod q ((r : ℤ) * a f') =
+        addCharMod q ((r : ℤ) * (a f' - a f)) := by
+      unfold addCharMod
+      rw [← Complex.exp_add]
+      congr 1
+      push_cast
+      ring
+    rw [map_mul, map_mul, hconj_add]
+    calc w f * expSumQuad (A f) (B f) (C f) q₀ (↑r * u₀) (n f) (m f) *
+          addCharMod q (-(r : ℤ) * a f) *
+          (starRingEnd ℂ (w f') *
+            starRingEnd ℂ (expSumQuad (A f') (B f') (C f') q₀ (↑r * u₀) (n f') (m f')) *
+            addCharMod q ((r : ℤ) * a f'))
+        = w f * starRingEnd ℂ (w f') *
+            (expSumQuad (A f) (B f) (C f) q₀ (↑r * u₀) (n f) (m f) *
+              starRingEnd ℂ (expSumQuad (A f') (B f') (C f') q₀ (↑r * u₀) (n f') (m f')) *
+              (addCharMod q (-(r : ℤ) * a f) * addCharMod q ((r : ℤ) * a f'))) := by ring
+      _ = w f * starRingEnd ℂ (w f') *
+            (expSumQuad (A f) (B f) (C f) q₀ (↑r * u₀) (n f) (m f) *
+              starRingEnd ℂ (expSumQuad (A f') (B f') (C f') q₀ (↑r * u₀) (n f') (m f')) *
+              addCharMod q ((r : ℤ) * (a f' - a f))) := by rw [hadd_mul]
+  rw [hsum_eq, norm_mul, norm_mul, Complex.norm_conj]
+  have h1 := hpair f hf f' hf'
+  have hw : 0 ≤ ‖w f‖ * ‖w f'‖ := mul_nonneg (norm_nonneg _) (norm_nonneg _)
+  exact mul_le_mul_of_nonneg_left h1 hw
+
+/-- **Section 9 Incomplete-Sum Cauchy–Schwarz + Dispersion Bound (`eq:cRsq2`–`eq:IQbnd2`)**:
+Combines `norm_sum_sq_le_card_mul_sum_sq` in the auxiliary variable $u \in U_{\mathrm{set}}$,
+`incomplete_sum_completion` (`eq:RfuNew`), and `minorArc_pairExpSum_dispersion_mod` over
+$(f, n, m) \in F \times [0, q_0)^2$. -/
+theorem incomplete_sum_dispersion {ι ν : Type*} (U_set : Finset ν) (F : Finset ι)
+    (q q₀ : ℕ) (hq₀ : 1 ≤ q₀) (A B C a : ι → ℤ)
+    (S : ι → ν → Finset (ℤ × ℤ)) (W : ι → ν → ℤ × ℤ → ℂ) (w_f : ι → ν → ℂ) (u₀ : ℤ)
+    (D_bound O_bound : ν → ℝ)
+    (pairBound : ν → (ι × ℕ × ℕ) → (ι × ℕ × ℕ) → ℝ)
+    (hpair : ∀ u ∈ U_set, ∀ x ∈ F ×ˢ (Finset.range q₀ ×ˢ Finset.range q₀),
+      ∀ y ∈ F ×ˢ (Finset.range q₀ ×ˢ Finset.range q₀),
+      ‖pairExpSum q q₀ (A x.1) (B x.1) (C x.1) (a x.1)
+        (A y.1) (B y.1) (C y.1) (a y.1) (x.2.1 : ℤ) (x.2.2 : ℤ) (y.2.1 : ℤ) (y.2.2 : ℤ) u₀‖ ≤
+        pairBound u x y)
+    (hdiag : ∀ u ∈ U_set,
+      ∑ p ∈ ((F ×ˢ (Finset.range q₀ ×ˢ Finset.range q₀)) ×ˢ
+          (F ×ˢ (Finset.range q₀ ×ˢ Finset.range q₀))).filter (fun p ↦ a p.1.1 = a p.2.1),
+        ‖w_f p.1.1 u * ∑ xy ∈ S p.1.1 u, W p.1.1 u xy *
+            addCharMod q₀ (-((p.1.2.1 : ℤ) * xy.1) - (p.1.2.2 : ℤ) * xy.2)‖ *
+          ‖w_f p.2.1 u * ∑ xy ∈ S p.2.1 u, W p.2.1 u xy *
+            addCharMod q₀ (-((p.2.2.1 : ℤ) * xy.1) - (p.2.2.2 : ℤ) * xy.2)‖ *
+          pairBound u p.1 p.2 ≤ D_bound u)
+    (hoff : ∀ u ∈ U_set,
+      ∑ p ∈ ((F ×ˢ (Finset.range q₀ ×ˢ Finset.range q₀)) ×ˢ
+          (F ×ˢ (Finset.range q₀ ×ˢ Finset.range q₀))).filter (fun p ↦ a p.1.1 ≠ a p.2.1),
+        ‖w_f p.1.1 u * ∑ xy ∈ S p.1.1 u, W p.1.1 u xy *
+            addCharMod q₀ (-((p.1.2.1 : ℤ) * xy.1) - (p.1.2.2 : ℤ) * xy.2)‖ *
+          ‖w_f p.2.1 u * ∑ xy ∈ S p.2.1 u, W p.2.1 u xy *
+            addCharMod q₀ (-((p.2.2.1 : ℤ) * xy.1) - (p.2.2.2 : ℤ) * xy.2)‖ *
+          pairBound u p.1 p.2 ≤ O_bound u) :
+    ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ‖∑ u ∈ U_set, ∑ f ∈ F, w_f f u * addCharMod q (-(r : ℤ) * a f) *
+        ∑ xy ∈ S f u, W f u xy *
+          addCharMod q₀ ((r : ℤ) * u₀ *
+            (A f * xy.1 ^ 2 + 2 * B f * xy.1 * xy.2 + C f * xy.2 ^ 2))‖ ^ 2 ≤
+      (U_set.card : ℝ) * ∑ u ∈ U_set, (D_bound u + O_bound u) := by
+  let R := (Finset.range q).filter (fun r ↦ Nat.Coprime r q)
+  have hcs : ∀ r ∈ R,
+      ‖∑ u ∈ U_set, ∑ f ∈ F, w_f f u * addCharMod q (-(r : ℤ) * a f) *
+        ∑ xy ∈ S f u, W f u xy *
+          addCharMod q₀ ((r : ℤ) * u₀ *
+            (A f * xy.1 ^ 2 + 2 * B f * xy.1 * xy.2 + C f * xy.2 ^ 2))‖ ^ 2 ≤
+      (U_set.card : ℝ) * ∑ u ∈ U_set,
+        ‖∑ f ∈ F, w_f f u * addCharMod q (-(r : ℤ) * a f) *
+          ∑ xy ∈ S f u, W f u xy *
+            addCharMod q₀ ((r : ℤ) * u₀ *
+              (A f * xy.1 ^ 2 + 2 * B f * xy.1 * xy.2 + C f * xy.2 ^ 2))‖ ^ 2 := by
+    intro r _
+    exact norm_sum_sq_le_card_mul_sum_sq U_set _
+  calc ∑ r ∈ R,
+          ‖∑ u ∈ U_set, ∑ f ∈ F, w_f f u * addCharMod q (-(r : ℤ) * a f) *
+            ∑ xy ∈ S f u, W f u xy *
+              addCharMod q₀ ((r : ℤ) * u₀ *
+                (A f * xy.1 ^ 2 + 2 * B f * xy.1 * xy.2 + C f * xy.2 ^ 2))‖ ^ 2
+      ≤ ∑ r ∈ R, (U_set.card : ℝ) * ∑ u ∈ U_set,
+          ‖∑ f ∈ F, w_f f u * addCharMod q (-(r : ℤ) * a f) *
+            ∑ xy ∈ S f u, W f u xy *
+              addCharMod q₀ ((r : ℤ) * u₀ *
+                (A f * xy.1 ^ 2 + 2 * B f * xy.1 * xy.2 + C f * xy.2 ^ 2))‖ ^ 2 :=
+          Finset.sum_le_sum hcs
+    _ = (U_set.card : ℝ) * ∑ u ∈ U_set, ∑ r ∈ R,
+          ‖∑ f ∈ F, w_f f u * addCharMod q (-(r : ℤ) * a f) *
+            ∑ xy ∈ S f u, W f u xy *
+              addCharMod q₀ ((r : ℤ) * u₀ *
+                (A f * xy.1 ^ 2 + 2 * B f * xy.1 * xy.2 + C f * xy.2 ^ 2))‖ ^ 2 := by
+          rw [← Finset.mul_sum, Finset.sum_comm]
+    _ ≤ (U_set.card : ℝ) * ∑ u ∈ U_set, (D_bound u + O_bound u) := by
+          refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun u hu ↦ ?_)
+            (Nat.cast_nonneg _)
+          let F' := F ×ˢ (Finset.range q₀ ×ˢ Finset.range q₀)
+          have hrew : ∀ r ∈ R,
+              (∑ f ∈ F, w_f f u * addCharMod q (-(r : ℤ) * a f) *
+                ∑ xy ∈ S f u, W f u xy *
+                  addCharMod q₀ ((r : ℤ) * u₀ *
+                    (A f * xy.1 ^ 2 + 2 * B f * xy.1 * xy.2 + C f * xy.2 ^ 2))) =
+              ∑ x ∈ F',
+                (w_f x.1 u * ∑ xy ∈ S x.1 u, W x.1 u xy *
+                  addCharMod q₀ (-((x.2.1 : ℤ) * xy.1) - (x.2.2 : ℤ) * xy.2)) *
+                expSumQuad (A x.1) (B x.1) (C x.1) q₀ ((r : ℤ) * u₀)
+                  (x.2.1 : ℤ) (x.2.2 : ℤ) *
+                addCharMod q (-(r : ℤ) * a x.1) := by
+            intro r _
+            have hcomp : ∀ f ∈ F,
+                w_f f u * addCharMod q (-(r : ℤ) * a f) *
+                  ∑ xy ∈ S f u, W f u xy *
+                    addCharMod q₀ ((r : ℤ) * u₀ *
+                      (A f * xy.1 ^ 2 + 2 * B f * xy.1 * xy.2 + C f * xy.2 ^ 2)) =
+                ∑ n ∈ Finset.range q₀, ∑ m ∈ Finset.range q₀,
+                  (w_f f u * ∑ xy ∈ S f u, W f u xy *
+                    addCharMod q₀ (-((n : ℤ) * xy.1) - (m : ℤ) * xy.2)) *
+                  expSumQuad (A f) (B f) (C f) q₀ ((r : ℤ) * u₀) n m *
+                  addCharMod q (-(r : ℤ) * a f) := by
+              intro f _
+              rw [incomplete_sum_completion q₀ hq₀ (A f) (B f) (C f) (r : ℤ) u₀ (S f u) (W f u)]
+              rw [Finset.mul_sum]
+              refine Finset.sum_congr rfl fun n _ ↦ ?_
+              rw [Finset.mul_sum]
+              refine Finset.sum_congr rfl fun m _ ↦ ?_
+              ring
+            rw [Finset.sum_congr rfl hcomp]
+            dsimp only [F']
+            symm
+            rw [Finset.sum_product]
+            refine Finset.sum_congr rfl fun f _ ↦ ?_
+            rw [Finset.sum_product]
+          have hsum_eq :
+              (∑ r ∈ R,
+                ‖∑ f ∈ F, w_f f u * addCharMod q (-(r : ℤ) * a f) *
+                  ∑ xy ∈ S f u, W f u xy *
+                    addCharMod q₀ ((r : ℤ) * u₀ *
+                      (A f * xy.1 ^ 2 + 2 * B f * xy.1 * xy.2 + C f * xy.2 ^ 2))‖ ^ 2) =
+              ∑ r ∈ R,
+                ‖∑ x ∈ F',
+                  (w_f x.1 u * ∑ xy ∈ S x.1 u, W x.1 u xy *
+                    addCharMod q₀ (-((x.2.1 : ℤ) * xy.1) - (x.2.2 : ℤ) * xy.2)) *
+                  expSumQuad (A x.1) (B x.1) (C x.1) q₀ ((r : ℤ) * u₀)
+                    (x.2.1 : ℤ) (x.2.2 : ℤ) *
+                  addCharMod q (-(r : ℤ) * a x.1)‖ ^ 2 := by
+            refine Finset.sum_congr rfl fun r hr ↦ ?_
+            rw [hrew r hr]
+          rw [hsum_eq]
+          exact minorArc_pairExpSum_dispersion_mod F' q q₀
+            (fun x ↦ A x.1) (fun x ↦ B x.1) (fun x ↦ C x.1) (fun x ↦ a x.1)
+            (fun x ↦ (x.2.1 : ℤ)) (fun x ↦ (x.2.2 : ℤ))
+            (fun x ↦ w_f x.1 u * ∑ xy ∈ S x.1 u, W x.1 u xy *
+              addCharMod q₀ (-((x.2.1 : ℤ) * xy.1) - (x.2.2 : ℤ) * xy.2))
+            u₀ (pairBound u) (D_bound u) (O_bound u)
+            (hpair u hu) (hdiag u hu) (hoff u hu)
+
 end Papers.arxiv_1205_4416
