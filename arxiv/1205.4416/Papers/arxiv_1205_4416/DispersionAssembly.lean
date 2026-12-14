@@ -1135,4 +1135,89 @@ theorem majorArc_interior_integral_eq {q r : ℕ} {N K₀ : ℝ} (f : ℝ → �
   rw [← h1, hright, add_zero] at h2
   exact h2.symm
 
+/-- **Origin Major-Arc Wrap-Around Integral Identity**: For a $1$-periodic continuous function
+$f : \mathbb{R} \to \mathbb{C}$ and $K_0 / N \le 1 / 2$, the unit-interval integral against the
+wrap-around hat spike $\hat{\varphi}(N \theta / K_0) + \hat{\varphi}(N (\theta - 1) / K_0)$ equals
+the local $\beta \in [-K_0/N, K_0/N]$ integral. -/
+theorem majorArc_origin_integral_eq {N K₀ : ℝ} (f : ℝ → ℂ)
+    (hN : 0 < N) (hK₀ : 0 < K₀) (hKN_le : K₀ / N ≤ 1 / 2)
+    (hf : Continuous f) (hper : ∀ θ : ℝ, f (θ + 1) = f θ) :
+    ∫ θ in (0 : ℝ)..1,
+      ((hatFunc (N / K₀ * θ) + hatFunc (N / K₀ * (θ - 1)) : ℝ) : ℂ) * f θ =
+    ∫ β in (-K₀ / N)..(K₀ / N),
+      (hatFunc (N / K₀ * β) : ℂ) * f β := by
+  let g : ℝ → ℂ := fun β ↦ (hatFunc (N / K₀ * β) : ℂ) * f β
+  have hhat_cont : Continuous hatFunc := by unfold hatFunc; fun_prop
+  have hg_cont : Continuous g :=
+    (Complex.continuous_ofReal.comp (hhat_cont.comp (continuous_const.mul continuous_id))).mul hf
+  have hg_int : ∀ a b : ℝ, IntervalIntegrable g MeasureTheory.volume a b :=
+    fun a b ↦ hg_cont.intervalIntegrable a b
+  have hg1_cont : Continuous (fun θ : ℝ ↦ (hatFunc (N / K₀ * (θ - 1)) : ℂ) * f θ) :=
+    (Complex.continuous_ofReal.comp
+      (hhat_cont.comp (continuous_const.mul (continuous_id.sub continuous_const)))).mul hf
+  have hsplit_int :
+      ∫ θ in (0 : ℝ)..1,
+        ((hatFunc (N / K₀ * θ) + hatFunc (N / K₀ * (θ - 1)) : ℝ) : ℂ) * f θ =
+      (∫ θ in (0 : ℝ)..1, g θ) +
+        (∫ θ in (0 : ℝ)..1, (hatFunc (N / K₀ * (θ - 1)) : ℂ) * f θ) := by
+    have heq : (fun θ : ℝ ↦
+        ((hatFunc (N / K₀ * θ) + hatFunc (N / K₀ * (θ - 1)) : ℝ) : ℂ) * f θ) =
+        fun θ ↦ g θ + (hatFunc (N / K₀ * (θ - 1)) : ℂ) * f θ := by
+      ext θ
+      simp [g, Complex.ofReal_add, add_mul]
+    rw [heq]
+    exact intervalIntegral.integral_add (hg_int 0 1) (hg1_cont.intervalIntegrable 0 1)
+  have hzero_right : ∫ θ in (K₀ / N)..1, g θ = 0 := by
+    rw [intervalIntegral.integral_congr (fun θ hθ ↦ ?_), intervalIntegral.integral_zero]
+    rw [Set.uIcc_of_le (by linarith)] at hθ
+    have hge : K₀ / N ≤ θ := hθ.1
+    have hhat0 : hatFunc (N / K₀ * θ) = 0 := by
+      refine hatFunc_eq_zero_of_one_le ?_
+      have hNK_pos : 0 < N / K₀ := div_pos hN hK₀
+      rw [abs_mul, abs_of_pos hNK_pos]
+      have habs : K₀ / N ≤ |θ| := hge.trans (le_abs_self θ)
+      calc (1 : ℝ) = N / K₀ * (K₀ / N) := by field_simp [hN.ne', hK₀.ne']
+        _ ≤ N / K₀ * |θ| := mul_le_mul_of_nonneg_left habs hNK_pos.le
+    simp [g, hhat0]
+  have hpart1 : ∫ θ in (0 : ℝ)..1, g θ = ∫ β in (0 : ℝ)..(K₀ / N), g β := by
+    have h1 := intervalIntegral.integral_add_adjacent_intervals
+      (hg_int 0 (K₀ / N)) (hg_int (K₀ / N) 1)
+    rw [hzero_right, add_zero] at h1
+    exact h1.symm
+  have hshift2 :
+      ∫ θ in (0 : ℝ)..1, (hatFunc (N / K₀ * (θ - 1)) : ℂ) * f θ =
+      ∫ β in (-1 : ℝ)..0, g β := by
+    have heq : (fun θ : ℝ ↦ (hatFunc (N / K₀ * (θ - 1)) : ℂ) * f θ) =
+        fun θ ↦ g (θ - 1) := by
+      ext θ
+      dsimp only [g]
+      congr 1
+      have hp := hper (θ - 1)
+      rw [sub_add_cancel] at hp
+      exact hp
+    rw [heq, intervalIntegral.integral_comp_sub_right g 1]
+    norm_num
+  have hzero_left : ∫ β in (-1 : ℝ)..(-K₀ / N), g β = 0 := by
+    rw [intervalIntegral.integral_congr (fun β hβ ↦ ?_), intervalIntegral.integral_zero]
+    rw [neg_div] at hβ
+    rw [Set.uIcc_of_le (by linarith)] at hβ
+    have hle : β ≤ -(K₀ / N) := hβ.2
+    have hhat0 : hatFunc (N / K₀ * β) = 0 := by
+      refine hatFunc_eq_zero_of_one_le ?_
+      have hNK_pos : 0 < N / K₀ := div_pos hN hK₀
+      rw [abs_mul, abs_of_pos hNK_pos]
+      have habs : K₀ / N ≤ |β| := by
+        have hneg : K₀ / N ≤ -β := by linarith
+        exact hneg.trans (neg_le_abs β)
+      calc (1 : ℝ) = N / K₀ * (K₀ / N) := by field_simp [hN.ne', hK₀.ne']
+        _ ≤ N / K₀ * |β| := mul_le_mul_of_nonneg_left habs hNK_pos.le
+    simp [g, hhat0]
+  have hpart2 : ∫ β in (-1 : ℝ)..0, g β = ∫ β in (-K₀ / N)..0, g β := by
+    have h1 := intervalIntegral.integral_add_adjacent_intervals
+      (hg_int (-1) (-K₀ / N)) (hg_int (-K₀ / N) 0)
+    rw [hzero_left, zero_add] at h1
+    exact h1.symm
+  rw [hsplit_int, hpart1, hshift2, hpart2, add_comm]
+  exact intervalIntegral.integral_add_adjacent_intervals (hg_int (-K₀ / N) 0) (hg_int 0 (K₀ / N))
+
 end Papers.arxiv_1205_4416
