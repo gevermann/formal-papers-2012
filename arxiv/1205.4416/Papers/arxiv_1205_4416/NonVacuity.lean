@@ -279,4 +279,8 @@ example : ‖kloostermanSum 5 (fun _ ↦ 1) (1 : ZMod 5) (1 : ZMod 5)‖ ≤
   @kloosterman_prime_bound 5 ⟨by decide⟩ (fun _ ↦ 1) (fun _ _ _ _ ↦ by simp)
     (fun _ _ ↦ by simp) (1 : ZMod 5) (1 : ZMod 5) (by decide) (by decide)
 
+-- Witness for Section 6.1 Ramanujan Sum Multiplicativity
+example : ramanujanSum (3 * 5) 7 = ramanujanSum 3 7 * ramanujanSum 5 7 :=
+  ramanujanSum_mul_coprime (by decide) (by decide) (by decide) 7
+
 end Papers.arxiv_1205_4416

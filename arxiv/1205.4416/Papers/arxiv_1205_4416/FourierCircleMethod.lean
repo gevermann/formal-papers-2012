@@ -987,4 +987,146 @@ theorem majorArc_singularSeries_approx {G : Type*} (F : Finset G)
   rw [hW]
   exact h
 
+/-- Multiplicativity of the Ramanujan sum $c_{q_1 q_2}(m) = c_{q_1}(m) c_{q_2}(m)$ for
+coprime $q_1, q_2 \ge 1$. -/
+theorem ramanujanSum_mul_coprime {q₁ q₂ : ℕ} (hq₁ : 1 ≤ q₁) (hq₂ : 1 ≤ q₂)
+    (hcop : Nat.Coprime q₁ q₂) (m : ℤ) :
+    ramanujanSum (q₁ * q₂) m = ramanujanSum q₁ m * ramanujanSum q₂ m := by
+  let S₁ := (Finset.range q₁).filter (fun r ↦ Nat.Coprime r q₁)
+  let S₂ := (Finset.range q₂).filter (fun r ↦ Nat.Coprime r q₂)
+  let S₁₂ := (Finset.range (q₁ * q₂)).filter (fun r ↦ Nat.Coprime r (q₁ * q₂))
+  let f : ℕ × ℕ → ℕ := fun p ↦ (p.1 * q₂ + p.2 * q₁) % (q₁ * q₂)
+  have hq₁₂_pos : 0 < q₁ * q₂ := Nat.mul_pos hq₁ hq₂
+  have hsub : (S₁ ×ˢ S₂).image f ⊆ S₁₂ := by
+    intro r hr
+    rcases Finset.mem_image.mp hr with ⟨⟨r₁, r₂⟩, hmem, rfl⟩
+    rcases Finset.mem_product.mp hmem with ⟨hr₁, hr₂⟩
+    have hc₁ : Nat.Coprime r₁ q₁ := (Finset.mem_filter.mp hr₁).2
+    have hc₂ : Nat.Coprime r₂ q₂ := (Finset.mem_filter.mp hr₂).2
+    refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.mod_lt _ hq₁₂_pos), ?_⟩
+    refine Nat.coprime_of_dvd fun p hp hp1 hp2 ↦ ?_
+    have hp_sum : p ∣ r₁ * q₂ + r₂ * q₁ := by
+      rw [← Nat.mod_add_div (r₁ * q₂ + r₂ * q₁) (q₁ * q₂)]
+      exact dvd_add hp1 (dvd_mul_of_dvd_left hp2 _)
+    rcases hp.dvd_mul.mp hp2 with hpq₁ | hpq₂
+    · have hp_dvd : p ∣ r₁ * q₂ := by
+        have hsub_dvd : p ∣ (r₁ * q₂ + r₂ * q₁) - r₂ * q₁ :=
+          Nat.dvd_sub hp_sum (dvd_mul_of_dvd_right hpq₁ r₂)
+        simpa using hsub_dvd
+      rcases hp.dvd_mul.mp hp_dvd with hpr₁ | hpq₂'
+      · exact hp.not_dvd_one (hc₁.gcd_eq_one ▸ Nat.dvd_gcd hpr₁ hpq₁)
+      · exact hp.not_dvd_one (hcop.gcd_eq_one ▸ Nat.dvd_gcd hpq₁ hpq₂')
+    · have hp_dvd : p ∣ r₂ * q₁ := by
+        have hsub_dvd : p ∣ (r₁ * q₂ + r₂ * q₁) - r₁ * q₂ :=
+          Nat.dvd_sub hp_sum (dvd_mul_of_dvd_right hpq₂ r₁)
+        simpa using hsub_dvd
+      rcases hp.dvd_mul.mp hp_dvd with hpr₂ | hpq₁'
+      · exact hp.not_dvd_one (hc₂.gcd_eq_one ▸ Nat.dvd_gcd hpr₂ hpq₂)
+      · exact hp.not_dvd_one (hcop.gcd_eq_one ▸ Nat.dvd_gcd hpq₁' hpq₂)
+  have hinj : Set.InjOn f (S₁ ×ˢ S₂ : Finset (ℕ × ℕ)) := by
+    rintro ⟨r₁, r₂⟩ h1 ⟨s₁, s₂⟩ h2 heq
+    rcases Finset.mem_product.mp h1 with ⟨hr₁, hr₂⟩
+    rcases Finset.mem_product.mp h2 with ⟨hs₁, hs₂⟩
+    have hr₁_lt : r₁ < q₁ := Finset.mem_range.mp (Finset.mem_filter.mp hr₁).1
+    have hr₂_lt : r₂ < q₂ := Finset.mem_range.mp (Finset.mem_filter.mp hr₂).1
+    have hs₁_lt : s₁ < q₁ := Finset.mem_range.mp (Finset.mem_filter.mp hs₁).1
+    have hs₂_lt : s₂ < q₂ := Finset.mem_range.mp (Finset.mem_filter.mp hs₂).1
+    have hdvd : (q₁ : ℤ) * (q₂ : ℤ) ∣ (r₁ * q₂ + r₂ * q₁ : ℤ) - (s₁ * q₂ + s₂ * q₁ : ℤ) := by
+      have hdiv_r : (f (r₁, r₂) : ℤ) + (q₁ : ℤ) * (q₂ : ℤ) *
+          (((r₁ * q₂ + r₂ * q₁) / (q₁ * q₂) : ℕ) : ℤ) = (r₁ * q₂ + r₂ * q₁ : ℤ) := by
+        exact_mod_cast Nat.mod_add_div (r₁ * q₂ + r₂ * q₁) (q₁ * q₂)
+      have hdiv_s : (f (s₁, s₂) : ℤ) + (q₁ : ℤ) * (q₂ : ℤ) *
+          (((s₁ * q₂ + s₂ * q₁) / (q₁ * q₂) : ℕ) : ℤ) = (s₁ * q₂ + s₂ * q₁ : ℤ) := by
+        exact_mod_cast Nat.mod_add_div (s₁ * q₂ + s₂ * q₁) (q₁ * q₂)
+      have hfeqZ : (f (r₁, r₂) : ℤ) = (f (s₁, s₂) : ℤ) := by exact_mod_cast heq
+      refine ⟨(((r₁ * q₂ + r₂ * q₁) / (q₁ * q₂) : ℕ) : ℤ) -
+          (((s₁ * q₂ + s₂ * q₁) / (q₁ * q₂) : ℕ) : ℤ), ?_⟩
+      linarith
+    have hdvd1 : (q₁ : ℤ) ∣ ((r₁ : ℤ) - (s₁ : ℤ)) * (q₂ : ℤ) := by
+      have h1 : (q₁ : ℤ) ∣ (r₁ * q₂ + r₂ * q₁ : ℤ) - (s₁ * q₂ + s₂ * q₁ : ℤ) :=
+        (dvd_mul_right (q₁ : ℤ) (q₂ : ℤ)).trans (by simpa using hdvd)
+      have heq1 : (r₁ * q₂ + r₂ * q₁ : ℤ) - (s₁ * q₂ + s₂ * q₁ : ℤ) =
+          ((r₁ : ℤ) - (s₁ : ℤ)) * (q₂ : ℤ) + ((r₂ : ℤ) - (s₂ : ℤ)) * (q₁ : ℤ) := by ring
+      rw [heq1] at h1
+      exact (dvd_add_left (dvd_mul_left (q₁ : ℤ) _)).mp h1
+    have hcopZ : IsCoprime (q₁ : ℤ) (q₂ : ℤ) := Nat.isCoprime_iff_coprime.mpr hcop
+    have h1_eq : r₁ = s₁ := by
+      have hd : (q₁ : ℤ) ∣ (r₁ : ℤ) - (s₁ : ℤ) := hcopZ.dvd_of_dvd_mul_right hdvd1
+      rcases hd with ⟨t, ht⟩
+      have hlt : |(r₁ : ℤ) - (s₁ : ℤ)| < q₁ := abs_sub_lt_iff.mpr ⟨by omega, by omega⟩
+      have ht0 : t = 0 := by
+        by_contra hne
+        have h1t : 1 ≤ |t| := Int.one_le_abs hne
+        have : (q₁ : ℤ) ≤ |(r₁ : ℤ) - (s₁ : ℤ)| := by
+          rw [ht, abs_mul, abs_of_nonneg (by omega : (0 : ℤ) ≤ q₁)]
+          nlinarith
+        omega
+      rw [ht0] at ht; simp only [mul_zero, sub_eq_zero] at ht; exact_mod_cast ht
+    have hdvd2 : (q₂ : ℤ) ∣ ((r₂ : ℤ) - (s₂ : ℤ)) * (q₁ : ℤ) := by
+      have h2 : (q₂ : ℤ) ∣ (r₁ * q₂ + r₂ * q₁ : ℤ) - (s₁ * q₂ + s₂ * q₁ : ℤ) :=
+        (dvd_mul_left (q₂ : ℤ) (q₁ : ℤ)).trans (by simpa using hdvd)
+      have heq2 : (r₁ * q₂ + r₂ * q₁ : ℤ) - (s₁ * q₂ + s₂ * q₁ : ℤ) =
+          ((r₁ : ℤ) - (s₁ : ℤ)) * (q₂ : ℤ) + ((r₂ : ℤ) - (s₂ : ℤ)) * (q₁ : ℤ) := by ring
+      rw [heq2] at h2
+      exact (dvd_add_right (dvd_mul_left (q₂ : ℤ) _)).mp h2
+    have h2_eq : r₂ = s₂ := by
+      have hd : (q₂ : ℤ) ∣ (r₂ : ℤ) - (s₂ : ℤ) := hcopZ.symm.dvd_of_dvd_mul_right hdvd2
+      rcases hd with ⟨t, ht⟩
+      have hlt : |(r₂ : ℤ) - (s₂ : ℤ)| < q₂ := abs_sub_lt_iff.mpr ⟨by omega, by omega⟩
+      have ht0 : t = 0 := by
+        by_contra hne
+        have h1t : 1 ≤ |t| := Int.one_le_abs hne
+        have : (q₂ : ℤ) ≤ |(r₂ : ℤ) - (s₂ : ℤ)| := by
+          rw [ht, abs_mul, abs_of_nonneg (by omega : (0 : ℤ) ≤ q₂)]
+          nlinarith
+        omega
+      rw [ht0] at ht; simp only [mul_zero, sub_eq_zero] at ht; exact_mod_cast ht
+    exact Prod.ext h1_eq h2_eq
+  have hcard1 : S₁.card = q₁.totient := by
+    rw [show S₁ = (Finset.range q₁).filter (fun r ↦ Nat.Coprime q₁ r) from by
+      ext r; simp [S₁, Nat.coprime_comm], ← Nat.totient_eq_card_coprime]
+  have hcard2 : S₂.card = q₂.totient := by
+    rw [show S₂ = (Finset.range q₂).filter (fun r ↦ Nat.Coprime q₂ r) from by
+      ext r; simp [S₂, Nat.coprime_comm], ← Nat.totient_eq_card_coprime]
+  have hcard12 : S₁₂.card = (q₁ * q₂).totient := by
+    rw [show S₁₂ = (Finset.range (q₁ * q₂)).filter (fun r ↦ Nat.Coprime (q₁ * q₂) r) from by
+      ext r; simp [S₁₂, Nat.coprime_comm], ← Nat.totient_eq_card_coprime]
+  have himg_eq : (S₁ ×ˢ S₂).image f = S₁₂ := by
+    refine Finset.eq_of_subset_of_card_le hsub ?_
+    rw [Finset.card_image_of_injOn hinj, Finset.card_product, hcard1, hcard2, hcard12,
+      Nat.totient_mul hcop]
+  rw [ramanujanSum, ramanujanSum, ramanujanSum]
+  change ∑ r ∈ S₁₂, _ = (∑ r₁ ∈ S₁, _) * (∑ r₂ ∈ S₂, _)
+  rw [← himg_eq, Finset.sum_image hinj, Finset.sum_product, Finset.sum_mul_sum]
+  refine Finset.sum_congr rfl fun r₁ _ ↦ Finset.sum_congr rfl fun r₂ _ ↦ ?_
+  have hq₁ne : (q₁ : ℝ) ≠ 0 := by positivity
+  have hq₂ne : (q₂ : ℝ) ≠ 0 := by positivity
+  have hmod_exp : Complex.exp (2 * Real.pi * Complex.I *
+      (((f (r₁, r₂) : ℤ) * m : ℤ) : ℝ) / ((q₁ * q₂ : ℕ) : ℝ)) =
+      Complex.exp (2 * Real.pi * Complex.I * (((r₁ : ℤ) * m : ℤ) : ℝ) / (q₁ : ℝ)) *
+      Complex.exp (2 * Real.pi * Complex.I * (((r₂ : ℤ) * m : ℤ) : ℝ) / (q₂ : ℝ)) := by
+    let k : ℤ := (((r₁ * q₂ + r₂ * q₁) / (q₁ * q₂) : ℕ) : ℤ)
+    have hdiv : (r₁ : ℤ) * (q₂ : ℤ) + (r₂ : ℤ) * (q₁ : ℤ) =
+        ((f (r₁, r₂) : ℤ)) + ((q₁ : ℤ) * (q₂ : ℤ)) * k := by
+      dsimp only [f, k]
+      exact_mod_cast (Nat.mod_add_div (r₁ * q₂ + r₂ * q₁) (q₁ * q₂)).symm
+    have harg : 2 * Real.pi * Complex.I * (((f (r₁, r₂) : ℤ) * m : ℤ) : ℝ) /
+          ((q₁ * q₂ : ℕ) : ℝ) =
+        2 * Real.pi * Complex.I * (((r₁ : ℤ) * m : ℤ) : ℝ) / (q₁ : ℝ) +
+        2 * Real.pi * Complex.I * (((r₂ : ℤ) * m : ℤ) : ℝ) / (q₂ : ℝ) -
+        ((k * m : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
+      have hf_eq : ((f (r₁, r₂) : ℕ) : ℂ) =
+          (r₁ : ℂ) * (q₂ : ℂ) + (r₂ : ℂ) * (q₁ : ℂ) - (q₁ : ℂ) * (q₂ : ℂ) * (k : ℂ) := by
+        have hZ : (f (r₁, r₂) : ℤ) = (r₁ : ℤ) * (q₂ : ℤ) + (r₂ : ℤ) * (q₁ : ℤ) -
+            (q₁ : ℤ) * (q₂ : ℤ) * k := by
+          linear_combination -hdiv
+        exact_mod_cast hZ
+      have hq₁C : (q₁ : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+      have hq₂C : (q₂ : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+      push_cast
+      rw [hf_eq]
+      field_simp [hq₁C, hq₂C]
+    rw [harg, Complex.exp_sub, Complex.exp_int_mul_two_pi_mul_I, div_one, Complex.exp_add]
+  exact hmod_exp
+
 end Papers.arxiv_1205_4416
