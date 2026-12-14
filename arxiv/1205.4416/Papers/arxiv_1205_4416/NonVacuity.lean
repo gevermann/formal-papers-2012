@@ -396,4 +396,31 @@ example :
     (fun _ _ _ ↦ by norm_num)
     (fun _ _ _ _ _ ↦ by norm_num)
 
+example :
+    ‖pairExpSum 15 15 1 0 1 1 1 0 2 2 1 0 1 0 1‖ ≤
+      (2 : ℝ) ^ (15 : ℕ).primeFactors.card *
+        ((Nat.gcd (1 ^ 2 : ℤ).natAbs 15 * Nat.gcd (2 ^ 2 : ℤ).natAbs 15 : ℝ) ^ (1 / 2 : ℝ)) *
+        (15 : ℝ) ^ (-(5 / 4 : ℝ)) :=
+  lemma_5_7_squarefree (q := 15) (by decide) (by decide)
+    (show Squarefree (3 * 5) from Nat.squarefree_mul_iff.mpr
+      ⟨by decide, (by decide : Nat.Prime 3).squarefree, (by decide : Nat.Prime 5).squarefree⟩)
+    1 0 1 1 1 0 2 2 1 0 1 0 1
+    (by decide) (by decide) (by decide) (by decide)
+    (fun p hp hpdvd ↦ by
+      have hp_cases : p = 3 ∨ p = 5 := by
+        have hle := Nat.le_of_dvd (by decide) hpdvd
+        interval_cases p <;> first
+          | exact absurd hpdvd (by decide)
+          | exact absurd hp (by decide)
+          | simp
+      rcases hp_cases with rfl | rfl <;> decide)
+    (fun p hp hpdvd ↦ by
+      have hp_cases : p = 3 ∨ p = 5 := by
+        have hle := Nat.le_of_dvd (by decide) hpdvd
+        interval_cases p <;> first
+          | exact absurd hpdvd (by decide)
+          | exact absurd hp (by decide)
+          | simp
+      rcases hp_cases with rfl | rfl <;> decide)
+
 end Papers.arxiv_1205_4416

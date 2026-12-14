@@ -152,6 +152,15 @@ status:
     - declaration: "Papers.arxiv_1205_4416.lemma_5_7_prime"
       file: "Papers/arxiv_1205_4416/ExponentialSumsSection5.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.expSumQuad_mul_coprime"
+      file: "Papers/arxiv_1205_4416/ExponentialSumsSection5.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.pairExpSum_mul_coprime"
+      file: "Papers/arxiv_1205_4416/ExponentialSumsSection5.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_5_7_squarefree"
+      file: "Papers/arxiv_1205_4416/ExponentialSumsSection5.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.lemma_5_10"
       file: "Papers/arxiv_1205_4416/LocalAnalysis.lean"
       sorry_count: 0

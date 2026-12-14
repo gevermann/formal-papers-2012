@@ -793,4 +793,471 @@ theorem lemma_5_7_prime {p : ℕ} [hp : Fact p.Prime] (hp2 : p ≠ 2)
     _ = 2 * ((Nat.gcd (a ^ 2).natAbs p * Nat.gcd (a' ^ 2).natAbs p : ℝ) ^ (1 / 2 : ℝ)) *
           (p : ℝ) ^ (-(5 / 4 : ℝ)) := by rw [hpow_eq]
 
+private lemma crtCrossMap_eq_iff {q₁ q₂ : ℕ} [NeZero q₁] [NeZero q₂]
+    (hcop : Nat.Coprime q₁ q₂) (z : ZMod (q₁ * q₂)) (x₁ : ZMod q₁) (x₂ : ZMod q₂) :
+    ZMod.castHom (dvd_mul_right q₁ q₂) (ZMod q₁) z = (q₂ : ZMod q₁) * x₁ →
+    ZMod.castHom (dvd_mul_left q₂ q₁) (ZMod q₂) z = (q₁ : ZMod q₂) * x₂ →
+    z = ZMod.crtCrossMap q₁ q₂ (x₁, x₂) := by
+  intro h1 h2
+  obtain ⟨⟨y₁, y₂⟩, hy⟩ := (ZMod.bijective_crtCrossMap hcop).2 z
+  subst hy
+  have hy1 : (q₂ : ZMod q₁) * y₁ = (q₂ : ZMod q₁) * x₁ := by
+    rw [ZMod.castHom_fst_crtCrossMap] at h1
+    exact h1
+  have hy2 : (q₁ : ZMod q₂) * y₂ = (q₁ : ZMod q₂) * x₂ := by
+    rw [ZMod.castHom_snd_crtCrossMap] at h2
+    exact h2
+  have hunit₁ : IsUnit (q₂ : ZMod q₁) := (ZMod.isUnit_iff_coprime q₂ q₁).mpr hcop.symm
+  have hunit₂ : IsUnit (q₁ : ZMod q₂) := (ZMod.isUnit_iff_coprime q₁ q₂).mpr hcop
+  have hx1 : y₁ = x₁ := hunit₁.mul_left_cancel hy1
+  have hx2 : y₂ = x₂ := hunit₂.mul_left_cancel hy2
+  subst hx1; subst hx2; rfl
+
+private lemma expSumQuad_range_eq_zmod (A B C : ℤ) {q : ℕ} [NeZero q] (r n m : ℤ) :
+    expSumQuad A B C q r n m =
+      (1 / (q : ℂ) ^ 2) * ∑ k : ZMod q, ∑ ℓ : ZMod q,
+        ZMod.stdAddChar ((r : ZMod q) * ((A : ZMod q) * k ^ 2 + 2 * (B : ZMod q) * k * ℓ +
+          (C : ZMod q) * ℓ ^ 2) + (n : ZMod q) * k + (m : ZMod q) * ℓ) := by
+  unfold expSumQuad
+  simp_rw [addCharMod_eq_stdAddChar]
+  congr 1
+  have hfin : ∀ g : ZMod q → ℂ, ∑ k ∈ Finset.range q, g (k : ZMod q) = ∑ k : ZMod q, g k := by
+    intro g
+    rw [← Fin.sum_univ_eq_sum_range]
+    refine Finset.sum_bij (fun (i : Fin q) _ ↦ (i : ZMod q)) (by simp)
+      (fun a _ b _ h ↦ ?_)
+      (fun b _ ↦ ⟨⟨b.val, ZMod.val_lt b⟩, Finset.mem_univ _, by simp⟩)
+      (fun a _ ↦ rfl)
+    exact Fin.ext (by simpa [ZMod.val_natCast, Nat.mod_eq_of_lt a.isLt,
+      Nat.mod_eq_of_lt b.isLt] using congrArg ZMod.val h)
+  simp only [Int.cast_add, Int.cast_mul, Int.cast_pow, Int.cast_ofNat, Int.cast_natCast]
+  rw [hfin (fun k : ZMod q ↦ ∑ ℓ ∈ Finset.range q, ZMod.stdAddChar
+    (((r : ZMod q) * ((A : ZMod q) * k ^ 2 +
+        2 * (B : ZMod q) * k * (ℓ : ZMod q) +
+        (C : ZMod q) * (ℓ : ZMod q) ^ 2) +
+      (n : ZMod q) * k) + (m : ZMod q) * (ℓ : ZMod q)))]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  exact hfin (fun ℓ : ZMod q ↦ ZMod.stdAddChar
+    ((r : ZMod q) * ((A : ZMod q) * k ^ 2 + 2 * (B : ZMod q) * k * ℓ +
+      (C : ZMod q) * ℓ ^ 2) + (n : ZMod q) * k + (m : ZMod q) * ℓ))
+
+private lemma expSumQuad_mod_r (A B C : ℤ) {q : ℕ} [NeZero q] {r₁ r₂ : ℤ}
+    (hr : (r₁ : ZMod q) = (r₂ : ZMod q)) (n m : ℤ) :
+    expSumQuad A B C q r₁ n m = expSumQuad A B C q r₂ n m := by
+  rw [expSumQuad_range_eq_zmod, expSumQuad_range_eq_zmod, hr]
+
+/-- CRT multiplicativity of `expSumQuad`: for coprime $q_1, q_2 \ge 1$,
+$\mathcal{S}_f(q_1 q_2, r; n, m) =
+\mathcal{S}_f(q_1, r q_2; n, m) \cdot \mathcal{S}_f(q_2, r q_1; n, m)$. -/
+theorem expSumQuad_mul_coprime (A B C : ℤ) {q₁ q₂ : ℕ} [NeZero q₁] [NeZero q₂]
+    (hcop : Nat.Coprime q₁ q₂) (r n m : ℤ) :
+    expSumQuad A B C (q₁ * q₂) r n m =
+      expSumQuad A B C q₁ (r * (q₂ : ℤ)) n m * expSumQuad A B C q₂ (r * (q₁ : ℤ)) n m := by
+  rw [expSumQuad_range_eq_zmod, expSumQuad_range_eq_zmod, expSumQuad_range_eq_zmod]
+  let e : ZMod q₁ × ZMod q₂ ≃ ZMod (q₁ * q₂) :=
+    Equiv.ofBijective (ZMod.crtCrossMap q₁ q₂) (ZMod.bijective_crtCrossMap hcop)
+  have hsum_bij : ∀ g : ZMod (q₁ * q₂) → ℂ,
+      ∑ k : ZMod (q₁ * q₂), g k = ∑ p : ZMod q₁ × ZMod q₂, g (ZMod.crtCrossMap q₁ q₂ p) := by
+    intro g
+    exact (Fintype.sum_equiv e _ _ (fun _ ↦ rfl)).symm
+  rw [hsum_bij]
+  have hinner : ∀ p : ZMod q₁ × ZMod q₂,
+      ∑ ℓ : ZMod (q₁ * q₂),
+        ZMod.stdAddChar
+          ((r : ZMod (q₁ * q₂)) * ((A : ZMod (q₁ * q₂)) * (ZMod.crtCrossMap q₁ q₂ p) ^ 2 +
+            2 * (B : ZMod (q₁ * q₂)) * (ZMod.crtCrossMap q₁ q₂ p) * ℓ +
+            (C : ZMod (q₁ * q₂)) * ℓ ^ 2) +
+            (n : ZMod (q₁ * q₂)) * (ZMod.crtCrossMap q₁ q₂ p) + (m : ZMod (q₁ * q₂)) * ℓ) =
+      (∑ ℓ₁ : ZMod q₁, ZMod.stdAddChar
+        (((r * (q₂ : ℤ) : ℤ) : ZMod q₁) *
+          ((A : ZMod q₁) * p.1 ^ 2 + 2 * (B : ZMod q₁) * p.1 * ℓ₁ + (C : ZMod q₁) * ℓ₁ ^ 2) +
+          (n : ZMod q₁) * p.1 + (m : ZMod q₁) * ℓ₁)) *
+      (∑ ℓ₂ : ZMod q₂, ZMod.stdAddChar
+        (((r * (q₁ : ℤ) : ℤ) : ZMod q₂) *
+          ((A : ZMod q₂) * p.2 ^ 2 + 2 * (B : ZMod q₂) * p.2 * ℓ₂ + (C : ZMod q₂) * ℓ₂ ^ 2) +
+          (n : ZMod q₂) * p.2 + (m : ZMod q₂) * ℓ₂)) := by
+    intro ⟨k₁, k₂⟩
+    rw [hsum_bij]
+    rw [Fintype.sum_prod_type, Finset.sum_mul]
+    simp_rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun ℓ₁ _ ↦ Finset.sum_congr rfl fun ℓ₂ _ ↦ ?_
+    have harg :
+        (r : ZMod (q₁ * q₂)) * ((A : ZMod (q₁ * q₂)) * (ZMod.crtCrossMap q₁ q₂ (k₁, k₂)) ^ 2 +
+          2 * (B : ZMod (q₁ * q₂)) * (ZMod.crtCrossMap q₁ q₂ (k₁, k₂)) *
+            (ZMod.crtCrossMap q₁ q₂ (ℓ₁, ℓ₂)) +
+          (C : ZMod (q₁ * q₂)) * (ZMod.crtCrossMap q₁ q₂ (ℓ₁, ℓ₂)) ^ 2) +
+          (n : ZMod (q₁ * q₂)) * (ZMod.crtCrossMap q₁ q₂ (k₁, k₂)) +
+          (m : ZMod (q₁ * q₂)) * (ZMod.crtCrossMap q₁ q₂ (ℓ₁, ℓ₂)) =
+        ZMod.crtCrossMap q₁ q₂
+          (((r * (q₂ : ℤ) : ℤ) : ZMod q₁) *
+            ((A : ZMod q₁) * k₁ ^ 2 + 2 * (B : ZMod q₁) * k₁ * ℓ₁ + (C : ZMod q₁) * ℓ₁ ^ 2) +
+            (n : ZMod q₁) * k₁ + (m : ZMod q₁) * ℓ₁,
+           ((r * (q₁ : ℤ) : ℤ) : ZMod q₂) *
+            ((A : ZMod q₂) * k₂ ^ 2 + 2 * (B : ZMod q₂) * k₂ * ℓ₂ + (C : ZMod q₂) * ℓ₂ ^ 2) +
+            (n : ZMod q₂) * k₂ + (m : ZMod q₂) * ℓ₂) := by
+      refine crtCrossMap_eq_iff hcop _ _ _ ?_ ?_
+      · simp only [map_add, map_mul, map_pow, map_intCast, map_ofNat,
+          ZMod.castHom_fst_crtCrossMap]
+        push_cast; ring
+      · simp only [map_add, map_mul, map_pow, map_intCast, map_ofNat,
+          ZMod.castHom_snd_crtCrossMap]
+        push_cast; ring
+    rw [harg, ZMod.stdAddChar_crtCrossMap]
+  simp_rw [hinner, Fintype.sum_prod_type]
+  have hfact :
+      (∑ k₁ : ZMod q₁, ∑ k₂ : ZMod q₂,
+        (∑ ℓ₁ : ZMod q₁, ZMod.stdAddChar
+          (((r * (q₂ : ℤ) : ℤ) : ZMod q₁) *
+            ((A : ZMod q₁) * k₁ ^ 2 + 2 * (B : ZMod q₁) * k₁ * ℓ₁ + (C : ZMod q₁) * ℓ₁ ^ 2) +
+            (n : ZMod q₁) * k₁ + (m : ZMod q₁) * ℓ₁)) *
+        (∑ ℓ₂ : ZMod q₂, ZMod.stdAddChar
+          (((r * (q₁ : ℤ) : ℤ) : ZMod q₂) *
+            ((A : ZMod q₂) * k₂ ^ 2 + 2 * (B : ZMod q₂) * k₂ * ℓ₂ + (C : ZMod q₂) * ℓ₂ ^ 2) +
+            (n : ZMod q₂) * k₂ + (m : ZMod q₂) * ℓ₂))) =
+      (∑ k₁ : ZMod q₁, ∑ ℓ₁ : ZMod q₁, ZMod.stdAddChar
+        (((r * (q₂ : ℤ) : ℤ) : ZMod q₁) *
+          ((A : ZMod q₁) * k₁ ^ 2 + 2 * (B : ZMod q₁) * k₁ * ℓ₁ + (C : ZMod q₁) * ℓ₁ ^ 2) +
+          (n : ZMod q₁) * k₁ + (m : ZMod q₁) * ℓ₁)) *
+      (∑ k₂ : ZMod q₂, ∑ ℓ₂ : ZMod q₂, ZMod.stdAddChar
+        (((r * (q₁ : ℤ) : ℤ) : ZMod q₂) *
+          ((A : ZMod q₂) * k₂ ^ 2 + 2 * (B : ZMod q₂) * k₂ * ℓ₂ + (C : ZMod q₂) * ℓ₂ ^ 2) +
+          (n : ZMod q₂) * k₂ + (m : ZMod q₂) * ℓ₂)) := by
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun k₁ _ ↦ ?_
+    rw [Finset.mul_sum]
+  rw [hfact]
+  push_cast
+  ring
+
+/-- CRT multiplicativity of `pairExpSum`: for coprime $q_1, q_2 \ge 1$,
+$$\mathcal{S}(q_1 q_2, q_1 q_2, f, f', n, m, n', m'; u_0) =
+  \mathcal{S}(q_1, q_1, f, f', n, m, n', m'; q_2^2 u_0) \cdot
+  \mathcal{S}(q_2, q_2, f, f', n, m, n', m'; q_1^2 u_0).$$ -/
+theorem pairExpSum_mul_coprime (A B C a A' B' C' a' n m n' m' u₀ : ℤ)
+    {q₁ q₂ : ℕ} [NeZero q₁] [NeZero q₂] (hcop : Nat.Coprime q₁ q₂) :
+    pairExpSum (q₁ * q₂) (q₁ * q₂) A B C a A' B' C' a' n m n' m' u₀ =
+      pairExpSum q₁ q₁ A B C a A' B' C' a' n m n' m' ((q₂ : ℤ) ^ 2 * u₀) *
+      pairExpSum q₂ q₂ A B C a A' B' C' a' n m n' m' ((q₁ : ℤ) ^ 2 * u₀) := by
+  unfold pairExpSum
+  let S₁ := (Finset.range q₁).filter (fun r ↦ Nat.Coprime r q₁)
+  let S₂ := (Finset.range q₂).filter (fun r ↦ Nat.Coprime r q₂)
+  let S₁₂ := (Finset.range (q₁ * q₂)).filter (fun r ↦ Nat.Coprime r (q₁ * q₂))
+  let f : ℕ × ℕ → ℕ := fun p ↦ (ZMod.crtCrossMap q₁ q₂ ((p.1 : ZMod q₁), (p.2 : ZMod q₂))).val
+  have hsum_bij :
+      ∑ r ∈ S₁₂,
+        expSumQuad A B C (q₁ * q₂) ((r : ℤ) * u₀) n m *
+          starRingEnd ℂ (expSumQuad A' B' C' (q₁ * q₂) ((r : ℤ) * u₀) n' m') *
+          addCharMod (q₁ * q₂) ((r : ℤ) * (a' - a)) =
+      ∑ p ∈ S₁ ×ˢ S₂,
+        expSumQuad A B C (q₁ * q₂) ((f p : ℤ) * u₀) n m *
+          starRingEnd ℂ (expSumQuad A' B' C' (q₁ * q₂) ((f p : ℤ) * u₀) n' m') *
+          addCharMod (q₁ * q₂) ((f p : ℤ) * (a' - a)) := by
+    refine (Finset.sum_bij (fun p _ ↦ f p) ?_ ?_ ?_ (fun _ _ ↦ rfl)).symm
+    · intro ⟨r₁, r₂⟩ hp
+      rcases Finset.mem_product.mp hp with ⟨hr₁, hr₂⟩
+      have hc₁ : Nat.Coprime r₁ q₁ := (Finset.mem_filter.mp hr₁).2
+      have hc₂ : Nat.Coprime r₂ q₂ := (Finset.mem_filter.mp hr₂).2
+      refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (ZMod.val_lt _), ?_⟩
+      rw [← ZMod.isUnit_iff_coprime, ZMod.natCast_zmod_val]
+      have hfst : ZMod.castHom (dvd_mul_right q₁ q₂) (ZMod q₁)
+          (ZMod.crtCrossMap q₁ q₂ ((r₁ : ZMod q₁), (r₂ : ZMod q₂))) =
+          (q₂ : ZMod q₁) * (r₁ : ZMod q₁) := ZMod.castHom_fst_crtCrossMap q₁ q₂ _
+      have hsnd : ZMod.castHom (dvd_mul_left q₂ q₁) (ZMod q₂)
+          (ZMod.crtCrossMap q₁ q₂ ((r₁ : ZMod q₁), (r₂ : ZMod q₂))) =
+          (q₁ : ZMod q₂) * (r₂ : ZMod q₂) := ZMod.castHom_snd_crtCrossMap q₁ q₂ _
+      have hu₁ : IsUnit ((q₂ : ZMod q₁) * (r₁ : ZMod q₁)) :=
+        ((ZMod.isUnit_iff_coprime q₂ q₁).mpr hcop.symm).mul
+          ((ZMod.isUnit_iff_coprime r₁ q₁).mpr hc₁)
+      have hu₂ : IsUnit ((q₁ : ZMod q₂) * (r₂ : ZMod q₂)) :=
+        ((ZMod.isUnit_iff_coprime q₁ q₂).mpr hcop).mul ((ZMod.isUnit_iff_coprime r₂ q₂).mpr hc₂)
+      let eCRT := ZMod.chineseRemainder hcop
+      have hfst' : (eCRT (ZMod.crtCrossMap q₁ q₂ ((r₁ : ZMod q₁), (r₂ : ZMod q₂)))).1 =
+          (q₂ : ZMod q₁) * (r₁ : ZMod q₁) := by
+        simpa [eCRT, ZMod.chineseRemainder] using hfst
+      have hsnd' : (eCRT (ZMod.crtCrossMap q₁ q₂ ((r₁ : ZMod q₁), (r₂ : ZMod q₂)))).2 =
+          (q₁ : ZMod q₂) * (r₂ : ZMod q₂) := by
+        simpa [eCRT, ZMod.chineseRemainder] using hsnd
+      have heq : eCRT (ZMod.crtCrossMap q₁ q₂ ((r₁ : ZMod q₁), (r₂ : ZMod q₂))) =
+          ((q₂ : ZMod q₁) * (r₁ : ZMod q₁), (q₁ : ZMod q₂) * (r₂ : ZMod q₂)) :=
+        Prod.ext hfst' hsnd'
+      have hu_prod : IsUnit (eCRT (ZMod.crtCrossMap q₁ q₂ ((r₁ : ZMod q₁), (r₂ : ZMod q₂)))) := by
+        rw [heq, Prod.isUnit_iff]
+        exact ⟨hu₁, hu₂⟩
+      simpa using hu_prod.map eCRT.symm.toMonoidHom
+    · rintro ⟨r₁, r₂⟩ h1 ⟨s₁, s₂⟩ h2 heq
+      rcases Finset.mem_product.mp h1 with ⟨hr₁, hr₂⟩
+      rcases Finset.mem_product.mp h2 with ⟨hs₁, hs₂⟩
+      have hr₁_lt : r₁ < q₁ := Finset.mem_range.mp (Finset.mem_filter.mp hr₁).1
+      have hr₂_lt : r₂ < q₂ := Finset.mem_range.mp (Finset.mem_filter.mp hr₂).1
+      have hs₁_lt : s₁ < q₁ := Finset.mem_range.mp (Finset.mem_filter.mp hs₁).1
+      have hs₂_lt : s₂ < q₂ := Finset.mem_range.mp (Finset.mem_filter.mp hs₂).1
+      have heqZ : ZMod.crtCrossMap q₁ q₂ ((r₁ : ZMod q₁), (r₂ : ZMod q₂)) =
+          ZMod.crtCrossMap q₁ q₂ ((s₁ : ZMod q₁), (s₂ : ZMod q₂)) := by
+        apply ZMod.val_injective
+        exact heq
+      have hpair := (ZMod.bijective_crtCrossMap hcop).1 heqZ
+      have h1_eq : (r₁ : ZMod q₁) = (s₁ : ZMod q₁) := congrArg Prod.fst hpair
+      have h2_eq : (r₂ : ZMod q₂) = (s₂ : ZMod q₂) := congrArg Prod.snd hpair
+      ext
+      · simpa [ZMod.val_natCast, Nat.mod_eq_of_lt hr₁_lt, Nat.mod_eq_of_lt hs₁_lt] using
+          congrArg ZMod.val h1_eq
+      · simpa [ZMod.val_natCast, Nat.mod_eq_of_lt hr₂_lt, Nat.mod_eq_of_lt hs₂_lt] using
+          congrArg ZMod.val h2_eq
+    · intro r hr
+      have hr_lt : r < q₁ * q₂ := Finset.mem_range.mp (Finset.mem_filter.mp hr).1
+      have hr_cop : Nat.Coprime r (q₁ * q₂) := (Finset.mem_filter.mp hr).2
+      obtain ⟨⟨z₁, z₂⟩, hz⟩ := (ZMod.bijective_crtCrossMap hcop).2 (r : ZMod (q₁ * q₂))
+      refine ⟨(z₁.val, z₂.val), Finset.mem_product.mpr ⟨?_, ?_⟩, ?_⟩
+      · refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (ZMod.val_lt _), ?_⟩
+        rw [← ZMod.isUnit_iff_coprime, ZMod.natCast_zmod_val]
+        have hu := (ZMod.isUnit_iff_coprime r (q₁ * q₂)).mpr hr_cop
+        have hfst := congrArg (ZMod.castHom (dvd_mul_right q₁ q₂) (ZMod q₁)) hz
+        rw [ZMod.castHom_fst_crtCrossMap] at hfst
+        have hu_map : IsUnit ((q₂ : ZMod q₁) * z₁) := by
+          rw [show (q₂ : ZMod q₁) * z₁ =
+              ZMod.castHom (dvd_mul_right q₁ q₂) (ZMod q₁) (r : ZMod (q₁ * q₂)) from hfst]
+          exact hu.map _
+        exact isUnit_of_mul_isUnit_right hu_map
+      · refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (ZMod.val_lt _), ?_⟩
+        rw [← ZMod.isUnit_iff_coprime, ZMod.natCast_zmod_val]
+        have hu := (ZMod.isUnit_iff_coprime r (q₁ * q₂)).mpr hr_cop
+        have hsnd := congrArg (ZMod.castHom (dvd_mul_left q₂ q₁) (ZMod q₂)) hz
+        rw [ZMod.castHom_snd_crtCrossMap] at hsnd
+        have hu_map : IsUnit ((q₁ : ZMod q₂) * z₂) := by
+          rw [show (q₁ : ZMod q₂) * z₂ =
+              ZMod.castHom (dvd_mul_left q₂ q₁) (ZMod q₂) (r : ZMod (q₁ * q₂)) from hsnd]
+          exact hu.map _
+        exact isUnit_of_mul_isUnit_right hu_map
+      · dsimp [f]
+        simp only [ZMod.natCast_zmod_val, hz, ZMod.val_natCast, Nat.mod_eq_of_lt hr_lt]
+  rw [hsum_bij]
+  have hterm : ∀ p ∈ S₁ ×ˢ S₂,
+      expSumQuad A B C (q₁ * q₂) ((f p : ℤ) * u₀) n m *
+        starRingEnd ℂ (expSumQuad A' B' C' (q₁ * q₂) ((f p : ℤ) * u₀) n' m') *
+        addCharMod (q₁ * q₂) ((f p : ℤ) * (a' - a)) =
+      (expSumQuad A B C q₁ ((p.1 : ℤ) * ((q₂ : ℤ) ^ 2 * u₀)) n m *
+        starRingEnd ℂ (expSumQuad A' B' C' q₁ ((p.1 : ℤ) * ((q₂ : ℤ) ^ 2 * u₀)) n' m') *
+        addCharMod q₁ ((p.1 : ℤ) * (a' - a))) *
+      (expSumQuad A B C q₂ ((p.2 : ℤ) * ((q₁ : ℤ) ^ 2 * u₀)) n m *
+        starRingEnd ℂ (expSumQuad A' B' C' q₂ ((p.2 : ℤ) * ((q₁ : ℤ) ^ 2 * u₀)) n' m') *
+        addCharMod q₂ ((p.2 : ℤ) * (a' - a))) := by
+    intro ⟨r₁, r₂⟩ _
+    have hfZ : ((f (r₁, r₂) : ℕ) : ZMod (q₁ * q₂)) =
+        ZMod.crtCrossMap q₁ q₂ ((r₁ : ZMod q₁), (r₂ : ZMod q₂)) := by
+      dsimp [f]; simp
+    have h1_cast : ((f (r₁, r₂) : ℕ) : ZMod q₁) = (q₂ : ZMod q₁) * (r₁ : ZMod q₁) := by
+      have hfst : ZMod.castHom (dvd_mul_right q₁ q₂) (ZMod q₁)
+          ((f (r₁, r₂) : ℕ) : ZMod (q₁ * q₂)) = (q₂ : ZMod q₁) * (r₁ : ZMod q₁) := by
+        rw [hfZ, ZMod.castHom_fst_crtCrossMap]
+      simpa using hfst
+    have h2_cast : ((f (r₁, r₂) : ℕ) : ZMod q₂) = (q₁ : ZMod q₂) * (r₂ : ZMod q₂) := by
+      have hsnd : ZMod.castHom (dvd_mul_left q₂ q₁) (ZMod q₂)
+          ((f (r₁, r₂) : ℕ) : ZMod (q₁ * q₂)) = (q₁ : ZMod q₂) * (r₂ : ZMod q₂) := by
+        rw [hfZ, ZMod.castHom_snd_crtCrossMap]
+      simpa using hsnd
+    have hmod₁ : (((f (r₁, r₂) : ℤ) * u₀ * (q₂ : ℤ) : ℤ) : ZMod q₁) =
+        (((r₁ : ℤ) * ((q₂ : ℤ) ^ 2 * u₀) : ℤ) : ZMod q₁) := by
+      push_cast
+      rw [h1_cast]
+      ring
+    have hmod₂ : (((f (r₁, r₂) : ℤ) * u₀ * (q₁ : ℤ) : ℤ) : ZMod q₂) =
+        (((r₂ : ℤ) * ((q₁ : ℤ) ^ 2 * u₀) : ℤ) : ZMod q₂) := by
+      push_cast
+      rw [h2_cast]
+      ring
+    have hadd_eq : addCharMod (q₁ * q₂) ((f (r₁, r₂) : ℤ) * (a' - a)) =
+        addCharMod q₁ ((r₁ : ℤ) * (a' - a)) * addCharMod q₂ ((r₂ : ℤ) * (a' - a)) := by
+      rw [addCharMod_eq_stdAddChar, addCharMod_eq_stdAddChar, addCharMod_eq_stdAddChar]
+      have hcrt : (((f (r₁, r₂) : ℤ) * (a' - a) : ℤ) : ZMod (q₁ * q₂)) =
+          ZMod.crtCrossMap q₁ q₂
+            ((((r₁ : ℤ) * (a' - a) : ℤ) : ZMod q₁), (((r₂ : ℤ) * (a' - a) : ℤ) : ZMod q₂)) := by
+        refine crtCrossMap_eq_iff hcop _ _ _ ?_ ?_
+        · simp only [Int.cast_mul, Int.cast_sub, Int.cast_natCast]
+          rw [map_mul, hfZ, ZMod.castHom_fst_crtCrossMap]; simp; ring
+        · simp only [Int.cast_mul, Int.cast_sub, Int.cast_natCast]
+          rw [map_mul, hfZ, ZMod.castHom_snd_crtCrossMap]; simp; ring
+      rw [hcrt, ZMod.stdAddChar_crtCrossMap]
+    rw [expSumQuad_mul_coprime A B C hcop, expSumQuad_mul_coprime A' B' C' hcop,
+      expSumQuad_mod_r A B C hmod₁, expSumQuad_mod_r A B C hmod₂,
+      expSumQuad_mod_r A' B' C' hmod₁, expSumQuad_mod_r A' B' C' hmod₂,
+      hadd_eq, map_mul]
+    ring
+  rw [Finset.sum_congr rfl hterm, Finset.sum_product, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun r₁ _ ↦ ?_
+  rw [Finset.mul_sum]
+
+private lemma gcd_mul_of_coprime (a b c : ℕ) (hbc : Nat.Coprime b c) :
+    Nat.gcd a (b * c) = Nat.gcd a b * Nat.gcd a c := by
+  refine Nat.dvd_antisymm ?_ ?_
+  · let d := Nat.gcd a (b * c)
+    have hd_a : d ∣ a := Nat.gcd_dvd_left _ _
+    have hd_bc : d ∣ b * c := Nat.gcd_dvd_right _ _
+    let g := Nat.gcd d b
+    have hg_pos : 0 < g ∨ d = 0 := by
+      by_cases hd0 : d = 0
+      · right; exact hd0
+      · left; exact Nat.gcd_pos_of_pos_left _ (Nat.pos_of_ne_zero hd0)
+    rcases hg_pos with hg_pos | hd0
+    · have hcop_dg : Nat.Coprime (d / g) (b / g) :=
+        Nat.coprime_div_gcd_div_gcd hg_pos
+      have hmul_dvd : d / g ∣ (b / g) * c := by
+        have h1 : g * (d / g) ∣ g * ((b / g) * c) := by
+          rw [Nat.mul_div_cancel' (Nat.gcd_dvd_left _ _),
+            ← mul_assoc, Nat.mul_div_cancel' (Nat.gcd_dvd_right _ _)]
+          exact hd_bc
+        exact Nat.dvd_of_mul_dvd_mul_left hg_pos h1
+      have hd_c : d / g ∣ c := hcop_dg.dvd_of_dvd_mul_left hmul_dvd
+      have hd_c_gcd : d / g ∣ Nat.gcd a c :=
+        Nat.dvd_gcd ((Nat.div_dvd_of_dvd (Nat.gcd_dvd_left _ _)).trans hd_a) hd_c
+      have hg_b_gcd : g ∣ Nat.gcd a b :=
+        Nat.dvd_gcd ((Nat.gcd_dvd_left _ _).trans hd_a) (Nat.gcd_dvd_right _ _)
+      calc d = g * (d / g) := (Nat.mul_div_cancel' (Nat.gcd_dvd_left _ _)).symm
+        _ ∣ Nat.gcd a b * Nat.gcd a c := mul_dvd_mul hg_b_gcd hd_c_gcd
+    · rcases Nat.gcd_eq_zero_iff.mp hd0 with ⟨ha0, hbc0⟩
+      rcases mul_eq_zero.mp hbc0 with hb0 | hc0
+      · simp [ha0, hb0]
+      · simp [ha0, hc0]
+  · exact Nat.dvd_gcd
+      ((hbc.coprime_dvd_left (Nat.gcd_dvd_right _ _)).coprime_dvd_right
+        (Nat.gcd_dvd_right _ _) |>.mul_dvd_of_dvd_of_dvd (Nat.gcd_dvd_left _ _)
+          (Nat.gcd_dvd_left _ _))
+      (mul_dvd_mul (Nat.gcd_dvd_right _ _) (Nat.gcd_dvd_right _ _))
+
+/-- **Lemma 5.7 (Odd Squarefree Modulus, `eq:modBndaNeqAp`, `Apoll19.tex:2642`)**:
+For any odd squarefree $q \ge 1$ with
+$\gcd(u_0, q) = \gcd(C, q) = \gcd(C', q) = \gcd(a' - a, q) = 1$,
+and discriminants matching $p \mid a \iff p \mid (AC - B^2)$ and
+$p \mid a' \iff p \mid (A'C' - (B')^2)$ at every prime $p \mid q$,
+$$
+|\mathcal{S}(q, q, f, f', n, m, n', m'; u_0)| \le
+  2^{\omega(q)} \cdot \frac{\big((a^2, q) \cdot ((a')^2, q)\big)^{1/2}}{q^{5/4}}.
+$$ -/
+theorem lemma_5_7_squarefree {q : ℕ} (hq : 1 ≤ q) (hq_odd : Odd q) (hq_sf : Squarefree q)
+    (A B C a A' B' C' a' n m n' m' u₀ : ℤ)
+    (hu : Nat.Coprime u₀.natAbs q) (hC : Nat.Coprime C.natAbs q) (hC' : Nat.Coprime C'.natAbs q)
+    (ha_diff : Nat.Coprime (a' - a).natAbs q)
+    (hdet : ∀ p : ℕ, p.Prime → p ∣ q →
+      (((a : ZMod p) = 0) ↔ (((A * C - B ^ 2 : ℤ) : ZMod p) = 0)))
+    (hdet' : ∀ p : ℕ, p.Prime → p ∣ q →
+      (((a' : ZMod p) = 0) ↔ (((A' * C' - B' ^ 2 : ℤ) : ZMod p) = 0))) :
+    ‖pairExpSum q q A B C a A' B' C' a' n m n' m' u₀‖ ≤
+      (2 : ℝ) ^ q.primeFactors.card *
+        ((Nat.gcd (a ^ 2).natAbs q * Nat.gcd (a' ^ 2).natAbs q : ℝ) ^ (1 / 2 : ℝ)) *
+        (q : ℝ) ^ (-(5 / 4 : ℝ)) := by
+  induction q using Nat.strong_induction_on generalizing u₀ with
+  | ind q ih =>
+    by_cases hq1 : q = 1
+    · subst hq1
+      simp only [Nat.primeFactors_one, Finset.card_empty, pow_zero, Nat.gcd_one_right,
+        Nat.cast_one, mul_one, Real.one_rpow]
+      have hpair1 : pairExpSum 1 1 A B C a A' B' C' a' n m n' m' u₀ = 1 := by
+        simp [pairExpSum, expSumQuad, addCharMod]
+      rw [hpair1, norm_one]
+    · have hq_gt1 : 1 < q := by omega
+      obtain ⟨p, hp, hp_dvd⟩ := Nat.exists_prime_and_dvd hq_gt1.ne'
+      have hp2 : p ≠ 2 := by
+        intro h2; subst h2
+        exact (Nat.not_odd_iff_even.mpr (even_iff_two_dvd.mpr hp_dvd)) hq_odd
+      let m_q := q / p
+      have hq_eq : q = p * m_q := (Nat.mul_div_cancel' hp_dvd).symm
+      have hm_pos : 1 ≤ m_q := Nat.div_pos (Nat.le_of_dvd hq hp_dvd) hp.pos
+      have hm_lt : m_q < q := Nat.div_lt_self hq (Nat.Prime.one_lt hp)
+      have hcop : Nat.Coprime p m_q := by
+        rw [hq_eq] at hq_sf
+        exact (Nat.squarefree_mul_iff.mp hq_sf).1
+      have hm_odd : Odd m_q := hq_odd.of_dvd_nat (hq_eq ▸ dvd_mul_left m_q p)
+      have hm_sf : Squarefree m_q := hq_sf.squarefree_of_dvd (hq_eq ▸ dvd_mul_left m_q p)
+      have : NeZero p := ⟨hp.ne_zero⟩
+      have : NeZero m_q := ⟨by omega⟩
+      have : Fact p.Prime := ⟨hp⟩
+      have hcop_pm : Nat.Coprime u₀.natAbs p := hu.coprime_dvd_right hp_dvd
+      have hcop_mm : Nat.Coprime u₀.natAbs m_q :=
+        hu.coprime_dvd_right (hq_eq ▸ dvd_mul_left m_q p)
+      have hu_p : (((m_q : ℤ) ^ 2 * u₀ : ℤ) : ZMod p) ≠ 0 := by
+        push_cast
+        refine mul_ne_zero (pow_ne_zero 2 ?_) ?_
+        · rw [Ne, ZMod.natCast_eq_zero_iff]
+          exact fun hdvd ↦ hp.not_dvd_one (hcop.symm.gcd_eq_one ▸ Nat.dvd_gcd hdvd (dvd_refl p))
+        · rw [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd]
+          intro hdvd
+          have hdvd_nat : p ∣ u₀.natAbs := Int.natCast_dvd.mp hdvd
+          exact hp.not_dvd_one (hcop_pm.gcd_eq_one ▸ Nat.dvd_gcd hdvd_nat (dvd_refl p))
+      have hu_m : Nat.Coprime ((p : ℤ) ^ 2 * u₀).natAbs m_q := by
+        rw [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast]
+        exact (hcop.pow_left 2).mul_left hcop_mm
+      have hC_p : (C : ZMod p) ≠ 0 := by
+        rw [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd]
+        intro hdvd
+        exact hp.not_dvd_one ((hC.coprime_dvd_right hp_dvd).gcd_eq_one ▸
+          Nat.dvd_gcd (Int.natCast_dvd.mp hdvd) (dvd_refl p))
+      have hC'_p : (C' : ZMod p) ≠ 0 := by
+        rw [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd]
+        intro hdvd
+        exact hp.not_dvd_one ((hC'.coprime_dvd_right hp_dvd).gcd_eq_one ▸
+          Nat.dvd_gcd (Int.natCast_dvd.mp hdvd) (dvd_refl p))
+      have ha_p : ((a' - a : ℤ) : ZMod p) ≠ 0 := by
+        rw [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd]
+        intro hdvd
+        exact hp.not_dvd_one ((ha_diff.coprime_dvd_right hp_dvd).gcd_eq_one ▸
+          Nat.dvd_gcd (Int.natCast_dvd.mp hdvd) (dvd_refl p))
+      have hp_bnd := lemma_5_7_prime hp2 A B C a A' B' C' a' n m n' m' ((m_q : ℤ) ^ 2 * u₀)
+        hu_p hC_p hC'_p ha_p (hdet p hp hp_dvd) (hdet' p hp hp_dvd)
+      have hm_bnd := ih m_q hm_lt hm_pos hm_odd hm_sf ((p : ℤ) ^ 2 * u₀) hu_m
+        (hC.coprime_dvd_right (hq_eq ▸ dvd_mul_left m_q p))
+        (hC'.coprime_dvd_right (hq_eq ▸ dvd_mul_left m_q p))
+        (ha_diff.coprime_dvd_right (hq_eq ▸ dvd_mul_left m_q p))
+        (fun r hr hr_dvd ↦ hdet r hr (hr_dvd.trans (hq_eq ▸ dvd_mul_left m_q p)))
+        (fun r hr hr_dvd ↦ hdet' r hr (hr_dvd.trans (hq_eq ▸ dvd_mul_left m_q p)))
+      have hmult := pairExpSum_mul_coprime A B C a A' B' C' a' n m n' m' u₀ hcop
+      rw [hq_eq, hmult, norm_mul]
+      have hpf_card : (p * m_q).primeFactors.card = 1 + m_q.primeFactors.card := by
+        rw [Nat.Coprime.primeFactors_mul hcop, Finset.card_union_of_disjoint,
+          hp.primeFactors, Finset.card_singleton]
+        rw [Finset.disjoint_left]
+        intro x hx hx'
+        rw [hp.primeFactors, Finset.mem_singleton] at hx
+        rw [hx] at hx'
+        exact hp.not_dvd_one (hcop.gcd_eq_one ▸
+          Nat.dvd_gcd (dvd_refl p) (Nat.dvd_of_mem_primeFactors hx'))
+      have hgcd_a : Nat.gcd (a ^ 2).natAbs (p * m_q) =
+          Nat.gcd (a ^ 2).natAbs p * Nat.gcd (a ^ 2).natAbs m_q :=
+        gcd_mul_of_coprime _ p m_q hcop
+      have hgcd_a' : Nat.gcd (a' ^ 2).natAbs (p * m_q) =
+          Nat.gcd (a' ^ 2).natAbs p * Nat.gcd (a' ^ 2).natAbs m_q :=
+        gcd_mul_of_coprime _ p m_q hcop
+      rw [hpf_card, pow_add, pow_one, hgcd_a, hgcd_a']
+      have hmul_bnd := mul_le_mul hp_bnd hm_bnd (norm_nonneg _) (by positivity)
+      have hpow_m : ((p * m_q : ℕ) : ℝ) ^ (-(5 / 4 : ℝ)) =
+          (p : ℝ) ^ (-(5 / 4 : ℝ)) * (m_q : ℝ) ^ (-(5 / 4 : ℝ)) := by
+        rw [Nat.cast_mul, Real.mul_rpow (Nat.cast_nonneg _) (Nat.cast_nonneg _)]
+      have hsqrt_m :
+          ((Nat.gcd (a ^ 2).natAbs p * Nat.gcd (a ^ 2).natAbs m_q : ℕ) *
+              (Nat.gcd (a' ^ 2).natAbs p * Nat.gcd (a' ^ 2).natAbs m_q : ℕ) : ℝ) ^ (1 / 2 : ℝ) =
+          ((Nat.gcd (a ^ 2).natAbs p * Nat.gcd (a' ^ 2).natAbs p : ℝ) ^ (1 / 2 : ℝ)) *
+            ((Nat.gcd (a ^ 2).natAbs m_q * Nat.gcd (a' ^ 2).natAbs m_q : ℝ) ^ (1 / 2 : ℝ)) := by
+        rw [← Real.mul_rpow (by positivity) (by positivity)]
+        congr 1
+        push_cast; ring
+      rw [hpow_m]
+      calc ‖pairExpSum p p A B C a A' B' C' a' n m n' m' ((m_q : ℤ) ^ 2 * u₀)‖ *
+            ‖pairExpSum m_q m_q A B C a A' B' C' a' n m n' m' ((p : ℤ) ^ 2 * u₀)‖
+          ≤ (2 * ((Nat.gcd (a ^ 2).natAbs p * Nat.gcd (a' ^ 2).natAbs p : ℝ) ^ (1 / 2 : ℝ)) *
+              (p : ℝ) ^ (-(5 / 4 : ℝ))) *
+            ((2 : ℝ) ^ m_q.primeFactors.card *
+              ((Nat.gcd (a ^ 2).natAbs m_q * Nat.gcd (a' ^ 2).natAbs m_q : ℝ) ^ (1 / 2 : ℝ)) *
+              (m_q : ℝ) ^ (-(5 / 4 : ℝ))) := hmul_bnd
+        _ = 2 * (2 : ℝ) ^ m_q.primeFactors.card *
+              (((Nat.gcd (a ^ 2).natAbs p * Nat.gcd (a' ^ 2).natAbs p : ℝ) ^ (1 / 2 : ℝ)) *
+                ((Nat.gcd (a ^ 2).natAbs m_q * Nat.gcd (a' ^ 2).natAbs m_q : ℝ) ^ (1 / 2 : ℝ))) *
+              ((p : ℝ) ^ (-(5 / 4 : ℝ)) * (m_q : ℝ) ^ (-(5 / 4 : ℝ))) := by ring
+        _ = 2 * (2 : ℝ) ^ m_q.primeFactors.card *
+              ((Nat.gcd (a ^ 2).natAbs p * Nat.gcd (a ^ 2).natAbs m_q : ℕ) *
+                (Nat.gcd (a' ^ 2).natAbs p *
+                  Nat.gcd (a' ^ 2).natAbs m_q : ℕ) : ℝ) ^ (1 / 2 : ℝ) *
+              ((p : ℝ) ^ (-(5 / 4 : ℝ)) * (m_q : ℝ) ^ (-(5 / 4 : ℝ))) := by
+            congr 2
+            rw [← Real.mul_rpow (by positivity) (by positivity)]
+            congr 1
+            push_cast; ring
+
 end Papers.arxiv_1205_4416
