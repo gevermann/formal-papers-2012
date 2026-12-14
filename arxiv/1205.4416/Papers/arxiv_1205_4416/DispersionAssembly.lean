@@ -689,4 +689,70 @@ theorem thm_7_1_IQ0_from_hatFuncFT (Q₀ : ℕ) (R : ℕ → ℕ → ℝ → ℂ
     calc ‖R q r 0‖ ≤ C * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ) * (N / K₀) := h0
       _ = C * (N / K₀) * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ) := by ring
 
+/-- **Section 7 Proposition (`eq:hatRfuBnd`, `Apoll19.tex:3839-3901`)**:
+Assuming $u^2 q_0 = u_0 q$ with $u_0 \ge 1$, a frequency box of size $\le C_{\mathrm{box}} u^2$,
+stationary-phase bounds $\|\mathcal{J}_f\| \le C_J / (|\beta| T)$, and quadratic exponential sum
+bounds $\|\mathcal{S}_f\| \le C_S / \sqrt{q_0}$, the normalized Fourier transform satisfies
+$$
+\left\|\hat{\mathcal{R}}_{f, u}\!\left(\frac{r}{q} + \beta\right)\right\|
+  \le (C_{\mathrm{box}} C_J C_S) \frac{u}{\sqrt{q} |\beta| T}.
+$$ -/
+theorem prop_7_2_hatRfu_bound {q u q₀ u₀ : ℕ} (hq : 1 ≤ q) (hu : 1 ≤ u)
+    (hq₀ : 1 ≤ q₀) (hu₀ : 1 ≤ u₀) (hrel : u ^ 2 * q₀ = u₀ * q)
+    (nm_box : Finset (ℤ × ℤ)) (cJ cS : ℤ × ℤ → ℂ)
+    (Rhat_fu : ℂ) (C_box C_J C_S β T : ℝ)
+    (hC_box : 0 ≤ C_box) (hC_J : 0 ≤ C_J) (hC_S : 0 ≤ C_S) (hβ : β ≠ 0) (hT : 0 < T)
+    (hrepr : ‖Rhat_fu‖ ≤ (1 / (u : ℝ) ^ 2) * ∑ nm ∈ nm_box, ‖cJ nm‖ * ‖cS nm‖)
+    (hbox : (nm_box.card : ℝ) ≤ C_box * (u : ℝ) ^ 2)
+    (hcJ : ∀ nm ∈ nm_box, ‖cJ nm‖ ≤ C_J / (|β| * T))
+    (hcS : ∀ nm ∈ nm_box, ‖cS nm‖ ≤ C_S / Real.sqrt (q₀ : ℝ)) :
+    ‖Rhat_fu‖ ≤ C_box * C_J * C_S * (u : ℝ) / (Real.sqrt (q : ℝ) * |β| * T) := by
+  have hq_pos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr hq
+  have hu_pos : (0 : ℝ) < (u : ℝ) := Nat.cast_pos.mpr hu
+  have hq₀_pos : (0 : ℝ) < (q₀ : ℝ) := Nat.cast_pos.mpr hq₀
+  have hu₀_ge : (1 : ℝ) ≤ (u₀ : ℝ) := by exact_mod_cast hu₀
+  have habs_pos : 0 < |β| := abs_pos.mpr hβ
+  have hrel_r : (u : ℝ) ^ 2 * (q₀ : ℝ) = (u₀ : ℝ) * (q : ℝ) := by exact_mod_cast hrel
+  have hsqrt_le : 1 / Real.sqrt (q₀ : ℝ) ≤ (u : ℝ) / Real.sqrt (q : ℝ) := by
+    have hq₀_eq : (q₀ : ℝ) = (u₀ : ℝ) * (q : ℝ) / (u : ℝ) ^ 2 := by
+      field_simp [hu_pos.ne']
+      linarith
+    have h1 : (q : ℝ) / (u : ℝ) ^ 2 ≤ (q₀ : ℝ) := by
+      rw [hq₀_eq, div_le_div_iff_of_pos_right (by positivity)]
+      exact le_mul_of_one_le_left hq_pos.le hu₀_ge
+    have hsqrt_inv : Real.sqrt ((q : ℝ) / (u : ℝ) ^ 2) ≤ Real.sqrt (q₀ : ℝ) :=
+      Real.sqrt_le_sqrt h1
+    have hsqrt_lhs : Real.sqrt ((q : ℝ) / (u : ℝ) ^ 2) = Real.sqrt (q : ℝ) / (u : ℝ) := by
+      rw [Real.sqrt_div hq_pos.le, Real.sqrt_sq hu_pos.le]
+    rw [hsqrt_lhs] at hsqrt_inv
+    have hpos_lhs : 0 < Real.sqrt (q : ℝ) / (u : ℝ) := by positivity
+    calc 1 / Real.sqrt (q₀ : ℝ)
+        ≤ 1 / (Real.sqrt (q : ℝ) / (u : ℝ)) := one_div_le_one_div_of_le hpos_lhs hsqrt_inv
+      _ = (u : ℝ) / Real.sqrt (q : ℝ) := by rw [one_div_div]
+  have hterm : ∀ nm ∈ nm_box,
+      ‖cJ nm‖ * ‖cS nm‖ ≤ (C_J / (|β| * T)) * (C_S / Real.sqrt (q₀ : ℝ)) := by
+    intro nm hnm
+    exact mul_le_mul (hcJ nm hnm) (hcS nm hnm) (norm_nonneg _) (by positivity)
+  have hsum : ∑ nm ∈ nm_box, ‖cJ nm‖ * ‖cS nm‖ ≤
+      (nm_box.card : ℝ) * ((C_J / (|β| * T)) * (C_S / Real.sqrt (q₀ : ℝ))) := by
+    calc ∑ nm ∈ nm_box, ‖cJ nm‖ * ‖cS nm‖
+        ≤ ∑ _nm ∈ nm_box, ((C_J / (|β| * T)) * (C_S / Real.sqrt (q₀ : ℝ))) :=
+          Finset.sum_le_sum hterm
+      _ = (nm_box.card : ℝ) * ((C_J / (|β| * T)) * (C_S / Real.sqrt (q₀ : ℝ))) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+  calc ‖Rhat_fu‖
+      ≤ (1 / (u : ℝ) ^ 2) * ∑ nm ∈ nm_box, ‖cJ nm‖ * ‖cS nm‖ := hrepr
+    _ ≤ (1 / (u : ℝ) ^ 2) *
+          ((nm_box.card : ℝ) * ((C_J / (|β| * T)) * (C_S / Real.sqrt (q₀ : ℝ)))) := by
+        gcongr
+    _ ≤ (1 / (u : ℝ) ^ 2) *
+          ((C_box * (u : ℝ) ^ 2) *
+            ((C_J / (|β| * T)) * (C_S * ((u : ℝ) / Real.sqrt (q : ℝ))))) := by
+        gcongr
+        calc C_S / Real.sqrt (q₀ : ℝ)
+            = C_S * (1 / Real.sqrt (q₀ : ℝ)) := by ring
+          _ ≤ C_S * ((u : ℝ) / Real.sqrt (q : ℝ)) := mul_le_mul_of_nonneg_left hsqrt_le hC_S
+    _ = C_box * C_J * C_S * (u : ℝ) / (Real.sqrt (q : ℝ) * |β| * T) := by
+        field_simp [hu_pos.ne', hq_pos.ne', habs_pos.ne', hT.ne']
+
 end Papers.arxiv_1205_4416
