@@ -80,6 +80,9 @@ status:
     - declaration: "Papers.arxiv_1205_4416.lemma_5_10"
       file: "Papers/arxiv_1205_4416/LocalAnalysis.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_5_11_cong_count"
+      file: "Papers/arxiv_1205_4416/LocalAnalysis.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.lemma_5_12"
       file: "Papers/arxiv_1205_4416/LocalAnalysis.lean"
       sorry_count: 0

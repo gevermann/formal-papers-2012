@@ -19,6 +19,8 @@ import Mathlib.Tactic.Positivity
 
 - **Lemma 5.10** (`eq:fincK`): $O(1)$ bound on equivalent forms in a fixed class $\mathcal{K}$
   lying in the dyadic family $\mathfrak{F}$,
+- **Lemma 5.11** (`eq:cKzBnd`): $2^{\omega(z_1)} (z_1, k^2)^{1/2}$ bound on solutions to
+  $B^2 \equiv -k^2 \pmod{z_1}$,
 - **Lemma 5.12** (`lem:kEllD`): local square factorization of primitive binary quadratic forms,
 - **Lemma 5.13** (`eq:nmUpToM`): counting solutions $(m, n) \in [0, M)^2$ to
   $A m^2 + 2 B m n + C n^2 \equiv 0 \pmod d$.
@@ -698,5 +700,394 @@ theorem lemma_5_10 {c₁ c₂ T : ℝ} (hc₁ : 0 < c₁) (hT : 0 < T)
     _ = (2 * Nat.floor (c₂ / c₁) + 1) ^ 2 *
           (2 * Nat.floor ((c₂ / c₁) * (1 + c₂ / c₁)) + 1) ^ 2 := by
         rw [hcard1, hcard2]
+
+/-- Solutions $B \in \{0, \dots, z_1 - 1\}$ to $B^2 \equiv -k^2 \pmod{z_1}$. -/
+@[expose] def quadCongSet (z₁ k : ℕ) : Finset ℕ :=
+  (Finset.range z₁).filter (fun B ↦ z₁ ∣ B ^ 2 + k ^ 2)
+
+private lemma quadCongSet_card_mul_coprime {q₁ q₂ k : ℕ} (hq₁ : 0 < q₁) (hq₂ : 0 < q₂)
+    (hcop : Nat.Coprime q₁ q₂) :
+    (quadCongSet (q₁ * q₂) k).card ≤ (quadCongSet q₁ k).card * (quadCongSet q₂ k).card := by
+  rw [← Finset.card_product]
+  refine Finset.card_le_card_of_injOn (fun B ↦ (B % q₁, B % q₂)) ?_ ?_
+  · intro B hB
+    rw [Finset.mem_coe, quadCongSet, Finset.mem_filter, Finset.mem_range] at hB
+    rw [Finset.mem_coe, Finset.mem_product]
+    have hmem : ∀ {q : ℕ}, 0 < q → q ∣ q₁ * q₂ → B % q ∈ quadCongSet q k := by
+      intro q hq hdq
+      rw [quadCongSet, Finset.mem_filter, Finset.mem_range]
+      refine ⟨Nat.mod_lt B hq, ?_⟩
+      have hdqB : q ∣ B ^ 2 + k ^ 2 := dvd_trans hdq hB.2
+      have hmod : (B ^ 2 + k ^ 2) ≡ ((B % q) ^ 2 + k ^ 2) [MOD q] := by
+        exact ((Nat.mod_modEq B q).symm.pow 2).add_right (k ^ 2)
+      exact (Nat.dvd_iff_mod_eq_zero.mpr (by
+        rw [← hmod, ← Nat.dvd_iff_mod_eq_zero]; exact hdqB))
+    exact ⟨hmem hq₁ (dvd_mul_right q₁ q₂), hmem hq₂ (dvd_mul_left q₂ q₁)⟩
+  · intro x hx y hy hxy
+    rw [Finset.mem_coe, quadCongSet, Finset.mem_filter, Finset.mem_range] at hx hy
+    simp only [Prod.mk.injEq] at hxy
+    have hc : x ≡ y [MOD q₁ * q₂] := (Nat.modEq_and_modEq_iff_modEq_mul hcop).mp hxy
+    exact hc.eq_of_lt_of_lt hx.1 hy.1
+
+private lemma card_filter_sq_dvd_pow {p e : ℕ} (hp : Nat.Prime p) :
+    ((Finset.range (p ^ e)).filter (fun B ↦ p ^ e ∣ B ^ 2)).card ≤ p ^ (e / 2) := by
+  let m := (e + 1) / 2
+  have hm_le : m ≤ e := by omega
+  have hsub : (Finset.range (p ^ e)).filter (fun B ↦ p ^ e ∣ B ^ 2) ⊆
+      (Finset.range (p ^ (e - m))).image (fun t ↦ p ^ m * t) := by
+    intro B hB
+    rw [Finset.mem_filter, Finset.mem_range] at hB
+    have hdvd : p ^ m ∣ B := by
+      by_cases hB0 : B = 0
+      · subst hB0; exact dvd_zero _
+      · have hpe : e ≤ (B ^ 2).factorization p := by
+          rw [← hp.pow_dvd_iff_le_factorization (pow_ne_zero 2 hB0)]
+          exact hB.2
+        rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] at hpe
+        have hm_fac : m ≤ B.factorization p := by omega
+        exact (hp.pow_dvd_iff_le_factorization hB0).mpr hm_fac
+    rcases hdvd with ⟨t, rfl⟩
+    rw [Finset.mem_image]
+    refine ⟨t, Finset.mem_range.mpr ?_, rfl⟩
+    have hmul_lt : p ^ m * t < p ^ m * p ^ (e - m) := by
+      rw [← pow_add, Nat.add_sub_of_le hm_le]
+      exact hB.1
+    exact Nat.lt_of_mul_lt_mul_left hmul_lt
+  calc ((Finset.range (p ^ e)).filter (fun B ↦ p ^ e ∣ B ^ 2)).card
+      ≤ ((Finset.range (p ^ (e - m))).image (fun t ↦ p ^ m * t)).card :=
+        Finset.card_le_card hsub
+    _ ≤ (Finset.range (p ^ (e - m))).card := Finset.card_image_le
+    _ = p ^ (e - m) := Finset.card_range _
+    _ = p ^ (e / 2) := by congr 1; omega
+
+private lemma card_sq_add_sq_mod_prime_pow {p t k₁ : ℕ} (hp : Nat.Prime p) (ht : 0 < t)
+    (hpk : ¬ p ∣ k₁) :
+    ((Finset.range (p ^ t)).filter (fun r ↦ p ^ t ∣ r ^ 2 + k₁ ^ 2)).card ≤ 2 := by
+  let S := (Finset.range (p ^ t)).filter (fun r ↦ p ^ t ∣ r ^ 2 + k₁ ^ 2)
+  by_cases hp2 : p = 2
+  · subst hp2
+    by_cases ht1 : t = 1
+    · subst ht1
+      calc S.card ≤ (Finset.range 2).card := Finset.card_le_card (Finset.filter_subset _ _)
+        _ = 2 := Finset.card_range 2
+    · have ht2 : 2 ≤ t := by omega
+      have h4 : 4 ∣ 2 ^ t :=
+        ⟨2 ^ (t - 2), by rw [show (4 : ℕ) = 2 ^ 2 from rfl, ← pow_add]; congr 1; omega⟩
+      have hS0 : S = ∅ := by
+        rw [Finset.eq_empty_iff_forall_notMem]
+        intro r hr
+        rw [Finset.mem_filter] at hr
+        have h4r : (r ^ 2 + k₁ ^ 2) % 4 = 0 := Nat.dvd_iff_mod_eq_zero.mp (dvd_trans h4 hr.2)
+        have hmod_r : r ^ 2 % 4 = (r % 4) ^ 2 % 4 := by rw [Nat.pow_mod]
+        have hmod_k : k₁ ^ 2 % 4 = (k₁ % 4) ^ 2 % 4 := by rw [Nat.pow_mod]
+        have hmod_sum : (r ^ 2 + k₁ ^ 2) % 4 = (r ^ 2 % 4 + k₁ ^ 2 % 4) % 4 :=
+          Nat.add_mod _ _ _
+        have hk4 : k₁ % 4 = 1 ∨ k₁ % 4 = 3 := by omega
+        have hk4_sq : (k₁ % 4) ^ 2 % 4 = 1 := by
+          rcases hk4 with h1 | h3
+          · simp [h1]
+          · simp [h3]
+        have hr4 : r % 4 = 0 ∨ r % 4 = 1 ∨ r % 4 = 2 ∨ r % 4 = 3 := by omega
+        have hr4_sq : (r % 4) ^ 2 % 4 = 0 ∨ (r % 4) ^ 2 % 4 = 1 := by
+          rcases hr4 with a | a | a | a <;> simp [a]
+        omega
+      change S.card ≤ 2
+      rw [hS0, Finset.card_empty]
+      norm_num
+  · have hS_le : ∀ r₁ ∈ S, S ⊆ ({r₁, p ^ t - r₁} : Finset ℕ) := by
+      intro r₁ hr₁ r₂ hr₂
+      rw [Finset.mem_filter, Finset.mem_range] at hr₁ hr₂
+      have hd_diff : (p ^ t : ℤ) ∣ ((r₁ : ℤ) - (r₂ : ℤ)) * ((r₁ : ℤ) + (r₂ : ℤ)) := by
+        have h1 : (p ^ t : ℤ) ∣ (r₁ : ℤ) ^ 2 + (k₁ : ℤ) ^ 2 := by exact_mod_cast hr₁.2
+        have h2 : (p ^ t : ℤ) ∣ (r₂ : ℤ) ^ 2 + (k₁ : ℤ) ^ 2 := by exact_mod_cast hr₂.2
+        have hsub := dvd_sub h1 h2
+        simpa [show ((r₁ : ℤ) ^ 2 + (k₁ : ℤ) ^ 2) - ((r₂ : ℤ) ^ 2 + (k₁ : ℤ) ^ 2) =
+          ((r₁ : ℤ) - (r₂ : ℤ)) * ((r₁ : ℤ) + (r₂ : ℤ)) by ring] using hsub
+      have hp_r₁ : ¬ p ∣ r₁ := by
+        intro hpr
+        have hp_pt : p ∣ p ^ t := dvd_pow_self p ht.ne'
+        have hp_sum : p ∣ r₁ ^ 2 + k₁ ^ 2 := dvd_trans hp_pt hr₁.2
+        have hp_k₁ : p ∣ k₁ ^ 2 := (Nat.dvd_add_right (dvd_pow hpr (by norm_num))).mp hp_sum
+        exact hpk (hp.dvd_of_dvd_pow hp_k₁)
+      have hp_2r₁ : ¬ p ∣ 2 * r₁ := by
+        intro h2r
+        rcases hp.dvd_mul.mp h2r with h2 | hr
+        · exact hp2 (by have := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp h2; exact this)
+        · exact hp_r₁ hr
+      have hor : ¬ (p : ℤ) ∣ (r₁ : ℤ) - (r₂ : ℤ) ∨ ¬ (p : ℤ) ∣ (r₁ : ℤ) + (r₂ : ℤ) := by
+        by_contra hboth
+        push Not at hboth
+        have h2r : (p : ℤ) ∣ 2 * (r₁ : ℤ) := by
+          have := dvd_add hboth.1 hboth.2
+          simpa [two_mul] using this
+        exact hp_2r₁ (Int.ofNat_dvd.mp h2r)
+      rcases hor with hno | hno
+      · have hcop : IsCoprime ((r₁ : ℤ) - (r₂ : ℤ)) (p ^ t : ℤ) := by
+          refine IsCoprime.pow_right ?_
+          exact Int.isCoprime_iff_gcd_eq_one.mpr (by
+            rw [Int.gcd_comm]
+            exact (hp.coprime_iff_not_dvd.mpr fun h ↦ hno (Int.ofNat_dvd_left.mpr h)))
+        have hd_add : (p ^ t : ℤ) ∣ (r₁ : ℤ) + (r₂ : ℤ) :=
+          hcop.symm.dvd_of_dvd_mul_left hd_diff
+        have hsum_nat : p ^ t ∣ r₁ + r₂ := Int.ofNat_dvd.mp hd_add
+        have hr₁_ne0 : r₁ ≠ 0 := fun h0 ↦ hp_r₁ (h0 ▸ dvd_zero p)
+        have hr₂_ne0 : r₂ ≠ 0 := by
+          intro h0
+          have hp_pt : p ∣ p ^ t := dvd_pow_self p ht.ne'
+          have hp_sum : p ∣ r₂ ^ 2 + k₁ ^ 2 := dvd_trans hp_pt hr₂.2
+          rw [h0, zero_pow (by norm_num), zero_add] at hp_sum
+          exact hpk (hp.dvd_of_dvd_pow hp_sum)
+        have hlt_sum : r₁ + r₂ < 2 * p ^ t := by omega
+        have hpos_sum : 0 < r₁ + r₂ := by omega
+        rcases hsum_nat with ⟨c, hc⟩
+        have hc1 : c = 1 := by nlinarith
+        rw [hc1, mul_one] at hc
+        simp only [Finset.mem_insert, Finset.mem_singleton]
+        right; omega
+      · have hcop : IsCoprime ((r₁ : ℤ) + (r₂ : ℤ)) (p ^ t : ℤ) := by
+          refine IsCoprime.pow_right ?_
+          exact Int.isCoprime_iff_gcd_eq_one.mpr (by
+            rw [Int.gcd_comm]
+            exact (hp.coprime_iff_not_dvd.mpr fun h ↦ hno (Int.ofNat_dvd_left.mpr h)))
+        have hd_sub : (p ^ t : ℤ) ∣ (r₁ : ℤ) - (r₂ : ℤ) :=
+          hcop.symm.dvd_of_dvd_mul_right hd_diff
+        have heq : r₂ = r₁ := by
+          rcases hd_sub with ⟨c, hc⟩
+          have hc0 : c = 0 := by
+            by_contra hc_ne
+            have hpt_pos : (0 : ℤ) < (p : ℤ) ^ t := by
+              exact_mod_cast pow_pos hp.pos t
+            have hr₁_lt : (r₁ : ℤ) < (p : ℤ) ^ t := by exact_mod_cast hr₁.1
+            have hr₂_lt : (r₂ : ℤ) < (p : ℤ) ^ t := by exact_mod_cast hr₂.1
+            rcases lt_or_gt_of_ne hc_ne with hneg | hpos
+            · have hle : (p : ℤ) ^ t ≤ (p : ℤ) ^ t * (-c) :=
+                le_mul_of_one_le_right hpt_pos.le (by omega)
+              have h1 : (p : ℤ) ^ t * (-c) = (r₂ : ℤ) - (r₁ : ℤ) := by linarith
+              linarith
+            · have hle : (p : ℤ) ^ t ≤ (p : ℤ) ^ t * c :=
+                le_mul_of_one_le_right hpt_pos.le (by omega)
+              linarith
+          rw [hc0, mul_zero] at hc
+          omega
+        simp [heq]
+    by_cases hne : S.Nonempty
+    · rcases hne with ⟨r₁, hr₁⟩
+      exact (Finset.card_le_card (hS_le r₁ hr₁)).trans Finset.card_le_two
+    · change S.card ≤ 2
+      rw [Finset.not_nonempty_iff_eq_empty.mp hne, Finset.card_empty]
+      norm_num
+
+private lemma quadCongSet_card_prime_pow {p e k : ℕ} (hp : Nat.Prime p) :
+    ((quadCongSet (p ^ e) k).card : ℝ) ≤ 2 * Real.sqrt (Nat.gcd (p ^ e) (k ^ 2)) := by
+  by_cases he0 : e = 0
+  · subst he0
+    have hle : (quadCongSet 1 k).card ≤ 1 :=
+      (Finset.card_le_card (Finset.filter_subset _ _)).trans (by simp)
+    have hnat : ((quadCongSet (p ^ 0) k).card : ℝ) ≤ 1 := by simpa using hle
+    have hrhs : (2 : ℝ) ≤ 2 * Real.sqrt (Nat.gcd (p ^ 0) (k ^ 2)) := by simp
+    linarith
+  · by_cases hk0 : k = 0
+    · subst hk0
+      have hle : (quadCongSet (p ^ e) 0).card ≤ p ^ (e / 2) := by
+        simpa [quadCongSet] using card_filter_sq_dvd_pow (e := e) hp
+      have hsq_le : (p ^ (e / 2)) ^ 2 ≤ p ^ e := by
+        rw [pow_two, ← pow_add]
+        exact Nat.pow_le_pow_right hp.pos (by omega)
+      have hsqrt : ((p ^ (e / 2) : ℕ) : ℝ) ≤ Real.sqrt ((p ^ e : ℕ) : ℝ) := by
+        rw [Real.le_sqrt (by positivity) (by positivity)]
+        exact_mod_cast hsq_le
+      have hgcd : Nat.gcd (p ^ e) (0 ^ 2) = p ^ e := by simp
+      rw [hgcd]
+      have hleR : ((quadCongSet (p ^ e) 0).card : ℝ) ≤ ((p ^ (e / 2) : ℕ) : ℝ) := by
+        exact_mod_cast hle
+      have hnn : 0 ≤ Real.sqrt ((p ^ e : ℕ) : ℝ) := Real.sqrt_nonneg _
+      linarith
+    · let f := k.factorization p
+      have hf_dvd : p ^ f ∣ k := Nat.ordProj_dvd k p
+      let k₁ := k / p ^ f
+      have hk_eq : k = p ^ f * k₁ := (Nat.mul_div_cancel' hf_dvd).symm
+      have hpk₁ : ¬ p ∣ k₁ := Nat.not_dvd_ordCompl hp hk0
+      by_cases h2f : e ≤ 2 * f
+      · have he_dvd_k2 : p ^ e ∣ k ^ 2 := by
+          have h2f_dvd : p ^ (2 * f) ∣ k ^ 2 := by
+            rw [hk_eq, mul_pow, ← pow_mul, mul_comm f 2]
+            exact dvd_mul_right _ _
+          exact dvd_trans (Nat.pow_dvd_pow p h2f) h2f_dvd
+        have hcong : quadCongSet (p ^ e) k =
+            (Finset.range (p ^ e)).filter (fun B ↦ p ^ e ∣ B ^ 2) := by
+          ext B
+          simp only [quadCongSet, Finset.mem_filter, Finset.mem_range, and_congr_right_iff]
+          intro _
+          exact Nat.dvd_add_left he_dvd_k2
+        rw [hcong]
+        have hle := card_filter_sq_dvd_pow (e := e) hp
+        have hgcd : Nat.gcd (p ^ e) (k ^ 2) = p ^ e := Nat.gcd_eq_left he_dvd_k2
+        rw [hgcd]
+        have hsq_le : (p ^ (e / 2)) ^ 2 ≤ p ^ e := by
+          rw [pow_two, ← pow_add]
+          exact Nat.pow_le_pow_right hp.pos (by omega)
+        have hsqrt : ((p ^ (e / 2) : ℕ) : ℝ) ≤ Real.sqrt ((p ^ e : ℕ) : ℝ) := by
+          rw [Real.le_sqrt (by positivity) (by positivity)]
+          exact_mod_cast hsq_le
+        have hleR : (((Finset.range (p ^ e)).filter (fun B ↦ p ^ e ∣ B ^ 2)).card : ℝ) ≤
+            ((p ^ (e / 2) : ℕ) : ℝ) := by exact_mod_cast hle
+        have hnn : 0 ≤ Real.sqrt ((p ^ e : ℕ) : ℝ) := Real.sqrt_nonneg _
+        linarith
+      · have h2f_lt : 2 * f < e := by omega
+        let t := e - 2 * f
+        have ht_pos : 0 < t := by omega
+        let R := (Finset.range (p ^ t)).filter (fun r ↦ p ^ t ∣ r ^ 2 + k₁ ^ 2)
+        have hR_le : R.card ≤ 2 := card_sq_add_sq_mod_prime_pow hp ht_pos hpk₁
+        have hinj : (quadCongSet (p ^ e) k).card ≤ R.card * p ^ f := by
+          rw [← Finset.card_range (p ^ f), ← Finset.card_product]
+          refine Finset.card_le_card_of_injOn
+            (fun B ↦ ((B / p ^ f) % p ^ t, (B / p ^ f) / p ^ t)) ?_ ?_
+          · intro B hB
+            rw [Finset.mem_coe, quadCongSet, Finset.mem_filter, Finset.mem_range] at hB
+            have h2f_dvd_sum : p ^ (2 * f) ∣ B ^ 2 + k ^ 2 :=
+              dvd_trans (Nat.pow_dvd_pow p h2f_lt.le) hB.2
+            have h2f_dvd_k2 : p ^ (2 * f) ∣ k ^ 2 := by
+              rw [hk_eq, mul_pow, ← pow_mul, mul_comm f 2]
+              exact dvd_mul_right _ _
+            have h2f_dvd_B2 : p ^ (2 * f) ∣ B ^ 2 := (Nat.dvd_add_left h2f_dvd_k2).mp h2f_dvd_sum
+            have hf_dvd_B : p ^ f ∣ B := by
+              by_cases hB0 : B = 0
+              · subst hB0; exact dvd_zero _
+              · have hle_fac : 2 * f ≤ (B ^ 2).factorization p := by
+                  rw [← hp.pow_dvd_iff_le_factorization (pow_ne_zero 2 hB0)]
+                  exact h2f_dvd_B2
+                rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] at hle_fac
+                exact (hp.pow_dvd_iff_le_factorization hB0).mpr (by omega)
+            rcases hf_dvd_B with ⟨B₁, rfl⟩
+            have hB₁_eq : p ^ f * B₁ / p ^ f = B₁ :=
+              Nat.mul_div_cancel_left B₁ (pow_pos hp.pos f)
+            dsimp only
+            rw [hB₁_eq, Finset.mem_coe, Finset.mem_product, Finset.mem_range]
+            have hB₁_lt : B₁ < p ^ t * p ^ f := by
+              have : p ^ f * B₁ < p ^ f * (p ^ t * p ^ f) := by
+                calc p ^ f * B₁ < p ^ e := hB.1
+                  _ = p ^ f * (p ^ t * p ^ f) := by
+                      rw [← pow_add, ← pow_add]; congr 1; omega
+              exact Nat.lt_of_mul_lt_mul_left this
+            refine ⟨?_, Nat.div_lt_of_lt_mul hB₁_lt⟩
+            rw [Finset.mem_filter, Finset.mem_range]
+            refine ⟨Nat.mod_lt B₁ (pow_pos hp.pos t), ?_⟩
+            have hpt_dvd_sum : p ^ t ∣ B₁ ^ 2 + k₁ ^ 2 := by
+              have hmul_eq : p ^ e = p ^ (2 * f) * p ^ t := by
+                rw [← pow_add]; congr 1; omega
+              have hsum_eq : (p ^ f * B₁) ^ 2 + k ^ 2 = p ^ (2 * f) * (B₁ ^ 2 + k₁ ^ 2) := by
+                rw [hk_eq]; ring
+              rw [hmul_eq, hsum_eq] at hB
+              exact Nat.dvd_of_mul_dvd_mul_left (pow_pos hp.pos (2 * f)) hB.2
+            have hmod : B₁ ^ 2 + k₁ ^ 2 ≡ (B₁ % p ^ t) ^ 2 + k₁ ^ 2 [MOD p ^ t] :=
+              ((Nat.mod_modEq B₁ (p ^ t)).symm.pow 2).add_right (k₁ ^ 2)
+            exact Nat.dvd_iff_mod_eq_zero.mpr (by
+              rw [← hmod, ← Nat.dvd_iff_mod_eq_zero]; exact hpt_dvd_sum)
+          · intro x hx y hy hxy
+            rw [Finset.mem_coe, quadCongSet, Finset.mem_filter] at hx hy
+            have h2f_dvd_k2 : p ^ (2 * f) ∣ k ^ 2 := by
+              rw [hk_eq, mul_pow, ← pow_mul, mul_comm f 2]
+              exact dvd_mul_right _ _
+            have hf_dvd : ∀ z, p ^ e ∣ z ^ 2 + k ^ 2 → p ^ f ∣ z := by
+              intro z hz
+              have h2f_z2 : p ^ (2 * f) ∣ z ^ 2 :=
+                (Nat.dvd_add_left h2f_dvd_k2).mp (dvd_trans (Nat.pow_dvd_pow p h2f_lt.le) hz)
+              by_cases hz0 : z = 0
+              · subst hz0; exact dvd_zero _
+              · have hle_fac : 2 * f ≤ (z ^ 2).factorization p := by
+                  rw [← hp.pow_dvd_iff_le_factorization (pow_ne_zero 2 hz0)]
+                  exact h2f_z2
+                rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] at hle_fac
+                exact (hp.pow_dvd_iff_le_factorization hz0).mpr (by omega)
+            rcases hf_dvd x hx.2 with ⟨x₁, rfl⟩
+            rcases hf_dvd y hy.2 with ⟨y₁, rfl⟩
+            have hx₁_eq : p ^ f * x₁ / p ^ f = x₁ :=
+              Nat.mul_div_cancel_left x₁ (pow_pos hp.pos f)
+            have hy₁_eq : p ^ f * y₁ / p ^ f = y₁ :=
+              Nat.mul_div_cancel_left y₁ (pow_pos hp.pos f)
+            dsimp only at hxy
+            rw [hx₁_eq, hy₁_eq] at hxy
+            simp only [Prod.mk.injEq] at hxy
+            congr 1
+            rw [← Nat.div_add_mod x₁ (p ^ t), ← Nat.div_add_mod y₁ (p ^ t), hxy.1, hxy.2]
+        have hgcd : Nat.gcd (p ^ e) (k ^ 2) = p ^ (2 * f) := by
+          have hcop : Nat.Coprime (p ^ (e - 2 * f)) (k₁ ^ 2) := by
+            refine Nat.Coprime.pow (e - 2 * f) 2 ?_
+            exact hp.coprime_iff_not_dvd.mpr hpk₁
+          calc Nat.gcd (p ^ e) (k ^ 2)
+              = Nat.gcd (p ^ (2 * f) * p ^ (e - 2 * f)) (p ^ (2 * f) * k₁ ^ 2) := by
+                  rw [← pow_add, Nat.add_sub_of_le h2f_lt.le, hk_eq, mul_pow, ← pow_mul,
+                    mul_comm f 2]
+            _ = p ^ (2 * f) * Nat.gcd (p ^ (e - 2 * f)) (k₁ ^ 2) := Nat.gcd_mul_left _ _ _
+            _ = p ^ (2 * f) := by rw [hcop.gcd_eq_one, mul_one]
+        rw [hgcd]
+        have hsqrt : Real.sqrt ((p ^ (2 * f) : ℕ) : ℝ) = ((p ^ f : ℕ) : ℝ) := by
+          have heq : ((p ^ (2 * f) : ℕ) : ℝ) = ((p ^ f : ℕ) : ℝ) ^ 2 := by
+            push_cast
+            rw [← pow_mul, mul_comm]
+          rw [heq]
+          exact Real.sqrt_sq (by positivity)
+        rw [hsqrt]
+        have hle_nat : (quadCongSet (p ^ e) k).card ≤ 2 * p ^ f :=
+          hinj.trans (Nat.mul_le_mul_right _ hR_le)
+        exact_mod_cast hle_nat
+
+/-- **Lemma 5.11** (`eq:cKzBnd`, congruence-count bound): for $z_1 \ge 1$ and $k \in \mathbb{N}$,
+$$\#\{B \in \{0, \dots, z_1 - 1\} : B^2 \equiv -k^2 \pmod{z_1}\} \le
+  2^{\omega(z_1)} (z_1, k^2)^{1/2}.$$ -/
+theorem lemma_5_11_cong_count (z₁ k : ℕ) (hz : 0 < z₁) :
+    ((quadCongSet z₁ k).card : ℝ) ≤
+      (2 : ℝ) ^ z₁.primeFactors.card * Real.sqrt (Nat.gcd z₁ (k ^ 2)) := by
+  induction z₁ using Nat.strongRecOn with
+  | ind z₁ ih =>
+    by_cases hz1 : z₁ = 1
+    · subst hz1
+      have hle : (quadCongSet 1 k).card ≤ 1 :=
+        (Finset.card_le_card (Finset.filter_subset _ _)).trans (by simp)
+      have hleR : ((quadCongSet 1 k).card : ℝ) ≤ 1 := by exact_mod_cast hle
+      simpa using hleR
+    · let p := z₁.minFac
+      have hp : Nat.Prime p := Nat.minFac_prime hz1
+      have hp_dvd : p ∣ z₁ := Nat.minFac_dvd z₁
+      let e := z₁.factorization p
+      have he_pos : 0 < e := hp.factorization_pos_of_dvd hz.ne' hp_dvd
+      have hpe_dvd : p ^ e ∣ z₁ := Nat.ordProj_dvd z₁ p
+      let q' := z₁ / p ^ e
+      have hz_eq : z₁ = p ^ e * q' := (Nat.mul_div_cancel' hpe_dvd).symm
+      have hq'_pos : 0 < q' := Nat.div_pos (Nat.le_of_dvd hz hpe_dvd) (pow_pos hp.pos e)
+      have hcop : Nat.Coprime (p ^ e) q' := by
+        refine Nat.Coprime.pow_left e ?_
+        exact hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_ordCompl hp hz.ne')
+      have hq'_lt : q' < z₁ := Nat.div_lt_self hz (one_lt_pow₀ hp.one_lt he_pos.ne')
+      have ih_q' := ih q' hq'_lt hq'_pos
+      have hpe_le := quadCongSet_card_prime_pow (e := e) (k := k) hp
+      have hmul_le : ((quadCongSet z₁ k).card : ℝ) ≤
+          ((quadCongSet (p ^ e) k).card : ℝ) * ((quadCongSet q' k).card : ℝ) := by
+        rw [hz_eq]
+        exact_mod_cast quadCongSet_card_mul_coprime (pow_pos hp.pos e) hq'_pos hcop
+      have hpf : z₁.primeFactors.card = 1 + q'.primeFactors.card := by
+        have hpe_pf : (p ^ e).primeFactors = {p} := by
+          rw [Nat.primeFactors_pow p he_pos.ne', hp.primeFactors]
+        have hdisj : Disjoint (p ^ e).primeFactors q'.primeFactors := by
+          rw [hpe_pf, Finset.disjoint_singleton_left]
+          intro hmem
+          exact Nat.not_dvd_ordCompl hp hz.ne' (Nat.dvd_of_mem_primeFactors hmem)
+        rw [hz_eq, Nat.Coprime.primeFactors_mul hcop, Finset.card_union_of_disjoint hdisj,
+          hpe_pf, Finset.card_singleton]
+      have hgcd_mul : Nat.gcd z₁ (k ^ 2) =
+          Nat.gcd (p ^ e) (k ^ 2) * Nat.gcd q' (k ^ 2) := by
+        rw [hz_eq, Nat.gcd_comm, hcop.gcd_mul (k ^ 2), Nat.gcd_comm (k ^ 2), Nat.gcd_comm (k ^ 2)]
+      have hsqrt_mul : Real.sqrt (Nat.gcd z₁ (k ^ 2)) =
+          Real.sqrt (Nat.gcd (p ^ e) (k ^ 2)) * Real.sqrt (Nat.gcd q' (k ^ 2)) := by
+        rw [hgcd_mul, Nat.cast_mul, Real.sqrt_mul (Nat.cast_nonneg _)]
+      rw [hpf, pow_add, pow_one, hsqrt_mul]
+      calc ((quadCongSet z₁ k).card : ℝ)
+          ≤ ((quadCongSet (p ^ e) k).card : ℝ) * ((quadCongSet q' k).card : ℝ) := hmul_le
+        _ ≤ (2 * Real.sqrt (Nat.gcd (p ^ e) (k ^ 2))) *
+              ((2 : ℝ) ^ q'.primeFactors.card * Real.sqrt (Nat.gcd q' (k ^ 2))) :=
+            mul_le_mul hpe_le ih_q' (Nat.cast_nonneg _) (by positivity)
+        _ = (2 * (2 : ℝ) ^ q'.primeFactors.card) *
+              (Real.sqrt (Nat.gcd (p ^ e) (k ^ 2)) * Real.sqrt (Nat.gcd q' (k ^ 2))) := by
+            ring
 
 end Papers.arxiv_1205_4416

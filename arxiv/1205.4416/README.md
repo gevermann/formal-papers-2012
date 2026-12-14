@@ -10,7 +10,7 @@
 
 ## Scope
 
-This is a **partial** formalization (`status.scope: partial`) covering the algebraic, congruence, hyperbolic-geometric, local-analytic, exponential-sum, finite-group spectral-transference, and Section 3 circle-method counting foundations of `arXiv:1205.4416v2` (Sections 1, 2, 3, Section 4 $\mathbb{H}^3$ isometry action, Lemmas 5.5, 5.10, 5.12, 5.13, and Lemma A.2 of Appendix A) under standard Lean axioms, without axiomatizing any of the paper's own theorems. The full infinite-volume spectral theory on $\Gamma \backslash \mathbb{H}^3$ (Patterson–Sullivan–Lax–Phillips, Kontorovich–Oh mixing, Vinogradov effective bisector counting, and Sections 6–9 major/minor arc estimates) and the derivation of `MainTheoremStatement` (Theorem 1.2) from those estimates remain out of scope.
+This is a **partial** formalization (`status.scope: partial`) covering the algebraic, congruence, hyperbolic-geometric, local-analytic, exponential-sum, finite-group spectral-transference, and Section 3 circle-method counting foundations of `arXiv:1205.4416v2` (Sections 1, 2, 3, Section 4 $\mathbb{H}^3$ isometry action, Lemmas 5.5, 5.10, 5.11, 5.12, 5.13, and Lemma A.2 of Appendix A) under standard Lean axioms, without axiomatizing any of the paper's own theorems. The full infinite-volume spectral theory on $\Gamma \backslash \mathbb{H}^3$ (Patterson–Sullivan–Lax–Phillips, Kontorovich–Oh mixing, Vinogradov effective bisector counting, and Sections 6–9 major/minor arc estimates) and the derivation of `MainTheoremStatement` (Theorem 1.2) from those estimates remain out of scope.
 
 ## Main Results
 
@@ -27,6 +27,7 @@ This is a **partial** formalization (`status.scope: partial`) covering the algeb
 | Section 4 ($\mathrm{SL}_2(\mathbb{C})$ Action & Isometry on $\mathbb{H}^3$) | `Papers.arxiv_1205_4416.h3Act_mul`, `Papers.arxiv_1205_4416.h3Dist_h3Act` | [`HyperbolicSpace.lean`](Papers/arxiv_1205_4416/HyperbolicSpace.lean) |
 | Lemma 5.5 (Quadratic Exponential Sum Bound $\mathcal{S}_f$) | `Papers.arxiv_1205_4416.lemma_5_5_odd`, `Papers.arxiv_1205_4416.lemma_5_5_general` | [`ExponentialSums.lean`](Papers/arxiv_1205_4416/ExponentialSums.lean) |
 | Lemma 5.10 ($O(1)$ Equivalent Forms in Dyadic Class) | `Papers.arxiv_1205_4416.lemma_5_10` | [`LocalAnalysis.lean`](Papers/arxiv_1205_4416/LocalAnalysis.lean) |
+| Lemma 5.11 ($2^{\omega(z_1)} (z_1, k^2)^{1/2}$ Congruence Count) | `Papers.arxiv_1205_4416.lemma_5_11_cong_count` | [`LocalAnalysis.lean`](Papers/arxiv_1205_4416/LocalAnalysis.lean) |
 | Lemma 5.12 (Local Square Factorization of Primitive Forms) | `Papers.arxiv_1205_4416.lemma_5_12` | [`LocalAnalysis.lean`](Papers/arxiv_1205_4416/LocalAnalysis.lean) |
 | Lemma 5.13 (Lattice Count for $A m^2 + 2 B m n + C n^2 \equiv 0 \pmod d$) | `Papers.arxiv_1205_4416.lemma_5_13` | [`LocalAnalysis.lean`](Papers/arxiv_1205_4416/LocalAnalysis.lean) |
 | Lemma A.2 (Varjú Spectral Gap Transference & Eigenvalue Form) | `Papers.arxiv_1205_4416.lemma_A_2_transference`, `Papers.arxiv_1205_4416.lemma_A_2_eigenvalue` | [`SpectralTransference.lean`](Papers/arxiv_1205_4416/SpectralTransference.lean) |
@@ -38,9 +39,9 @@ This is a **partial** formalization (`status.scope: partial`) covering the algeb
 - [`CircleMethodReduction.lean`](Papers/arxiv_1205_4416/CircleMethodReduction.lean): Formal statements of Conjecture 1.1 and Theorem 1.2, together with the Section 3 Markov / $L^2$ and $\ell^1$ Möbius-truncation counting inequalities (`thm_3_1_of_thm_3_2` and `thm_1_2_of_thm_3_1`).
 - [`HyperbolicSpace.lean`](Papers/arxiv_1205_4416/HyperbolicSpace.lean): Upper half-space $\mathbb{H}^3 = \mathbb{C} \times \mathbb{R}_{>0}$, quaternionic Möbius action of $\mathrm{SL}_2(\mathbb{C})$ (`h3Act_mul`), and $\mathrm{SL}_2(\mathbb{C})$-invariance of the hyperbolic metric (`h3CoshDist_h3Act`, `h3Dist_h3Act`) via Bruhat decomposition.
 - [`ExponentialSums.lean`](Papers/arxiv_1205_4416/ExponentialSums.lean): Proofs of Lemma 5.5 (`lemma_5_5_odd` for odd $q_0$, `lemma_5_5_general` for arbitrary $q_0 \ge 1$, and `lemma_5_5_even_counterexample` at $q_0 = 2$) via Weyl differencing and CRT kernel counting.
-- [`LocalAnalysis.lean`](Papers/arxiv_1205_4416/LocalAnalysis.lean): Proofs of Lemma 5.10 (`lemma_5_10`, $O(1)$ bound on equivalent forms in a dyadic class), Lemma 5.12 (`lemma_5_12`, local prime-power completion of the square and CRT lifting), and Lemma 5.13 (`lemma_5_13`, $M^2/\sqrt{d} + 3M$ lattice count).
+- [`LocalAnalysis.lean`](Papers/arxiv_1205_4416/LocalAnalysis.lean): Proofs of Lemma 5.10 (`lemma_5_10`, $O(1)$ bound on equivalent forms in a dyadic class), Lemma 5.11 (`lemma_5_11_cong_count`, $2^{\omega(z_1)} (z_1, k^2)^{1/2}$ congruence count), Lemma 5.12 (`lemma_5_12`, local prime-power completion of the square and CRT lifting), and Lemma 5.13 (`lemma_5_13`, $M^2/\sqrt{d} + 3M$ lattice count).
 - [`SpectralTransference.lean`](Papers/arxiv_1205_4416/SpectralTransference.lean): Proof of Péter Varjú's finite-group Rayleigh-quotient spectral gap transference inequality (`lemma_A_2_transference`) and its Cayley-averaging eigenvalue-gap corollary (`lemma_A_2_eigenvalue`, Lemma A.2).
-- [`NonVacuity.lean`](Papers/arxiv_1205_4416/NonVacuity.lean): Unconditional joint-hypothesis witnesses instantiating `rootQuadrupleFig1`, `lemma_2_1`, `lemma_5_5_odd`, `lemma_5_10`, `lemma_5_12`, `lemma_5_13`, `h3Dist_h3Act`, `thm_3_1_of_thm_3_2`, `thm_1_2_of_thm_3_1`, and `lemma_A_2_transference`.
+- [`NonVacuity.lean`](Papers/arxiv_1205_4416/NonVacuity.lean): Unconditional joint-hypothesis witnesses instantiating `rootQuadrupleFig1`, `lemma_2_1`, `lemma_5_5_odd`, `lemma_5_10`, `lemma_5_11_cong_count`, `lemma_5_12`, `lemma_5_13`, `h3Dist_h3Act`, `thm_3_1_of_thm_3_2`, `thm_1_2_of_thm_3_1`, and `lemma_A_2_transference`.
 
 ## Formalization Notes
 

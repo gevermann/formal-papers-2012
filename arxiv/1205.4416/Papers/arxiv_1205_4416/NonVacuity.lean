@@ -40,6 +40,11 @@ example : (xiMat 1 0 1 1 *ᵥ rootQuadrupleFig1) 3 =
   (lemma_2_1 1 0 1 1 rootQuadrupleFig1_descartes).left.trans
     (lemma_2_1 1 0 1 1 rootQuadrupleFig1_descartes).right
 
+-- Witness for Lemma 5.11 congruence count (z₁ = 5, k = 2)
+example : ((quadCongSet 5 2).card : ℝ) ≤
+    (2 : ℝ) ^ (5 : ℕ).primeFactors.card * Real.sqrt (Nat.gcd 5 (2 ^ 2)) :=
+  lemma_5_11_cong_count 5 2 (by norm_num)
+
 -- Witness for Lemma 5.12 on (A, B, C, d) = (1, 1, 1, 2)
 example : ∃ k ℓ : ℤ, Int.gcd k (Int.gcd ℓ 2) = 1 ∧
     ∀ m n : ℤ, (2 : ℤ) ∣ 1 * m ^ 2 + 2 * 1 * m * n + 1 * n ^ 2 →
