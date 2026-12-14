@@ -616,4 +616,101 @@ theorem xiMat_quadForm_le_exp_h3Dist (a c x y : ℤ) (hdet : a * y - 2 * x * c =
   dsimp only at h1
   linarith
 
+/-- Bounds the fourth-coordinate curvature $|(\xi_{x,y} v_0)_3|$ in terms of
+$\exp(d(g \cdot j, j))$ for the $\mathrm{SL}_2(\mathbb{C})$ preimage
+$g = \begin{pmatrix} a & 2x \\ c & y \end{pmatrix}$. -/
+theorem xiMat_curvature_le_exp_h3Dist (a c x y : ℤ) (hdet : a * y - 2 * x * c = 1)
+    (v₀ : Fin 4 → ℤ) :
+    let g : Matrix.SpecialLinearGroup (Fin 2) ℂ :=
+      ⟨!![((a : ℝ) : ℂ), ((2 * x : ℝ) : ℂ); ((c : ℝ) : ℂ), ((y : ℝ) : ℂ)], by
+        simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero,
+          Matrix.cons_val_one, Matrix.cons_val', Matrix.cons_val_fin_one]
+        exact_mod_cast hdet⟩
+    |((xiMat a c x y *ᵥ v₀) 3 : ℝ)| ≤
+      (∑ i : Fin 4, |(v₀ i : ℝ)|) *
+        (9 * Real.exp (h3Dist (h3Act g h3Basepoint) h3Basepoint) + 1) := by
+  intro g
+  set Q : ℝ := 4 * (x : ℝ) ^ 2 + 2 * (x : ℝ) * (y : ℝ) + (y : ℝ) ^ 2
+  have hQ_exp : Q ≤ 3 * Real.exp (h3Dist (h3Act g h3Basepoint) h3Basepoint) :=
+    xiMat_quadForm_le_exp_h3Dist a c x y hdet
+  have hx2 : (x : ℝ) ^ 2 ≤ Q := by
+    have hsq : 0 ≤ ((x : ℝ) + (y : ℝ)) ^ 2 := sq_nonneg _
+    have hx_nn : 0 ≤ (x : ℝ) ^ 2 := sq_nonneg _
+    dsimp only [Q]
+    linarith
+  have hy2 : (y : ℝ) ^ 2 ≤ 2 * Q := by
+    have hsq : 0 ≤ (2 * (x : ℝ) + (y : ℝ) / 2) ^ 2 := sq_nonneg _
+    have hy_nn : 0 ≤ (y : ℝ) ^ 2 := sq_nonneg _
+    dsimp only [Q]
+    linarith
+  have hQ_nn : 0 ≤ Q := le_trans (sq_nonneg _) hx2
+  have h2xy : |2 * (x : ℝ) * (y : ℝ)| ≤ 3 * Q := by
+    rw [abs_le]
+    have h1 : 0 ≤ ((x : ℝ) - (y : ℝ)) ^ 2 := sq_nonneg _
+    have h2 : 0 ≤ ((x : ℝ) + (y : ℝ)) ^ 2 := sq_nonneg _
+    constructor <;> linarith
+  have hr0 : |Q - 1| ≤ 3 * Q + 1 := by
+    rw [abs_le]
+    constructor <;> linarith
+  have hr1 : |4 * (x : ℝ) ^ 2 + 2 * (x : ℝ) * (y : ℝ)| ≤ 3 * Q + 1 := by
+    have heq : 4 * (x : ℝ) ^ 2 + 2 * (x : ℝ) * (y : ℝ) = Q - (y : ℝ) ^ 2 := by
+      dsimp only [Q]; ring
+    rw [heq, abs_le]
+    constructor <;> linarith [sq_nonneg (y : ℝ)]
+  have hr2 : |-2 * (x : ℝ) * (y : ℝ)| ≤ 3 * Q + 1 := by
+    have heq : -2 * (x : ℝ) * (y : ℝ) = -(2 * (x : ℝ) * (y : ℝ)) := by ring
+    rw [heq, abs_neg]
+    linarith
+  have hr3 : |2 * (x : ℝ) * (y : ℝ) + (y : ℝ) ^ 2| ≤ 3 * Q + 1 := by
+    have heq : 2 * (x : ℝ) * (y : ℝ) + (y : ℝ) ^ 2 = Q - 4 * (x : ℝ) ^ 2 := by
+      dsimp only [Q]; ring
+    rw [heq, abs_le]
+    constructor <;> linarith [sq_nonneg (x : ℝ)]
+  have hmul : ((xiMat a c x y *ᵥ v₀) 3 : ℝ) =
+      (Q - 1) * (v₀ 0 : ℝ) + (4 * (x : ℝ) ^ 2 + 2 * (x : ℝ) * (y : ℝ)) * (v₀ 1 : ℝ) +
+      (-2 * (x : ℝ) * (y : ℝ)) * (v₀ 2 : ℝ) +
+        (2 * (x : ℝ) * (y : ℝ) + (y : ℝ) ^ 2) * (v₀ 3 : ℝ) := by
+    dsimp [Matrix.mulVec, dotProduct, xiMat]
+    rw [Fin.sum_univ_four]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.cons_val_three, Matrix.vecHead, Matrix.vecTail, Function.comp_apply]
+    push_cast
+    dsimp only [Q]
+  have hsum4 : ∑ i : Fin 4, |(v₀ i : ℝ)| =
+      |(v₀ 0 : ℝ)| + |(v₀ 1 : ℝ)| + |(v₀ 2 : ℝ)| + |(v₀ 3 : ℝ)| := by
+    simp [Fin.sum_univ_four, add_assoc]
+  rw [hmul, hsum4]
+  have htri :
+      |(Q - 1) * (v₀ 0 : ℝ) + (4 * (x : ℝ) ^ 2 + 2 * (x : ℝ) * (y : ℝ)) * (v₀ 1 : ℝ) +
+          (-2 * (x : ℝ) * (y : ℝ)) * (v₀ 2 : ℝ) +
+          (2 * (x : ℝ) * (y : ℝ) + (y : ℝ) ^ 2) * (v₀ 3 : ℝ)| ≤
+        |Q - 1| * |(v₀ 0 : ℝ)| + |4 * (x : ℝ) ^ 2 + 2 * (x : ℝ) * (y : ℝ)| * |(v₀ 1 : ℝ)| +
+          |-2 * (x : ℝ) * (y : ℝ)| * |(v₀ 2 : ℝ)| +
+          |2 * (x : ℝ) * (y : ℝ) + (y : ℝ) ^ 2| * |(v₀ 3 : ℝ)| := by
+    refine (abs_add_le _ _).trans ?_
+    gcongr
+    · refine (abs_add_le _ _).trans ?_
+      gcongr
+      · refine (abs_add_le _ _).trans ?_
+        rw [abs_mul, abs_mul]
+      · rw [abs_mul]
+    · rw [abs_mul]
+  have hbound :
+      |Q - 1| * |(v₀ 0 : ℝ)| + |4 * (x : ℝ) ^ 2 + 2 * (x : ℝ) * (y : ℝ)| * |(v₀ 1 : ℝ)| +
+          |-2 * (x : ℝ) * (y : ℝ)| * |(v₀ 2 : ℝ)| +
+          |2 * (x : ℝ) * (y : ℝ) + (y : ℝ) ^ 2| * |(v₀ 3 : ℝ)| ≤
+        (|(v₀ 0 : ℝ)| + |(v₀ 1 : ℝ)| + |(v₀ 2 : ℝ)| + |(v₀ 3 : ℝ)|) * (3 * Q + 1) := by
+    have h0 : 0 ≤ |(v₀ 0 : ℝ)| := abs_nonneg _
+    have h1' : 0 ≤ |(v₀ 1 : ℝ)| := abs_nonneg _
+    have h2' : 0 ≤ |(v₀ 2 : ℝ)| := abs_nonneg _
+    have h3 : 0 ≤ |(v₀ 3 : ℝ)| := abs_nonneg _
+    nlinarith
+  have hQ_exp2 :
+      (|(v₀ 0 : ℝ)| + |(v₀ 1 : ℝ)| + |(v₀ 2 : ℝ)| + |(v₀ 3 : ℝ)|) * (3 * Q + 1) ≤
+        (|(v₀ 0 : ℝ)| + |(v₀ 1 : ℝ)| + |(v₀ 2 : ℝ)| + |(v₀ 3 : ℝ)|) *
+          (9 * Real.exp (h3Dist (h3Act g h3Basepoint) h3Basepoint) + 1) := by
+    have hnn : 0 ≤ |(v₀ 0 : ℝ)| + |(v₀ 1 : ℝ)| + |(v₀ 2 : ℝ)| + |(v₀ 3 : ℝ)| := by positivity
+    exact mul_le_mul_of_nonneg_left (by linarith) hnn
+  exact htri.trans (hbound.trans hQ_exp2)
+
 end Papers.arxiv_1205_4416
