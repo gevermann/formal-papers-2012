@@ -237,4 +237,13 @@ example : inVarjuAk (2 ^ 8) 3 (1 : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 8))) :
 example : inVarjuAk (3 ^ 1) 3 (1 : SpecialLinearGroup (Fin 2) (ZiMod (3 ^ 1))) :=
   lemma_A_4_p3_ker 1 le_rfl 1 (map_one _)
 
+-- Witness for Section 6 Major Arc Decomposition (eq:fMdecomp)
+example : ∃ fM fS fW : ℂ, ‖fM - fS * fW‖ ≤ ((2 : ℕ) : ℝ) ^ 4 * (1 / 1 * 0) :=
+  ⟨_, _, _, majorArc_decomp ({0} : Finset ℤ) 2 (by omega) (fun _ ↦ Fin 1) (fun _ _ ↦ 0)
+    (fun _ _ ↦ 0) (fun _ ↦ 1) (fun q hq _ ↦ by simp; nlinarith) (fun _ ↦ 0) 1 1
+    zero_lt_one zero_lt_one 0 le_rfl (fun q _ _ γ₀ ↦ by
+      have h0 : γ₀ = 0 := Subsingleton.elim γ₀ 0
+      subst h0
+      simp)⟩
+
 end Papers.arxiv_1205_4416

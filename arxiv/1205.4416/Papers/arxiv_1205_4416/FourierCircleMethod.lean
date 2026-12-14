@@ -450,4 +450,287 @@ theorem minorArc_L2_le (T Rhat : ℝ → ℂ) (S : Finset ℤ)
   refine intervalIntegral.integral_congr fun θ _ ↦ ?_
   rw [norm_mul, mul_pow]
 
+/-- Fourier transform of the hat function $\hat{\mathfrak{t}}(y) = (\sin(\pi y)/(\pi y))^2$
+(with $\hat{\mathfrak{t}}(0) = 1$). -/
+@[expose] noncomputable def hatFuncFT (y : ℝ) : ℝ :=
+  if y = 0 then 1 else (Real.sin (Real.pi * y) / (Real.pi * y)) ^ 2
+
+theorem hatFuncFT_nonneg (y : ℝ) : 0 ≤ hatFuncFT y := by
+  dsimp only [hatFuncFT]
+  split_ifs
+  · exact zero_le_one
+  · exact sq_nonneg _
+
+theorem hatFuncFT_neg (y : ℝ) : hatFuncFT (-y) = hatFuncFT y := by
+  dsimp only [hatFuncFT]
+  split_ifs with h1 h2 h2
+  · rfl
+  · exact absurd (neg_eq_zero.mp h1) h2
+  · exact absurd (neg_eq_zero.mpr h2) h1
+  · rw [mul_neg, Real.sin_neg, neg_div_neg_eq]
+
+private lemma hatFunc_integral_one :
+    ∫ x in (-1 : ℝ)..1, hatFunc x = 1 := by
+  have hsplit : ∫ x in (-1 : ℝ)..1, hatFunc x =
+      (∫ x in (-1 : ℝ)..0, hatFunc x) + (∫ x in (0 : ℝ)..1, hatFunc x) := by
+    refine (intervalIntegral.integral_add_adjacent_intervals ?_ ?_).symm <;>
+    · refine Continuous.intervalIntegrable ?_ _ _
+      rw [show hatFunc = fun x ↦ max 0 (min (1 + x) (1 - x)) from rfl]
+      fun_prop
+  rw [hsplit]
+  have hleft : ∫ x in (-1 : ℝ)..0, hatFunc x = ∫ x in (-1 : ℝ)..0, (1 + x) := by
+    refine intervalIntegral.integral_congr fun x hx ↦ ?_
+    rw [Set.uIcc_of_le (by norm_num : (-1 : ℝ) ≤ 0)] at hx
+    rw [hatFunc, min_eq_left (by linarith [hx.2])]
+    exact max_eq_right (by linarith [hx.1])
+  have hright : ∫ x in (0 : ℝ)..1, hatFunc x = ∫ x in (0 : ℝ)..1, (1 - x) := by
+    refine intervalIntegral.integral_congr fun x hx ↦ ?_
+    rw [Set.uIcc_of_le zero_le_one] at hx
+    rw [hatFunc, min_eq_right (by linarith [hx.1])]
+    exact max_eq_right (by linarith [hx.2])
+  rw [hleft, hright]
+  have hl : ∫ x in (-1 : ℝ)..0, (1 + x) = 1 / 2 := by
+    have hderiv : ∀ x : ℝ, HasDerivAt (fun t : ℝ ↦ t + t * t / 2) (1 + x) x := fun x ↦ by
+      have h := (hasDerivAt_id x).add (((hasDerivAt_id x).mul (hasDerivAt_id x)).div_const 2)
+      convert h using 1
+      · ext t; simp
+      · simp
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hderiv x)
+      ((continuous_const.add continuous_id).intervalIntegrable (-1) 0)]
+    norm_num
+  have hr : ∫ x in (0 : ℝ)..1, (1 - x) = 1 / 2 := by
+    have hderiv : ∀ x : ℝ, HasDerivAt (fun t : ℝ ↦ t - t * t / 2) (1 - x) x := fun x ↦ by
+      have h := (hasDerivAt_id x).sub (((hasDerivAt_id x).mul (hasDerivAt_id x)).div_const 2)
+      convert h using 1
+      · ext t; simp
+      · simp
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hderiv x)
+      ((continuous_const.sub continuous_id).intervalIntegrable 0 1)]
+    norm_num
+  rw [hl, hr]
+  norm_num
+
+theorem hatFunc_fourierTransform_all (y : ℝ) :
+    ∫ x in (-1 : ℝ)..1, (hatFunc x : ℂ) *
+        Complex.exp (-2 * Real.pi * Complex.I * x * y) =
+      ((hatFuncFT y : ℝ) : ℂ) := by
+  by_cases hy : y = 0
+  · subst hy
+    simp only [Complex.ofReal_zero, mul_zero, Complex.exp_zero, mul_one, hatFuncFT, ↓reduceIte,
+      Complex.ofReal_one]
+    have hc := intervalIntegral.integral_ofReal
+      (a := (-1 : ℝ)) (b := 1) (μ := MeasureTheory.volume) (f := hatFunc)
+    simpa [hatFunc_integral_one] using hc
+  · rw [hatFunc_fourierTransform hy]
+    simp [hatFuncFT, hy]
+
+theorem hatFunc_fourierTransform_pos_all (y : ℝ) :
+    ∫ x in (-1 : ℝ)..1, (hatFunc x : ℂ) *
+        Complex.exp (2 * Real.pi * Complex.I * x * y) =
+      ((hatFuncFT y : ℝ) : ℂ) := by
+  have h := hatFunc_fourierTransform_all (-y)
+  rw [hatFuncFT_neg] at h
+  convert h using 3 with x
+  push_cast
+  ring_nf
+
+/-- Rescaled hat-function Fourier integral on $[-K_0/N, K_0/N]$:
+$$\int_{-K_0/N}^{K_0/N} \mathfrak{t}\!\left(\frac{N}{K_0}\beta\right) e^{2\pi i \beta m}\, d\beta
+  = \frac{K_0}{N} \hat{\mathfrak{t}}\!\left(\frac{K_0}{N} m\right).$$ -/
+theorem hatFunc_rescaled_fourierTransform {N K₀ : ℝ} (hN : 0 < N) (hK₀ : 0 < K₀) (m : ℝ) :
+    ∫ β in (-K₀ / N)..(K₀ / N), (hatFunc (N / K₀ * β) : ℂ) *
+        Complex.exp (2 * Real.pi * Complex.I * β * m) =
+      ((K₀ / N * hatFuncFT (K₀ / N * m) : ℝ) : ℂ) := by
+  have hscale : N / K₀ ≠ 0 := div_ne_zero hN.ne' hK₀.ne'
+  have hinv : (N / K₀)⁻¹ = K₀ / N := by field_simp
+  have hch := intervalIntegral.integral_comp_mul_left
+    (fun x : ℝ ↦ (hatFunc x : ℂ) *
+      Complex.exp (2 * Real.pi * Complex.I * (x : ℂ) * ((K₀ / N * m : ℝ) : ℂ)))
+    (a := -K₀ / N) (b := K₀ / N) hscale
+  have ha : N / K₀ * (-K₀ / N) = -1 := by field_simp
+  have hb : N / K₀ * (K₀ / N) = 1 := by field_simp
+  rw [ha, hb, hinv] at hch
+  have hN_c : (N : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hN.ne'
+  have hK₀_c : (K₀ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hK₀.ne'
+  have hfn : (fun β : ℝ ↦ (hatFunc (N / K₀ * β) : ℂ) *
+        Complex.exp (2 * Real.pi * Complex.I * β * m)) =
+      (fun β : ℝ ↦ (hatFunc (N / K₀ * β) : ℂ) *
+        Complex.exp (2 * Real.pi * Complex.I * ((N / K₀ * β : ℝ) : ℂ) *
+          ((K₀ / N * m : ℝ) : ℂ))) := by
+    ext β
+    congr 2
+    push_cast
+    field_simp [hN_c, hK₀_c]
+  rw [hfn]
+  erw [hch]
+  rw [hatFunc_fourierTransform_pos_all]
+  simp only [Complex.real_smul, Complex.ofReal_mul]
+
+/-- **Section 6 Major Arc Decomposition** (`eq:fMdecomp`):
+Decomposes the major-arc sum
+$$\mathfrak{M}(n) = \sum_{1 \le q < Q_0} \sum_{(r, q) = 1} \sum_{\gamma \in \mathfrak{F}}
+  e_q(r \cdot \mathrm{phase}(q, \mathrm{coset}_q(\gamma)))
+  \int_{-K_0/N}^{K_0/N} \mathfrak{t}\!\left(\frac{N}{K_0}\beta\right)
+  e(\beta \cdot \mathrm{val}(\gamma))\, d\beta$$
+into $\mathfrak{S}_{Q_0}(n) \cdot \mathfrak{W}(n) + \mathrm{err}$ with
+$\|\mathrm{err}\| \le Q_0^4 \cdot \frac{K_0}{N} E_{\mathrm{coset}}$ whenever each coset
+$\gamma_0 \in G_0(q)$ (with $|G_0(q)| \le q^2$ and index $\mathrm{idx}(q) \ge 1$) satisfies
+the spectral-counting bound
+$\|\sum_{\gamma \in \mathfrak{F} \cap \gamma_0} \hat{\mathfrak{t}} -
+\frac{1}{\mathrm{idx}(q)} \sum_{\gamma \in \mathfrak{F}} \hat{\mathfrak{t}}\| \le
+E_{\mathrm{coset}}$. -/
+theorem majorArc_decomp {G : Type*} (F : Finset G)
+    (Q₀ : ℕ) (_hQ₀ : 1 ≤ Q₀)
+    (G₀ : ℕ → Type*) [∀ q, Fintype (G₀ q)] [∀ q, DecidableEq (G₀ q)]
+    (coset : ∀ q, G → G₀ q) (phase : ∀ q, G₀ q → ℤ) (idx : ℕ → ℕ)
+    (hG₀_card : ∀ q, 1 ≤ q → q < Q₀ → Fintype.card (G₀ q) ≤ q ^ 2)
+    (val : G → ℝ) (N K₀ : ℝ) (hN : 0 < N) (hK₀ : 0 < K₀)
+    (E_coset : ℝ) (hE_nn : 0 ≤ E_coset)
+    (hspec : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q,
+      ‖∑ γ ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+          ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ) -
+        (1 / (idx q : ℂ)) * ∑ γ ∈ F, ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ)‖ ≤ E_coset) :
+    let eMod : ℕ → ℤ → ℂ := fun q a ↦
+      Complex.exp (2 * Real.pi * Complex.I * (a : ℂ) / (q : ℂ))
+    let fM : ℂ := ∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ∑ γ ∈ F, eMod q ((r : ℤ) * phase q (coset q γ)) *
+        ∫ β in (-K₀ / N)..(K₀ / N), (hatFunc (N / K₀ * β) : ℂ) *
+          Complex.exp (2 * Real.pi * Complex.I * β * val γ)
+    let fS : ℂ := ∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ∑ γ₀ : G₀ q, eMod q ((r : ℤ) * phase q γ₀) / (idx q : ℂ)
+    let fW : ℂ := ((K₀ / N : ℝ) : ℂ) * ∑ γ ∈ F, ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ)
+    ‖fM - fS * fW‖ ≤ (Q₀ : ℝ) ^ 4 * (K₀ / N * E_coset) := by
+  intro eMod fM fS fW
+  have hKN_nn : 0 ≤ K₀ / N := (div_pos hK₀ hN).le
+  have h_eval : fM = ((K₀ / N : ℝ) : ℂ) *
+      ∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ∑ γ₀ : G₀ q, eMod q ((r : ℤ) * phase q γ₀) *
+        ∑ γ ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+          ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ) := by
+    simp only [fM, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun q _ ↦ ?_
+    refine Finset.sum_congr rfl fun r _ ↦ ?_
+    have hpart : ∑ γ ∈ F, eMod q ((r : ℤ) * phase q (coset q γ)) *
+          ∫ β in (-K₀ / N)..(K₀ / N), (hatFunc (N / K₀ * β) : ℂ) *
+            Complex.exp (2 * Real.pi * Complex.I * β * val γ) =
+        ∑ γ₀ : G₀ q, ∑ γ ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+          eMod q ((r : ℤ) * phase q (coset q γ)) *
+            ((K₀ / N * hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ) := by
+      rw [← Finset.sum_fiberwise_of_maps_to (t := (Finset.univ : Finset (G₀ q)))
+        (g := coset q) (fun _ _ ↦ Finset.mem_univ _)]
+      refine Finset.sum_congr rfl fun γ₀ _ ↦ Finset.sum_congr rfl fun γ _ ↦ ?_
+      rw [hatFunc_rescaled_fourierTransform hN hK₀]
+    rw [hpart]
+    refine Finset.sum_congr rfl fun γ₀ _ ↦ Finset.sum_congr rfl fun γ hγ ↦ ?_
+    rw [(Finset.mem_filter.mp hγ).2]
+    push_cast
+    ring
+  have h_fSfW : fS * fW = ((K₀ / N : ℝ) : ℂ) *
+      ∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ∑ γ₀ : G₀ q, eMod q ((r : ℤ) * phase q γ₀) *
+        ((1 / (idx q : ℂ)) * ∑ γ ∈ F, ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ)) := by
+    have hcomm : fS * fW =
+        ((K₀ / N : ℝ) : ℂ) * (fS * ∑ γ ∈ F, ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ)) := by
+      simp only [fW]; ring
+    rw [hcomm]
+    congr 1
+    simp only [fS, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun q _ ↦ Finset.sum_congr rfl fun r _ ↦
+      Finset.sum_congr rfl fun γ₀ _ ↦ ?_
+    ring
+  rw [h_eval, h_fSfW, ← mul_sub, norm_mul]
+  have h_eMod_norm : ∀ q a, ‖eMod q a‖ ≤ 1 := by
+    intro q a
+    dsimp only [eMod]
+    have harg : (2 * Real.pi * Complex.I * (a : ℂ) / (q : ℂ)) =
+        ((2 * Real.pi * (a : ℝ) / (q : ℝ) : ℝ) : ℂ) * Complex.I := by
+      push_cast; ring
+    rw [harg, Complex.norm_exp_ofReal_mul_I]
+  have h_sum_err :
+      ‖∑ q ∈ Finset.Ico 1 Q₀,
+          ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+          ∑ γ₀ : G₀ q, eMod q ((r : ℤ) * phase q γ₀) *
+            (∑ γ ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+                ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ) -
+              (1 / (idx q : ℂ)) *
+                ∑ γ ∈ F, ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ))‖ ≤
+        (Q₀ : ℝ) ^ 4 * E_coset := by
+    refine (norm_sum_le _ _).trans ?_
+    have hq_le : ∀ q ∈ Finset.Ico 1 Q₀,
+        ‖∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+          ∑ γ₀ : G₀ q, eMod q ((r : ℤ) * phase q γ₀) *
+            (∑ γ ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+                ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ) -
+              (1 / (idx q : ℂ)) *
+                ∑ γ ∈ F, ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ))‖ ≤
+          (Q₀ : ℝ) ^ 3 * E_coset := by
+      intro q hq
+      rw [Finset.mem_Ico] at hq
+      refine (norm_sum_le _ _).trans ?_
+      have hr_le : ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+          ‖∑ γ₀ : G₀ q, eMod q ((r : ℤ) * phase q γ₀) *
+            (∑ γ ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+                ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ) -
+              (1 / (idx q : ℂ)) *
+                ∑ γ ∈ F, ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ))‖ ≤
+            (q : ℝ) ^ 2 * E_coset := by
+        intro r _
+        refine (norm_sum_le _ _).trans ?_
+        have hγ₀_le : ∀ γ₀ : G₀ q,
+            ‖eMod q ((r : ℤ) * phase q γ₀) *
+              (∑ γ ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+                  ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ) -
+                (1 / (idx q : ℂ)) *
+                  ∑ γ ∈ F, ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ))‖ ≤ E_coset := by
+          intro γ₀
+          rw [norm_mul]
+          exact (mul_le_mul (h_eMod_norm _ _) (hspec q hq.1 hq.2 γ₀) (norm_nonneg _)
+            zero_le_one).trans (by rw [one_mul])
+        refine (Finset.sum_le_sum fun γ₀ _ ↦ hγ₀_le γ₀).trans ?_
+        simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+        exact mul_le_mul_of_nonneg_right
+          (by exact_mod_cast hG₀_card q hq.1 hq.2) hE_nn
+      refine (Finset.sum_le_sum hr_le).trans ?_
+      simp only [Finset.sum_const, nsmul_eq_mul]
+      have hcard_r : ((Finset.range q).filter (fun r ↦ Nat.Coprime r q)).card ≤ q :=
+        (Finset.card_filter_le _ _).trans (by rw [Finset.card_range])
+      have hq_real : (q : ℝ) ≤ Q₀ := by exact_mod_cast hq.2.le
+      calc (((Finset.range q).filter (fun r ↦ Nat.Coprime r q)).card : ℝ) *
+            ((q : ℝ) ^ 2 * E_coset)
+        _ ≤ (q : ℝ) * ((q : ℝ) ^ 2 * E_coset) := by
+          exact mul_le_mul_of_nonneg_right (by exact_mod_cast hcard_r)
+            (mul_nonneg (sq_nonneg _) hE_nn)
+        _ = (q : ℝ) ^ 3 * E_coset := by ring
+        _ ≤ (Q₀ : ℝ) ^ 3 * E_coset := by
+          exact mul_le_mul_of_nonneg_right
+            (pow_le_pow_left₀ (Nat.cast_nonneg _) hq_real 3) hE_nn
+    refine (Finset.sum_le_sum hq_le).trans ?_
+    simp only [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul]
+    have hcard_q : (Q₀ - 1 : ℝ) ≤ Q₀ := by
+      have : Q₀ - 1 ≤ Q₀ := Nat.sub_le Q₀ 1
+      exact_mod_cast this
+    calc ((Q₀ - 1 : ℕ) : ℝ) * ((Q₀ : ℝ) ^ 3 * E_coset)
+      _ ≤ (Q₀ : ℝ) * ((Q₀ : ℝ) ^ 3 * E_coset) := by
+        exact mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.sub_le Q₀ 1)
+          (mul_nonneg (pow_nonneg (Nat.cast_nonneg _) 3) hE_nn)
+      _ = (Q₀ : ℝ) ^ 4 * E_coset := by ring
+  have hnorm_KN : ‖((K₀ / N : ℝ) : ℂ)‖ = K₀ / N := by
+    rw [Complex.norm_real, Real.norm_of_nonneg hKN_nn]
+  rw [hnorm_KN]
+  simp only [← Finset.sum_sub_distrib, ← mul_sub]
+  calc (K₀ / N) * ‖∑ q ∈ Finset.Ico 1 Q₀,
+        ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∑ γ₀ : G₀ q, eMod q ((r : ℤ) * phase q γ₀) *
+          (∑ γ ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+              ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ) -
+            (1 / (idx q : ℂ)) *
+              ∑ γ ∈ F, ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ))‖
+    _ ≤ (K₀ / N) * ((Q₀ : ℝ) ^ 4 * E_coset) := by
+      exact mul_le_mul_of_nonneg_left h_sum_err hKN_nn
+    _ = (Q₀ : ℝ) ^ 4 * (K₀ / N * E_coset) := by ring
+
 end Papers.arxiv_1205_4416
