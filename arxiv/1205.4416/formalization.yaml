@@ -116,6 +116,9 @@ status:
     - declaration: "Papers.arxiv_1205_4416.lemma_A_4"
       file: "Papers/arxiv_1205_4416/AppendixALocal.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_A_4_p2_ker"
+      file: "Papers/arxiv_1205_4416/AppendixALocalSmallPrimes.lean"
+      sorry_count: 0
 
 review:
   status: "agent-reviewed"
