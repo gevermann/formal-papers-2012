@@ -197,4 +197,53 @@ theorem minorArc_dyadic_assembly {J : Type*} (S : Finset J)
     I_Q0 + ∑ j ∈ S, I_dyadic j ≤ B_Q0 + ∑ j ∈ S, B_dyadic j :=
   add_le_add h0 (Finset.sum_le_sum hdy)
 
+/-- **Sections 8–9 Dispersion Norm Bound (`thm:IQX`, `thm:IQM`, `Apoll19.tex:4432,4868`)**:
+Using `minorArc_dispersion_expand`, bounds $\sum_{r \in R} \|\sum_{f \in F} c_f(r)\|^2$
+by the sum of diagonal ($a(f) = a(f')$) and off-diagonal ($a(f) \neq a(f')$) pair
+exponential sum bounds. -/
+theorem minorArc_dispersion_norm_bound {ι Ridx : Type*}
+    (F : Finset ι) (R : Finset Ridx) (a : ι → ℤ) (c : ι → Ridx → ℂ)
+    (pairBound : ι → ι → ℝ) (D_bound O_bound : ℝ)
+    (hpair : ∀ f ∈ F, ∀ f' ∈ F,
+      ‖∑ r ∈ R, c f r * starRingEnd ℂ (c f' r)‖ ≤ pairBound f f')
+    (hdiag : ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 = a p.2), pairBound p.1 p.2 ≤ D_bound)
+    (hoff : ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2), pairBound p.1 p.2 ≤ O_bound) :
+    ∑ r ∈ R, ‖∑ f ∈ F, c f r‖ ^ 2 ≤ D_bound + O_bound := by
+  have hexp := minorArc_dispersion_expand F R a c
+  have hreal : ∑ r ∈ R, ‖∑ f ∈ F, c f r‖ ^ 2 =
+      ((∑ r ∈ R, (‖∑ f ∈ F, c f r‖ ^ 2 : ℂ))).re := by
+    simp_rw [← Complex.ofReal_pow]
+    rw [← Complex.ofReal_sum, Complex.ofReal_re]
+  rw [hreal, hexp, Complex.add_re]
+  have hre_le : ∀ z : ℂ, z.re ≤ ‖z‖ := fun z ↦ Complex.re_le_norm z
+  have hdiag_le :
+      (∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 = a p.2),
+        ∑ r ∈ R, c p.1 r * starRingEnd ℂ (c p.2 r)).re ≤ D_bound := by
+    calc (∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 = a p.2),
+            ∑ r ∈ R, c p.1 r * starRingEnd ℂ (c p.2 r)).re
+        ≤ ‖∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 = a p.2),
+            ∑ r ∈ R, c p.1 r * starRingEnd ℂ (c p.2 r)‖ := hre_le _
+      _ ≤ ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 = a p.2),
+            ‖∑ r ∈ R, c p.1 r * starRingEnd ℂ (c p.2 r)‖ := norm_sum_le _ _
+      _ ≤ ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 = a p.2), pairBound p.1 p.2 := by
+          refine Finset.sum_le_sum fun p hp ↦ ?_
+          have hmem := Finset.mem_product.mp (Finset.filter_subset _ _ hp)
+          exact hpair p.1 hmem.1 p.2 hmem.2
+      _ ≤ D_bound := hdiag
+  have hoff_le :
+      (∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
+        ∑ r ∈ R, c p.1 r * starRingEnd ℂ (c p.2 r)).re ≤ O_bound := by
+    calc (∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
+            ∑ r ∈ R, c p.1 r * starRingEnd ℂ (c p.2 r)).re
+        ≤ ‖∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
+            ∑ r ∈ R, c p.1 r * starRingEnd ℂ (c p.2 r)‖ := hre_le _
+      _ ≤ ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
+            ‖∑ r ∈ R, c p.1 r * starRingEnd ℂ (c p.2 r)‖ := norm_sum_le _ _
+      _ ≤ ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2), pairBound p.1 p.2 := by
+          refine Finset.sum_le_sum fun p hp ↦ ?_
+          have hmem := Finset.mem_product.mp (Finset.filter_subset _ _ hp)
+          exact hpair p.1 hmem.1 p.2 hmem.2
+      _ ≤ O_bound := hoff
+  exact add_le_add hdiag_le hoff_le
+
 end Papers.arxiv_1205_4416

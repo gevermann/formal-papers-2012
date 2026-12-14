@@ -425,4 +425,67 @@ theorem mobiusTail_divisor_count (U X : ℕ) (hU : 1 ≤ U) :
         exact sum_inv_sq_Icc_le U X hU
     _ = 4 * (X : ℝ) ^ 2 / (U : ℝ) := by ring
 
+/-- **Section 6.2 & 3.2 Möbius Tail $\ell^1$ Bound (`thm:cMNtoMNU`, `eq:cRfuIs`)**:
+Summing `mobiusTail_divisor_count` over $n \in S$ whenever each $(y, u, x)$ triple
+with $u \ge U$, $u \mid y$, $u \mid 2x$ contributes $\ell^1$-mass at most $B$ yields
+$$
+\sum_{n \in S} |\mathrm{diff}(n)| \le \frac{4 B X^2}{U}.
+$$ -/
+theorem mobiusTail_l1_bound (S : Finset ℕ) (U X : ℕ) (hU : 1 ≤ U)
+    (diff : ℕ → ℝ) (contrib : ℕ → ℕ → ℕ → ℕ → ℝ) (B : ℝ) (hB : 0 ≤ B)
+    (hdecomp : ∀ n ∈ S, |diff n| ≤
+      ∑ y ∈ Finset.Icc 1 X,
+        ∑ u ∈ (Finset.Icc U X).filter (fun u ↦ u ∣ y),
+          ∑ x ∈ (Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x), |contrib y u x n|)
+    (hper : ∀ y ∈ Finset.Icc 1 X, ∀ u ∈ (Finset.Icc U X).filter (fun u ↦ u ∣ y),
+      ∀ x ∈ (Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x),
+        ∑ n ∈ S, |contrib y u x n| ≤ B) :
+    ∑ n ∈ S, |diff n| ≤ 4 * B * (X : ℝ) ^ 2 / (U : ℝ) := by
+  have hswap :
+      ∑ n ∈ S, ∑ y ∈ Finset.Icc 1 X,
+        ∑ u ∈ (Finset.Icc U X).filter (fun u ↦ u ∣ y),
+          ∑ x ∈ (Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x), |contrib y u x n| =
+      ∑ y ∈ Finset.Icc 1 X,
+        ∑ u ∈ (Finset.Icc U X).filter (fun u ↦ u ∣ y),
+          ∑ x ∈ (Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x),
+            ∑ n ∈ S, |contrib y u x n| := by
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun y _ ↦ ?_
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun u _ ↦ Finset.sum_comm
+  have h1 : ∑ n ∈ S, |diff n| ≤
+      ∑ y ∈ Finset.Icc 1 X,
+        ∑ u ∈ (Finset.Icc U X).filter (fun u ↦ u ∣ y),
+          ∑ x ∈ (Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x),
+            ∑ n ∈ S, |contrib y u x n| :=
+    (Finset.sum_le_sum hdecomp).trans_eq hswap
+  have h2 :
+      ∑ y ∈ Finset.Icc 1 X,
+        ∑ u ∈ (Finset.Icc U X).filter (fun u ↦ u ∣ y),
+          ∑ x ∈ (Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x),
+            ∑ n ∈ S, |contrib y u x n| ≤
+      ∑ y ∈ Finset.Icc 1 X,
+        ∑ u ∈ (Finset.Icc U X).filter (fun u ↦ u ∣ y),
+          ∑ _x ∈ (Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x), B := by
+    refine Finset.sum_le_sum fun y hy ↦ ?_
+    refine Finset.sum_le_sum fun u hu ↦ ?_
+    exact Finset.sum_le_sum fun x hx ↦ hper y hy u hu x hx
+  have h3 :
+      ∑ y ∈ Finset.Icc 1 X,
+        ∑ u ∈ (Finset.Icc U X).filter (fun u ↦ u ∣ y),
+          ∑ _x ∈ (Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x), B =
+      B * ∑ y ∈ Finset.Icc 1 X,
+        ∑ u ∈ (Finset.Icc U X).filter (fun u ↦ u ∣ y),
+          (((Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x)).card : ℝ) := by
+    simp only [Finset.sum_const, nsmul_eq_mul, ← Finset.sum_mul]
+    ring
+  have hcnt := mobiusTail_divisor_count U X hU
+  calc ∑ n ∈ S, |diff n|
+      ≤ B * ∑ y ∈ Finset.Icc 1 X,
+          ∑ u ∈ (Finset.Icc U X).filter (fun u ↦ u ∣ y),
+            (((Finset.Icc 1 X).filter (fun x ↦ u ∣ 2 * x)).card : ℝ) :=
+        h1.trans (h2.trans_eq h3)
+    _ ≤ B * (4 * (X : ℝ) ^ 2 / (U : ℝ)) := by gcongr
+    _ = 4 * B * (X : ℝ) ^ 2 / (U : ℝ) := by ring
+
 end Papers.arxiv_1205_4416

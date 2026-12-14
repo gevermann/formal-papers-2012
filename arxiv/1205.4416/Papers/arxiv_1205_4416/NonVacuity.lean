@@ -486,4 +486,20 @@ example :
     (fun _ _ η hη _ ↦ by norm_num; positivity)
     (fun _ _ η hη _ ↦ by norm_num; positivity)
 
+example :
+    ∑ n ∈ ({1} : Finset ℕ), |(fun _ : ℕ ↦ (0 : ℝ)) n| ≤
+      4 * (1 : ℝ) * ((2 : ℕ) : ℝ) ^ 2 / ((1 : ℕ) : ℝ) :=
+  mobiusTail_l1_bound ({1} : Finset ℕ) 1 2 (by decide) (fun _ ↦ 0) (fun _ _ _ _ ↦ 0) 1
+    zero_le_one
+    (fun _ _ ↦ by simp)
+    (fun _ _ _ _ _ _ ↦ by norm_num)
+
+example :
+    ∑ r ∈ ({1} : Finset ℕ), ‖∑ f ∈ ({0} : Finset ℕ), (fun _ _ ↦ (1 : ℂ)) f r‖ ^ 2 ≤ 1 + 0 :=
+  minorArc_dispersion_norm_bound ({0} : Finset ℕ) ({1} : Finset ℕ) (fun _ ↦ 0)
+    (fun _ _ ↦ 1) (fun _ _ ↦ 1) 1 0
+    (fun _ _ _ _ ↦ by norm_num)
+    (by simp)
+    (by simp)
+
 end Papers.arxiv_1205_4416
