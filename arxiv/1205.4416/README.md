@@ -10,7 +10,7 @@
 
 ## Scope
 
-This is a **partial** formalization (`status.scope: partial`) covering the algebraic, congruence, local-analytic, finite-group spectral-transference, and Section 3 circle-method counting foundations of `arXiv:1205.4416v2` (Sections 1, 2, 3, Lemma 5.12, and Lemma A.2 of Appendix A) under standard Lean axioms, without axiomatizing any of the paper's own theorems. The full infinite-volume spectral theory on $\Gamma \backslash \mathbb{H}^3$ (Patterson–Sullivan–Lax–Phillips, Kontorovich–Oh mixing, Vinogradov effective bisector counting, and Sections 6–9 major/minor arc estimates) and the derivation of `MainTheoremStatement` (Theorem 1.2) from those estimates remain out of scope.
+This is a **partial** formalization (`status.scope: partial`) covering the algebraic, congruence, hyperbolic-geometric, local-analytic, finite-group spectral-transference, and Section 3 circle-method counting foundations of `arXiv:1205.4416v2` (Sections 1, 2, 3, Section 4 $\mathbb{H}^3$ isometry action, Lemmas 5.10, 5.12, 5.13, and Lemma A.2 of Appendix A) under standard Lean axioms, without axiomatizing any of the paper's own theorems. The full infinite-volume spectral theory on $\Gamma \backslash \mathbb{H}^3$ (Patterson–Sullivan–Lax–Phillips, Kontorovich–Oh mixing, Vinogradov effective bisector counting, and Sections 6–9 major/minor arc estimates) and the derivation of `MainTheoremStatement` (Theorem 1.2) from those estimates remain out of scope.
 
 ## Main Results
 
@@ -24,7 +24,10 @@ This is a **partial** formalization (`status.scope: partial`) covering the algeb
 | Remark 2.4 (Figure 1 Mod-24 Local Obstructions) | `Papers.arxiv_1205_4416.fig1_admissible_mod_24_only`, `Papers.arxiv_1205_4416.fig1_admissible_mod_24_realized` | [`CongruenceAndAdmissible.lean`](Papers/arxiv_1205_4416/CongruenceAndAdmissible.lean) |
 | Theorem 3.2 $\implies$ Theorem 3.1 ($L^2$ Markov Reduction) | `Papers.arxiv_1205_4416.thm_3_1_of_thm_3_2` | [`CircleMethodReduction.lean`](Papers/arxiv_1205_4416/CircleMethodReduction.lean) |
 | Theorem 3.1 $\implies$ Theorem 1.2 ($\ell^1$ Möbius Transfer) | `Papers.arxiv_1205_4416.thm_1_2_of_thm_3_1` | [`CircleMethodReduction.lean`](Papers/arxiv_1205_4416/CircleMethodReduction.lean) |
+| Section 4 ($\mathrm{SL}_2(\mathbb{C})$ Action & Isometry on $\mathbb{H}^3$) | `Papers.arxiv_1205_4416.h3Act_mul`, `Papers.arxiv_1205_4416.h3Dist_h3Act` | [`HyperbolicSpace.lean`](Papers/arxiv_1205_4416/HyperbolicSpace.lean) |
+| Lemma 5.10 ($O(1)$ Equivalent Forms in Dyadic Class) | `Papers.arxiv_1205_4416.lemma_5_10` | [`LocalAnalysis.lean`](Papers/arxiv_1205_4416/LocalAnalysis.lean) |
 | Lemma 5.12 (Local Square Factorization of Primitive Forms) | `Papers.arxiv_1205_4416.lemma_5_12` | [`LocalAnalysis.lean`](Papers/arxiv_1205_4416/LocalAnalysis.lean) |
+| Lemma 5.13 (Lattice Count for $A m^2 + 2 B m n + C n^2 \equiv 0 \pmod d$) | `Papers.arxiv_1205_4416.lemma_5_13` | [`LocalAnalysis.lean`](Papers/arxiv_1205_4416/LocalAnalysis.lean) |
 | Lemma A.2 (Varjú Spectral Gap Transference & Eigenvalue Form) | `Papers.arxiv_1205_4416.lemma_A_2_transference`, `Papers.arxiv_1205_4416.lemma_A_2_eigenvalue` | [`SpectralTransference.lean`](Papers/arxiv_1205_4416/SpectralTransference.lean) |
 
 ## Module Structure
@@ -32,9 +35,10 @@ This is a **partial** formalization (`status.scope: partial`) covering the algeb
 - [`DescartesAndApollonian.lean`](Papers/arxiv_1205_4416/DescartesAndApollonian.lean): Descartes quadratic form `descartesForm` (connected to `PaperLib`'s `EuclideanGeometry.descartesQuadForm`), reflections `S1`–`S4`, Apollonian monoid $\mathcal{A}$ and $\Gamma$, spin map `spinHom`, unipotents `C1, C2`, conjugation `JMat`, `xiMat`, Euclidean descent `xiMat_exists_mem_apollonianSO`, and Lemma 2.1 with full gasket membership (`lemma_2_1`, `lemma_2_1_gasket`).
 - [`CongruenceAndAdmissible.lean`](Papers/arxiv_1205_4416/CongruenceAndAdmissible.lean): Congruence submonoid `apollonianCong`, CRT intersection (`apollonianCong_mul_coprime`), spin cover `iota0`, admissible curvatures `admissibleCurvatures`, and Figure 1 mod-24 local obstructions and orbit realizations (`fig1_admissible_mod_24_only` and `fig1_admissible_mod_24_realized`).
 - [`CircleMethodReduction.lean`](Papers/arxiv_1205_4416/CircleMethodReduction.lean): Formal statements of Conjecture 1.1 and Theorem 1.2, together with the Section 3 Markov / $L^2$ and $\ell^1$ Möbius-truncation counting inequalities (`thm_3_1_of_thm_3_2` and `thm_1_2_of_thm_3_1`).
-- [`LocalAnalysis.lean`](Papers/arxiv_1205_4416/LocalAnalysis.lean): Proof of Lemma 5.12 (`lemma_5_12`) by local prime-power completion of the square and CRT lifting.
+- [`HyperbolicSpace.lean`](Papers/arxiv_1205_4416/HyperbolicSpace.lean): Upper half-space $\mathbb{H}^3 = \mathbb{C} \times \mathbb{R}_{>0}$, quaternionic Möbius action of $\mathrm{SL}_2(\mathbb{C})$ (`h3Act_mul`), and $\mathrm{SL}_2(\mathbb{C})$-invariance of the hyperbolic metric (`h3CoshDist_h3Act`, `h3Dist_h3Act`) via Bruhat decomposition.
+- [`LocalAnalysis.lean`](Papers/arxiv_1205_4416/LocalAnalysis.lean): Proofs of Lemma 5.10 (`lemma_5_10`, $O(1)$ bound on equivalent forms in a dyadic class), Lemma 5.12 (`lemma_5_12`, local prime-power completion of the square and CRT lifting), and Lemma 5.13 (`lemma_5_13`, $M^2/\sqrt{d} + 3M$ lattice count).
 - [`SpectralTransference.lean`](Papers/arxiv_1205_4416/SpectralTransference.lean): Proof of Péter Varjú's finite-group Rayleigh-quotient spectral gap transference inequality (`lemma_A_2_transference`) and its Cayley-averaging eigenvalue-gap corollary (`lemma_A_2_eigenvalue`, Lemma A.2).
-- [`NonVacuity.lean`](Papers/arxiv_1205_4416/NonVacuity.lean): Unconditional joint-hypothesis witnesses instantiating `rootQuadrupleFig1`, `lemma_2_1`, `lemma_5_12`, `thm_3_1_of_thm_3_2`, `thm_1_2_of_thm_3_1`, and `lemma_A_2_transference`.
+- [`NonVacuity.lean`](Papers/arxiv_1205_4416/NonVacuity.lean): Unconditional joint-hypothesis witnesses instantiating `rootQuadrupleFig1`, `lemma_2_1`, `lemma_5_10`, `lemma_5_12`, `lemma_5_13`, `h3Dist_h3Act`, `thm_3_1_of_thm_3_2`, `thm_1_2_of_thm_3_1`, and `lemma_A_2_transference`.
 
 ## Formalization Notes
 
@@ -46,3 +50,4 @@ This is a **partial** formalization (`status.scope: partial`) covering the algeb
    - `lemma_A_2_transference` proves the Rayleigh-quotient spectral gap transference inequality for an arbitrary nonempty $S$ and subgroup Rayleigh bounds `gap i`, and `lemma_A_2_eigenvalue` deduces the eigenvalue-gap bound $1 - \lambda_1' \ge \min_i \frac{|S \cap H_i|}{|S|} \frac{1 - \lambda_{\mathrm{sub}}(i)}{2 k^2}$ for any eigenfunction of `cayleyAvg S`.
 2. **Spin Map Convention (Eq. 2.9):** The explicit matrix formula (2.9) for $\rho : \mathrm{M}_2(\mathbb{R}) \to \mathrm{M}_4(\mathbb{R})$ in the paper satisfies $\rho(g h) = \rho(h) \rho(g)$ (an anti-homomorphism on $\mathrm{SL}_2(\mathbb{R})$), which is recorded in `spinHom_mul`.
 3. **Lemma 5.12 Case 2 (line 3173):** In Lemma 5.12, when $p \mid A$, the conclusion $p \nmid C$ uses both primitivity $\gcd(A, B, C) = 1$ and the hypothesis $p \mid d \mid A C - B^2$ (since $p \mid A$ and $p \mid C$ forces $p \mid B^2$, hence $p \mid B$).
+4. **Lemma 5.10 Completing-the-Square Constant:** In the proof of Lemma 5.10 (line 3085), substituting $A = (a^2 + B^2)/C$ from $A C - B^2 = a^2$ gives $A' = C(i + g B/C)^2 + g^2 a^2 / C$ (rather than $g^2 \cdot 4 a^2 / C$ as written in the manuscript); `quadForm_equiv_CA'` and `lemma_5_10` record the exact identity $C A' = (C i + B g)^2 + a^2 g^2$.

@@ -8,6 +8,7 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 module
 
 public import Papers.arxiv_1205_4416.CircleMethodReduction
+public import Papers.arxiv_1205_4416.HyperbolicSpace
 public import Papers.arxiv_1205_4416.LocalAnalysis
 public import Papers.arxiv_1205_4416.SpectralTransference
 
@@ -136,5 +137,31 @@ example :
             Finset.sum_congr rfl fun x _ ↦ by rw [hshift x]
         _ = 0 := by rw [hφ0]; simp_rw [zero_mul, Finset.sum_const_zero]
     rw [hsum, zero_div, sub_zero, one_mul]
+
+-- Witness for Lemma 5.10 on (A, B, C, a) = (1, 0, 1, 1), c₁ = c₂ = T = 1
+example : ({(1, 0, 1)} : Finset (ℤ × ℤ × ℤ)).card ≤
+    (2 * Nat.floor (1 / 1 : ℝ) + 1) ^ 2 *
+      (2 * Nat.floor ((1 / 1 : ℝ) * (1 + 1 / 1)) + 1) ^ 2 :=
+  lemma_5_10 (c₁ := 1) (c₂ := 1) (T := 1) one_pos one_pos
+    (A := 1) (B := 0) (C := 1) (a := 1) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    {(1, 0, 1)} (fun f' hf' ↦ by
+      rw [Finset.mem_singleton] at hf'
+      refine ⟨1, 0, 0, 1, ?_, ?_, ?_⟩
+      · rw [hf']; simp [quadFormApply]
+      · rw [hf']; norm_num
+      · rw [hf']; norm_num)
+
+-- Witness for Lemma 5.13 on (A, B, C, d, M) = (1, 1, 1, 2, 2)
+example : (((Finset.range 2 ×ˢ Finset.range 2).filter
+      (fun p : ℕ × ℕ ↦
+        (2 : ℤ) ∣ 1 * (p.1 : ℤ) ^ 2 + 2 * 1 * p.1 * p.2 + 1 * (p.2 : ℤ) ^ 2)).card : ℝ) ≤
+    (2 : ℝ) ^ 2 / Real.sqrt 2 + 3 * 2 :=
+  lemma_5_13 1 1 1 2 2 (by decide) (by norm_num) (by norm_num) (by norm_num)
+
+-- Witness for SL₂(ℂ)-invariance of hyperbolic distance h3Dist
+example : h3Dist (h3Act 1 ⟨0, 1, one_pos⟩) (h3Act 1 ⟨0, 2, two_pos⟩) =
+    h3Dist ⟨0, 1, one_pos⟩ ⟨0, 2, two_pos⟩ :=
+  h3Dist_h3Act 1 ⟨0, 1, one_pos⟩ ⟨0, 2, two_pos⟩
 
 end Papers.arxiv_1205_4416

@@ -7,7 +7,9 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Data.Nat.Factorization.Basic
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -15,10 +17,11 @@ import Mathlib.Tactic.Positivity
 /-!
 # Local Analysis: Binary Quadratic Form Congruences (Section 5.2)
 
-Formalizes **Lemma 5.12** (`lem:kEllD`) of Bourgain–Kontorovich (`arXiv:1205.4416v2`):
-given a primitive binary quadratic form $A m^2 + 2 B m n + C n^2$ with $\gcd(A, B, C) = 1$
-and $d \mid A C - B^2$, there exist integers $k, \ell$ with $\gcd(k, \ell, d) = 1$ such that
-$d \mid A m^2 + 2 B m n + C n^2$ implies $d \mid (m k + n \ell)^2$.
+- **Lemma 5.10** (`eq:fincK`): $O(1)$ bound on equivalent forms in a fixed class $\mathcal{K}$
+  lying in the dyadic family $\mathfrak{F}$,
+- **Lemma 5.12** (`lem:kEllD`): local square factorization of primitive binary quadratic forms,
+- **Lemma 5.13** (`eq:nmUpToM`): counting solutions $(m, n) \in [0, M)^2$ to
+  $A m^2 + 2 B m n + C n^2 \equiv 0 \pmod d$.
 -/
 
 public section
@@ -272,5 +275,428 @@ theorem lemma_5_12 (A B C : ℤ) (d : ℕ) (hd_pos : 1 ≤ d)
               ((q₁ : ℤ) * u₁) * ((q₂ : ℤ) * Nat.gcdB q₁ q₂) := by
               nth_rw 1 [hu₂]; rw [hu₁]
           _ = (q₁ : ℤ) * (q₂ : ℤ) * (u₂ * Nat.gcdA q₁ q₂ + u₁ * Nat.gcdB q₁ q₂) := by ring
+
+private lemma exists_sqrt_ceil_dvd {d : ℕ} (hd : 1 ≤ d) :
+    ∃ d₁ : ℕ, 1 ≤ d₁ ∧ d₁ ∣ d ∧ d ∣ d₁ ^ 2 ∧
+      ∀ x : ℤ, (d : ℤ) ∣ x ^ 2 → (d₁ : ℤ) ∣ x := by
+  let d₁ : ℕ := ∏ p ∈ d.primeFactors, p ^ ((d.factorization p + 1) / 2)
+  have hd_ne : d ≠ 0 := by omega
+  have hd₁_pos : 1 ≤ d₁ := by
+    refine Finset.prod_pos fun p hp ↦ pow_pos (Nat.prime_of_mem_primeFactors hp).pos _
+  have hd₁_ne : d₁ ≠ 0 := by omega
+  have hfac_d₁ : ∀ q, d₁.factorization q =
+      if q ∈ d.primeFactors then (d.factorization q + 1) / 2 else 0 := by
+    intro q
+    have hprod := Nat.factorization_prod
+      (fun p (hp : p ∈ d.primeFactors) ↦ pow_ne_zero ((d.factorization p + 1) / 2)
+        (Nat.prime_of_mem_primeFactors hp).ne_zero)
+    dsimp only [d₁]
+    have hsum_eq : (∏ p ∈ d.primeFactors, p ^ ((d.factorization p + 1) / 2)).factorization q =
+        ∑ x ∈ d.primeFactors, (d.factorization x + 1) / 2 * x.factorization q := by
+      simp [hprod]
+    rw [hsum_eq]
+    have hterm : ∀ x ∈ d.primeFactors,
+        (d.factorization x + 1) / 2 * x.factorization q =
+          if x = q then (d.factorization x + 1) / 2 else 0 := by
+      intro x hx
+      rw [(Nat.prime_of_mem_primeFactors hx).factorization, Finsupp.single_apply]
+      by_cases hxq : x = q <;> simp [hxq]
+    rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq']
+  refine ⟨d₁, hd₁_pos, ?_, ?_, fun x hx ↦ ?_⟩
+  · rw [← Nat.factorization_le_iff_dvd hd₁_ne hd_ne]
+    intro q
+    rw [hfac_d₁ q]
+    split_ifs with hq
+    · have hpos : 1 ≤ d.factorization q :=
+        (Nat.Prime.factorization_pos_of_dvd (Nat.prime_of_mem_primeFactors hq) hd_ne
+          (Nat.dvd_of_mem_primeFactors hq))
+      omega
+    · exact Nat.zero_le _
+  · rw [← Nat.factorization_le_iff_dvd hd_ne (pow_ne_zero 2 hd₁_ne)]
+    intro q
+    rw [Nat.factorization_pow, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, hfac_d₁ q]
+    split_ifs with hq
+    · omega
+    · by_cases hqp : Nat.Prime q
+      · have : ¬ q ∣ d := fun hdvd ↦ hq (Nat.mem_primeFactors.mpr ⟨hqp, hdvd, hd_ne⟩)
+        rw [Nat.factorization_eq_zero_of_not_dvd this]
+      · rw [Nat.factorization_eq_zero_of_not_prime d hqp]
+  · by_cases hx0 : x = 0
+    · subst hx0; exact dvd_zero _
+    · have hx_ne : x.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr hx0
+      have hd_nat : d ∣ x.natAbs ^ 2 := by
+        rw [← Int.natAbs_pow]
+        exact Int.ofNat_dvd_left.mp hx
+      have hle := (Nat.factorization_le_iff_dvd hd_ne (pow_ne_zero 2 hx_ne)).mpr hd_nat
+      have hd₁_nat : d₁ ∣ x.natAbs := by
+        rw [← Nat.factorization_le_iff_dvd hd₁_ne hx_ne]
+        intro q
+        have hq_le := hle q
+        rw [Nat.factorization_pow, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at hq_le
+        rw [hfac_d₁ q]
+        split_ifs
+        · omega
+        · exact Nat.zero_le _
+      exact Int.ofNat_dvd_left.mpr hd₁_nat
+
+private lemma card_filter_modEq_range (M q : ℕ) (a : ℤ) :
+    ((Finset.range M).filter (fun n : ℕ ↦ (q : ℤ) ∣ (n : ℤ) - a)).card ≤ M / q + 1 := by
+  let S : Finset ℕ := (Finset.range M).filter (fun n : ℕ ↦ (q : ℤ) ∣ (n : ℤ) - a)
+  by_cases hS : S.Nonempty
+  · rcases hS with ⟨n₀, hn₀⟩
+    obtain ⟨hn₀_lt, hn₀_dvd⟩ := Finset.mem_filter.mp hn₀
+    have hinj : Set.InjOn (fun n ↦ n / q) (S : Set ℕ) := by
+      intro x hx y hy hdiv
+      obtain ⟨_, hx_dvd⟩ := Finset.mem_filter.mp hx
+      obtain ⟨_, hy_dvd⟩ := Finset.mem_filter.mp hy
+      have hxy : (q : ℤ) ∣ (x : ℤ) - (y : ℤ) := by
+        have : (x : ℤ) - (y : ℤ) = ((x : ℤ) - a) - ((y : ℤ) - a) := by ring
+        rw [this]; exact dvd_sub hx_dvd hy_dvd
+      have hmod_eq : x % q = y % q := by
+        have h1 : (x : ℤ) % (q : ℤ) = (y : ℤ) % (q : ℤ) := Int.emod_eq_emod_iff_emod_sub_eq_zero.mpr
+          (Int.emod_eq_zero_of_dvd hxy)
+        exact_mod_cast h1
+      dsimp only at hdiv
+      rw [← Nat.div_add_mod x q, ← Nat.div_add_mod y q, hdiv, hmod_eq]
+    have himg : ∀ n ∈ S, n / q ∈ Finset.range (M / q + 1) := by
+      intro n hn
+      obtain ⟨hn_lt, _⟩ := Finset.mem_filter.mp hn
+      rw [Finset.mem_range] at hn_lt ⊢
+      have hle : n / q ≤ M / q := Nat.div_le_div_right hn_lt.le
+      omega
+    calc S.card
+        = (S.image (fun n ↦ n / q)).card := (Finset.card_image_of_injOn hinj).symm
+      _ ≤ (Finset.range (M / q + 1)).card :=
+          Finset.card_le_card (Finset.image_subset_iff.mpr himg)
+      _ = M / q + 1 := Finset.card_range _
+  · change S.card ≤ M / q + 1
+    rw [Finset.not_nonempty_iff_eq_empty.mp hS, Finset.card_empty]
+    exact Nat.zero_le _
+
+/-- **Lemma 5.13 (`eq:nmUpToM` of Bourgain–Kontorovich)**:
+Given $M \ge 1$, $(A, B, C) = 1$, and $d \ge 1$ with $d \mid A C - B^2$,
+the number of pairs $(m, n) \in [0, M)^2$ with $d \mid A m^2 + 2 B m n + C n^2$
+is at most $M^2 / \sqrt{d} + 3 M$. -/
+theorem lemma_5_13 (A B C : ℤ) (d M : ℕ) (hd_pos : 1 ≤ d) (hM_pos : 1 ≤ M)
+    (hprim : Int.gcd A (Int.gcd B C) = 1) (hd : (d : ℤ) ∣ A * C - B ^ 2) :
+    (((Finset.range M ×ˢ Finset.range M).filter (fun p ↦
+      (d : ℤ) ∣ A * (p.1 : ℤ) ^ 2 + 2 * B * (p.1 : ℤ) * (p.2 : ℤ) +
+        C * (p.2 : ℤ) ^ 2)).card : ℝ) ≤
+      (M : ℝ) ^ 2 / Real.sqrt d + 3 * (M : ℝ) := by
+  rcases lemma_5_12 A B C d hd_pos hprim hd with ⟨k, ℓ, hgcd, hsq⟩
+  rcases exists_sqrt_ceil_dvd hd_pos with ⟨d₁, hd₁_pos, hd₁_dvd, hd_dvd_sq, hsq_dvd⟩
+  let w := Int.gcd ℓ d₁
+  have hw_pos : 1 ≤ w := Nat.gcd_pos_of_pos_right _ hd₁_pos
+  have hw_dvd_d₁ : w ∣ d₁ := Nat.gcd_dvd_right _ _
+  have hw_dvd_ℓ : (w : ℤ) ∣ ℓ := Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left _ _)
+  let q := d₁ / w
+  have hd₁_eq : w * q = d₁ := Nat.mul_div_cancel' hw_dvd_d₁
+  have hq_pos : 1 ≤ q := Nat.div_pos (Nat.le_of_dvd hd₁_pos hw_dvd_d₁) hw_pos
+  have hcop_kw : Nat.Coprime k.natAbs w := by
+    by_contra hnc
+    let g := Nat.gcd k.natAbs w
+    have hg_gt : 1 < g := by
+      have hg_pos : 0 < g := Nat.gcd_pos_of_pos_right _ hw_pos
+      exact Nat.lt_of_le_of_ne hg_pos (Ne.symm hnc)
+    let r := g.minFac
+    have hr : Nat.Prime r := Nat.minFac_prime hg_gt.ne'
+    have hrg : r ∣ g := Nat.minFac_dvd g
+    have hrk : r ∣ k.natAbs := dvd_trans hrg (Nat.gcd_dvd_left _ _)
+    have hrw : r ∣ w := dvd_trans hrg (Nat.gcd_dvd_right _ _)
+    have hrℓ : r ∣ ℓ.natAbs := dvd_trans hrw (Nat.gcd_dvd_left _ _)
+    have hrd : r ∣ d := dvd_trans hrw (dvd_trans hw_dvd_d₁ hd₁_dvd)
+    have hrd3 : r ∣ Int.gcd k (Int.gcd ℓ d) := Nat.dvd_gcd hrk (Nat.dvd_gcd hrℓ hrd)
+    rw [hgcd] at hrd3
+    exact hr.not_dvd_one hrd3
+  rcases hw_dvd_ℓ with ⟨ℓ', hℓ'⟩
+  have hcop_ℓq : Nat.Coprime ℓ'.natAbs q := by
+    by_contra hnc
+    let g := Nat.gcd ℓ'.natAbs q
+    have hg_gt : 1 < g := by
+      have hg_pos : 0 < g := Nat.gcd_pos_of_pos_right _ hq_pos
+      exact Nat.lt_of_le_of_ne hg_pos (Ne.symm hnc)
+    let r := g.minFac
+    have hr : Nat.Prime r := Nat.minFac_prime hg_gt.ne'
+    have hrg : r ∣ g := Nat.minFac_dvd g
+    have hrℓ' : r ∣ ℓ'.natAbs := dvd_trans hrg (Nat.gcd_dvd_left _ _)
+    have hrq : r ∣ q := dvd_trans hrg (Nat.gcd_dvd_right _ _)
+    have hrw_dvd_ℓ : w * r ∣ ℓ.natAbs := by
+      rw [hℓ', Int.natAbs_mul, Int.natAbs_natCast]
+      exact Nat.mul_dvd_mul_left w hrℓ'
+    have hrw_dvd_d₁ : w * r ∣ d₁ := by
+      rw [← hd₁_eq]
+      exact Nat.mul_dvd_mul_left w hrq
+    have hrw_dvd_g : w * r ∣ Int.gcd ℓ d₁ := Nat.dvd_gcd hrw_dvd_ℓ hrw_dvd_d₁
+    change w * r ∣ w at hrw_dvd_g
+    have hr1 : r ∣ 1 := Nat.dvd_of_mul_dvd_mul_left hw_pos (by simpa using hrw_dvd_g)
+    exact hr.not_dvd_one hr1
+  have hinv_ℓ : ∃ ℓInv : ℤ, (q : ℤ) ∣ ℓ' * ℓInv - 1 := by
+    have hbez := Nat.gcd_eq_gcd_ab ℓ'.natAbs q
+    rw [hcop_ℓq] at hbez
+    refine ⟨if 0 ≤ ℓ' then Nat.gcdA ℓ'.natAbs q else -Nat.gcdA ℓ'.natAbs q,
+      -Nat.gcdB ℓ'.natAbs q, ?_⟩
+    rcases le_or_gt 0 ℓ' with hℓ0 | hℓ0
+    · simp only [hℓ0, ↓reduceIte]
+      have h' : (ℓ'.natAbs : ℤ) = ℓ' := Int.natAbs_of_nonneg hℓ0
+      rw [h'] at hbez; push_cast at hbez; linarith
+    · have hnot : ¬ 0 ≤ ℓ' := not_le.mpr hℓ0
+      simp only [hnot, ↓reduceIte]
+      have h' : (ℓ'.natAbs : ℤ) = -ℓ' := Int.ofNat_natAbs_of_nonpos hℓ0.le
+      rw [h'] at hbez; push_cast at hbez; linarith
+  rcases hinv_ℓ with ⟨ℓInv, hℓInv⟩
+  let S := (Finset.range M ×ˢ Finset.range M).filter (fun p ↦
+    (d : ℤ) ∣ A * (p.1 : ℤ) ^ 2 + 2 * B * (p.1 : ℤ) * (p.2 : ℤ) + C * (p.2 : ℤ) ^ 2)
+  let Sm : Finset ℕ := (Finset.range M).filter (fun m ↦ (w : ℤ) ∣ (m : ℤ))
+  have hS_sub : S ⊆ Sm.biUnion (fun m ↦
+      ((Finset.range M).filter (fun n : ℕ ↦
+        (q : ℤ) ∣ (n : ℤ) - (-(ℓInv * ((m : ℤ) / (w : ℤ) * k))))).map
+        ⟨fun n ↦ (m, n), fun _ _ h ↦ (Prod.ext_iff.mp h).right⟩) := by
+    intro ⟨m, n⟩ hmn
+    obtain ⟨hmn_prod, hmn_dvd⟩ := Finset.mem_filter.mp hmn
+    obtain ⟨hm_lt, hn_lt⟩ := Finset.mem_product.mp hmn_prod
+    have hd₁_mn : (d₁ : ℤ) ∣ (m : ℤ) * k + (n : ℤ) * ℓ := hsq_dvd _ (hsq m n hmn_dvd)
+    have hw_mk : (w : ℤ) ∣ (m : ℤ) * k := by
+      have hw_d : (w : ℤ) ∣ (d₁ : ℤ) := Int.ofNat_dvd.mpr hw_dvd_d₁
+      have hw_nℓ : (w : ℤ) ∣ (n : ℤ) * ℓ := dvd_mul_of_dvd_right ⟨ℓ', by rw [hℓ']⟩ _
+      have := dvd_trans hw_d hd₁_mn
+      exact (dvd_add_left hw_nℓ).mp this
+    have hw_m : (w : ℤ) ∣ (m : ℤ) := by
+      have hw_mk_nat : w ∣ m * k.natAbs := by
+        have := Int.natAbs_dvd_natAbs.mpr hw_mk
+        simpa [Int.natAbs_mul] using this
+      exact Int.ofNat_dvd.mpr (hcop_kw.symm.dvd_of_dvd_mul_right hw_mk_nat)
+    rw [Finset.mem_biUnion]
+    refine ⟨m, Finset.mem_filter.mpr ⟨hm_lt, hw_m⟩, Finset.mem_map.mpr ⟨n, ?_, rfl⟩⟩
+    refine Finset.mem_filter.mpr ⟨hn_lt, ?_⟩
+    rcases hw_m with ⟨m', hm'⟩
+    have hm_div : (m : ℤ) / (w : ℤ) = m' := by
+      rw [hm', Int.mul_ediv_cancel_left _ (by omega)]
+    rw [hm_div]
+    have hq_lin : (q : ℤ) ∣ m' * k + (n : ℤ) * ℓ' := by
+      have heq : (m : ℤ) * k + (n : ℤ) * ℓ = (w : ℤ) * (m' * k + (n : ℤ) * ℓ') := by
+        rw [hm', hℓ']; ring
+      have hd₁_eqZ : (d₁ : ℤ) = (w : ℤ) * (q : ℤ) := by exact_mod_cast hd₁_eq.symm
+      rw [hd₁_eqZ, heq] at hd₁_mn
+      exact Int.dvd_of_mul_dvd_mul_left (by omega) hd₁_mn
+    have hmul := dvd_mul_of_dvd_left hq_lin ℓInv
+    have hdiff : (q : ℤ) ∣ ((n : ℤ) - (-(ℓInv * (m' * k)))) -
+        (m' * k + (n : ℤ) * ℓ') * ℓInv := by
+      have : ((n : ℤ) - (-(ℓInv * (m' * k)))) - (m' * k + (n : ℤ) * ℓ') * ℓInv =
+          -(n : ℤ) * (ℓ' * ℓInv - 1) := by ring
+      rw [this]
+      exact dvd_mul_of_dvd_right hℓInv _
+    exact (dvd_sub_left hmul).mp hdiff
+  have hS_card : S.card ≤ Sm.card * (M / q + 1) := by
+    calc S.card
+        ≤ (Sm.biUnion (fun m ↦
+            ((Finset.range M).filter (fun n : ℕ ↦
+              (q : ℤ) ∣ (n : ℤ) - (-(ℓInv * ((m : ℤ) / (w : ℤ) * k))))).map
+              ⟨fun n ↦ (m, n), fun _ _ h ↦ (Prod.ext_iff.mp h).right⟩)).card :=
+          Finset.card_le_card hS_sub
+      _ ≤ ∑ m ∈ Sm, (((Finset.range M).filter (fun n : ℕ ↦
+              (q : ℤ) ∣ (n : ℤ) - (-(ℓInv * ((m : ℤ) / (w : ℤ) * k))))).map
+              ⟨fun n ↦ (m, n), fun _ _ h ↦ (Prod.ext_iff.mp h).right⟩).card :=
+          Finset.card_biUnion_le
+      _ ≤ ∑ _m ∈ Sm, (M / q + 1) := by
+          refine Finset.sum_le_sum fun m _ ↦ ?_
+          rw [Finset.card_map]
+          exact card_filter_modEq_range M q _
+      _ = Sm.card * (M / q + 1) := by rw [Finset.sum_const, smul_eq_mul]
+  have hSm_card : Sm.card ≤ M / w + 1 := by
+    have heq : Sm = (Finset.range M).filter (fun m : ℕ ↦ (w : ℤ) ∣ (m : ℤ) - 0) := by
+      ext m; simp [Sm]
+    rw [heq]
+    exact card_filter_modEq_range M w 0
+  have hcard_le : (S.card : ℝ) ≤ ((M : ℝ) / (w : ℝ) + 1) * ((M : ℝ) / (q : ℝ) + 1) := by
+    have hnat : S.card ≤ (M / w + 1) * (M / q + 1) :=
+      hS_card.trans (Nat.mul_le_mul_right _ hSm_card)
+    have h1 : ((M / w : ℕ) : ℝ) ≤ (M : ℝ) / (w : ℝ) := by
+      rw [le_div_iff₀ (Nat.cast_pos.mpr hw_pos)]
+      exact_mod_cast Nat.div_mul_le_self M w
+    have h2 : ((M / q : ℕ) : ℝ) ≤ (M : ℝ) / (q : ℝ) := by
+      rw [le_div_iff₀ (Nat.cast_pos.mpr hq_pos)]
+      exact_mod_cast Nat.div_mul_le_self M q
+    calc (S.card : ℝ) ≤ (((M / w + 1) * (M / q + 1) : ℕ) : ℝ) := by exact_mod_cast hnat
+      _ = (((M / w : ℕ) : ℝ) + 1) * (((M / q : ℕ) : ℝ) + 1) := by push_cast; ring
+      _ ≤ ((M : ℝ) / (w : ℝ) + 1) * ((M : ℝ) / (q : ℝ) + 1) := by gcongr
+  have hw_posR : (0 : ℝ) < w := Nat.cast_pos.mpr hw_pos
+  have hq_posR : (0 : ℝ) < q := Nat.cast_pos.mpr hq_pos
+  have hd₁_posR : (0 : ℝ) < d₁ := Nat.cast_pos.mpr hd₁_pos
+  have hd₁_eqR : (w : ℝ) * (q : ℝ) = (d₁ : ℝ) := by exact_mod_cast hd₁_eq
+  have hsqrt_le : Real.sqrt d ≤ (d₁ : ℝ) := by
+    rw [Real.sqrt_le_left hd₁_posR.le]
+    exact_mod_cast Nat.le_of_dvd (pow_pos hd₁_pos 2) hd_dvd_sq
+  have hsqrt_pos : 0 < Real.sqrt d := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hd_pos)
+  have hM_le1 : (M : ℝ) / (w : ℝ) ≤ (M : ℝ) :=
+    div_le_self (Nat.cast_nonneg M) (by exact_mod_cast hw_pos)
+  have hM_le2 : (M : ℝ) / (q : ℝ) ≤ (M : ℝ) :=
+    div_le_self (Nat.cast_nonneg M) (by exact_mod_cast hq_pos)
+  have hM_ge1 : (1 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM_pos
+  have hprod_eq : ((M : ℝ) / (w : ℝ) + 1) * ((M : ℝ) / (q : ℝ) + 1) =
+      (M : ℝ) ^ 2 / (d₁ : ℝ) + (M : ℝ) / (w : ℝ) + (M : ℝ) / (q : ℝ) + 1 := by
+    rw [← hd₁_eqR]; field_simp; ring
+  have hdiv_d₁ : (M : ℝ) ^ 2 / (d₁ : ℝ) ≤ (M : ℝ) ^ 2 / Real.sqrt d :=
+    div_le_div_of_nonneg_left (sq_nonneg _) hsqrt_pos hsqrt_le
+  linarith
+
+/-- Completing-the-square identity for a $\mathrm{GL}_2(\mathbb{Z})$-equivalent binary quadratic
+form: if $A' = g^2 A + 2 g i B + i^2 C$ and $A C - B^2 = a^2$, then
+$C A' = (C i + B g)^2 + a^2 g^2$. -/
+theorem quadForm_equiv_CA' (A B C a A' g i : ℤ) (hdisc : A * C - B ^ 2 = a ^ 2)
+    (hA' : A' = g ^ 2 * A + 2 * g * i * B + i ^ 2 * C) :
+    C * A' = (C * i + B * g) ^ 2 + a ^ 2 * g ^ 2 := by
+  have hAC : A * C = B ^ 2 + a ^ 2 := by linarith
+  calc C * A' = g ^ 2 * (A * C) + 2 * g * i * B * C + i ^ 2 * C ^ 2 := by rw [hA']; ring
+    _ = g ^ 2 * (B ^ 2 + a ^ 2) + 2 * g * i * B * C + i ^ 2 * C ^ 2 := by rw [hAC]
+    _ = (C * i + B * g) ^ 2 + a ^ 2 * g ^ 2 := by ring
+
+/-- Matrix-entry bound for **Lemma 5.10** (`eq:fincK`): if $(A', B', C')$ is obtained from
+$(A, B, C)$ via $\begin{pmatrix} g & h \\ i & j \end{pmatrix}$ with $A C - B^2 = a^2$ and
+$c_1 T \le a, C$ while $|B|, A', C' \le c_2 T$, then $|g|, |h| \le c_2 / c_1$ and
+$|i|, |j| \le (c_2 / c_1) (1 + c_2 / c_1)$. -/
+theorem lemma_5_10_matrix_bound {c₁ c₂ T : ℝ} (hc₁ : 0 < c₁) (hT : 0 < T)
+    {A B C a A' C' g h i j : ℤ}
+    (hdisc : A * C - B ^ 2 = a ^ 2)
+    (hA' : A' = g ^ 2 * A + 2 * g * i * B + i ^ 2 * C)
+    (hC' : C' = h ^ 2 * A + 2 * h * j * B + j ^ 2 * C)
+    (ha_lo : c₁ * T ≤ a) (hC_lo : c₁ * T ≤ C)
+    (hB_hi : |(B : ℝ)| ≤ c₂ * T) (hC_hi : (C : ℝ) ≤ c₂ * T)
+    (hA'_hi : (A' : ℝ) ≤ c₂ * T) (hC'_hi : (C' : ℝ) ≤ c₂ * T) :
+    |(g : ℝ)| ≤ c₂ / c₁ ∧ |(h : ℝ)| ≤ c₂ / c₁ ∧
+      |(i : ℝ)| ≤ (c₂ / c₁) * (1 + c₂ / c₁) ∧ |(j : ℝ)| ≤ (c₂ / c₁) * (1 + c₂ / c₁) := by
+  have hc₁T : 0 < c₁ * T := mul_pos hc₁ hT
+  have hC_pos : (0 : ℝ) < C := lt_of_lt_of_le hc₁T hC_lo
+  have ha_pos : (0 : ℝ) < a := lt_of_lt_of_le hc₁T ha_lo
+  have hc₂T_nonneg : 0 ≤ c₂ * T := le_trans (abs_nonneg _) hB_hi
+  have hCA'_id : (C : ℝ) * A' = ((C : ℝ) * i + B * g) ^ 2 + (a : ℝ) ^ 2 * g ^ 2 := by
+    exact_mod_cast quadForm_equiv_CA' A B C a A' g i hdisc hA'
+  have hCC'_id : (C : ℝ) * C' = ((C : ℝ) * j + B * h) ^ 2 + (a : ℝ) ^ 2 * h ^ 2 := by
+    exact_mod_cast quadForm_equiv_CA' A B C a C' h j hdisc hC'
+  have hCA'_le : (C : ℝ) * A' ≤ (c₂ * T) ^ 2 := by
+    have hCA'_nn : 0 ≤ (C : ℝ) * A' := by
+      nlinarith [sq_nonneg ((C : ℝ) * i + B * g), sq_nonneg (a : ℝ), sq_nonneg (g : ℝ)]
+    have hA'_nn : 0 ≤ (A' : ℝ) := nonneg_of_mul_nonneg_right hCA'_nn hC_pos
+    calc (C : ℝ) * A' ≤ (c₂ * T) * (c₂ * T) := mul_le_mul hC_hi hA'_hi hA'_nn hc₂T_nonneg
+      _ = (c₂ * T) ^ 2 := (sq _).symm
+  have hCC'_le : (C : ℝ) * C' ≤ (c₂ * T) ^ 2 := by
+    have hCC'_nn : 0 ≤ (C : ℝ) * C' := by
+      nlinarith [sq_nonneg ((C : ℝ) * j + B * h), sq_nonneg (a : ℝ), sq_nonneg (h : ℝ)]
+    have hC'_nn : 0 ≤ (C' : ℝ) := nonneg_of_mul_nonneg_right hCC'_nn hC_pos
+    calc (C : ℝ) * C' ≤ (c₂ * T) * (c₂ * T) := mul_le_mul hC_hi hC'_hi hC'_nn hc₂T_nonneg
+      _ = (c₂ * T) ^ 2 := (sq _).symm
+  have bound_entry_1 : ∀ (x y : ℤ),
+      ((C : ℝ) * y + B * x) ^ 2 + (a : ℝ) ^ 2 * x ^ 2 ≤ (c₂ * T) ^ 2 →
+      |(x : ℝ)| ≤ c₂ / c₁ := by
+    intro x y hxy
+    have hx_sq : (c₁ * T * |(x : ℝ)|) ^ 2 ≤ (c₂ * T) ^ 2 := by
+      have h1 : (a : ℝ) ^ 2 * (x : ℝ) ^ 2 ≤ (c₂ * T) ^ 2 := by
+        nlinarith [sq_nonneg ((C : ℝ) * y + B * x)]
+      have h2 : (c₁ * T) ^ 2 * (x : ℝ) ^ 2 ≤ (a : ℝ) ^ 2 * (x : ℝ) ^ 2 := by
+        gcongr
+      calc (c₁ * T * |(x : ℝ)|) ^ 2 = (c₁ * T) ^ 2 * (x : ℝ) ^ 2 := by
+            rw [mul_pow, sq_abs]
+        _ ≤ (c₂ * T) ^ 2 := h2.trans h1
+    have hmul : c₁ * T * |(x : ℝ)| ≤ c₂ * T := by
+      nlinarith [abs_nonneg (x : ℝ)]
+    rw [le_div_iff₀ hc₁]
+    nlinarith
+  have bound_entry_2 : ∀ (x y : ℤ),
+      ((C : ℝ) * y + B * x) ^ 2 + (a : ℝ) ^ 2 * x ^ 2 ≤ (c₂ * T) ^ 2 →
+      |(x : ℝ)| ≤ c₂ / c₁ →
+      |(y : ℝ)| ≤ (c₂ / c₁) * (1 + c₂ / c₁) := by
+    intro x y hxy hx
+    have hsum_sq : ((C : ℝ) * y + B * x) ^ 2 ≤ (c₂ * T) ^ 2 := by
+      nlinarith [sq_nonneg ((a : ℝ) * x)]
+    have hsum_abs : |(C : ℝ) * y + B * x| ≤ c₂ * T :=
+      abs_le.mpr (abs_le_of_sq_le_sq' hsum_sq hc₂T_nonneg)
+    have hCy : (C : ℝ) * |(y : ℝ)| ≤ (c₂ * T) * (1 + c₂ / c₁) := by
+      have h1 : (C : ℝ) * |(y : ℝ)| = |(C : ℝ) * y| := by
+        rw [abs_mul, abs_of_pos hC_pos]
+      have h2 : |(C : ℝ) * y| ≤ |(C : ℝ) * y + B * x| + |-(B : ℝ) * x| := by
+        calc |(C : ℝ) * y| = |((C : ℝ) * y + B * x) + (-(B : ℝ) * x)| := by ring_nf
+          _ ≤ |(C : ℝ) * y + B * x| + |-(B : ℝ) * x| := abs_add_le _ _
+      have h3 : |-(B : ℝ) * x| ≤ (c₂ * T) * (c₂ / c₁) := by
+        rw [abs_mul, abs_neg]
+        exact mul_le_mul hB_hi hx (abs_nonneg _) hc₂T_nonneg
+      linarith
+    have hc1_le : (c₁ * T) * |(y : ℝ)| ≤ (c₂ * T) * (1 + c₂ / c₁) :=
+      (mul_le_mul_of_nonneg_right hC_lo (abs_nonneg _)).trans hCy
+    rw [← le_div_iff₀' hc₁T] at hc1_le
+    calc |(y : ℝ)| ≤ (c₂ * T) * (1 + c₂ / c₁) / (c₁ * T) := hc1_le
+      _ = (c₂ / c₁) * (1 + c₂ / c₁) := by field_simp [hc₁.ne', hT.ne']
+  have hg : |(g : ℝ)| ≤ c₂ / c₁ := bound_entry_1 g i (by linarith)
+  have hh : |(h : ℝ)| ≤ c₂ / c₁ := bound_entry_1 h j (by linarith)
+  have hi : |(i : ℝ)| ≤ (c₂ / c₁) * (1 + c₂ / c₁) := bound_entry_2 g i (by linarith) hg
+  have hj : |(j : ℝ)| ≤ (c₂ / c₁) * (1 + c₂ / c₁) := bound_entry_2 h j (by linarith) hh
+  exact ⟨hg, hh, hi, hj⟩
+
+/-- Transformation of a binary quadratic form $(A, B, C)$ by
+$\begin{pmatrix} g & h \\ i & j \end{pmatrix}$. -/
+@[expose] def quadFormApply (A B C g h i j : ℤ) : ℤ × ℤ × ℤ :=
+  (g ^ 2 * A + 2 * g * i * B + i ^ 2 * C,
+   g * h * A + (g * j + h * i) * B + i * j * C,
+   h ^ 2 * A + 2 * h * j * B + j ^ 2 * C)
+
+/-- **Lemma 5.10** (`eq:fincK`): for a fixed binary quadratic form $(A, B, C)$ of discriminant
+$-4 a^2$ ($A C - B^2 = a^2$) in the dyadic range $c_1 T \le a, C$ and $|B|, C \le c_2 T$, the
+number of equivalent forms $(A', B', C')$ with $A', C' \le c_2 T$ is $O_{c_1, c_2}(1)$,
+explicitly bounded by $(2 K_1 + 1)^2 (2 K_2 + 1)^2$ where $K_1 = \lfloor c_2 / c_1 \rfloor$
+and $K_2 = \lfloor (c_2 / c_1)(1 + c_2 / c_1) \rfloor$. -/
+theorem lemma_5_10 {c₁ c₂ T : ℝ} (hc₁ : 0 < c₁) (hT : 0 < T)
+    {A B C a : ℤ} (hdisc : A * C - B ^ 2 = a ^ 2)
+    (ha_lo : c₁ * T ≤ a) (hC_lo : c₁ * T ≤ C)
+    (hB_hi : |(B : ℝ)| ≤ c₂ * T) (hC_hi : (C : ℝ) ≤ c₂ * T)
+    (S : Finset (ℤ × ℤ × ℤ))
+    (hS : ∀ f' ∈ S, ∃ g h i j : ℤ,
+      f' = quadFormApply A B C g h i j ∧ (f'.1 : ℝ) ≤ c₂ * T ∧ (f'.2.2 : ℝ) ≤ c₂ * T) :
+    S.card ≤ (2 * Nat.floor (c₂ / c₁) + 1) ^ 2 *
+      (2 * Nat.floor ((c₂ / c₁) * (1 + c₂ / c₁)) + 1) ^ 2 := by
+  let K₁ : ℤ := Nat.floor (c₂ / c₁)
+  let K₂ : ℤ := Nat.floor ((c₂ / c₁) * (1 + c₂ / c₁))
+  let I₁ : Finset ℤ := Finset.Icc (-K₁) K₁
+  let I₂ : Finset ℤ := Finset.Icc (-K₂) K₂
+  let box : Finset (ℤ × ℤ × ℤ) :=
+    (I₁ ×ˢ I₁ ×ˢ I₂ ×ˢ I₂).image fun p ↦ quadFormApply A B C p.1 p.2.1 p.2.2.1 p.2.2.2
+  have hsub : S ⊆ box := by
+    intro f' hf'
+    rcases hS f' hf' with ⟨g, h, i, j, rfl, hA'_hi, hC'_hi⟩
+    have hbd := lemma_5_10_matrix_bound hc₁ hT hdisc rfl rfl ha_lo hC_lo hB_hi hC_hi
+      hA'_hi hC'_hi
+    have hc₂_nonneg : 0 ≤ c₂ / c₁ :=
+      div_nonneg (nonneg_of_mul_nonneg_left (le_trans (abs_nonneg _) hB_hi) hT) hc₁.le
+    have h1 : ∀ {x : ℤ} {r : ℝ}, 0 ≤ r → |(x : ℝ)| ≤ r →
+        x ∈ Finset.Icc (-(Nat.floor r : ℤ)) (Nat.floor r : ℤ) := by
+      intro x r _ hxr
+      rw [Finset.mem_Icc]
+      have hle : x ≤ Nat.floor r := by
+        rw [← Int.lt_add_one_iff]
+        have : (x : ℝ) < (Nat.floor r : ℝ) + 1 :=
+          lt_of_le_of_lt (le_trans (le_abs_self _) hxr) (Nat.lt_floor_add_one r)
+        exact_mod_cast this
+      have hge : -(Nat.floor r : ℤ) ≤ x := by
+        rw [neg_le, ← Int.lt_add_one_iff]
+        have : (-x : ℝ) < (Nat.floor r : ℝ) + 1 := by
+          have := neg_le_abs (x : ℝ)
+          linarith [Nat.lt_floor_add_one r]
+        exact_mod_cast this
+      exact ⟨hge, hle⟩
+    refine Finset.mem_image.mpr ⟨(g, h, i, j), ?_, rfl⟩
+    simp only [Finset.mem_product, I₁, I₂, K₁, K₂]
+    exact ⟨h1 hc₂_nonneg hbd.1, h1 hc₂_nonneg hbd.2.1,
+      h1 (mul_nonneg hc₂_nonneg (by linarith)) hbd.2.2.1,
+      h1 (mul_nonneg hc₂_nonneg (by linarith)) hbd.2.2.2⟩
+  have hcard1 : I₁.card = 2 * Nat.floor (c₂ / c₁) + 1 := by
+    simp only [I₁, Int.card_Icc, K₁]
+    omega
+  have hcard2 : I₂.card = 2 * Nat.floor ((c₂ / c₁) * (1 + c₂ / c₁)) + 1 := by
+    simp only [I₂, Int.card_Icc, K₂]
+    omega
+  calc S.card ≤ box.card := Finset.card_le_card hsub
+    _ ≤ (I₁ ×ˢ I₁ ×ˢ I₂ ×ˢ I₂).card := Finset.card_image_le
+    _ = I₁.card ^ 2 * I₂.card ^ 2 := by
+        simp only [Finset.card_product]; ring
+    _ = (2 * Nat.floor (c₂ / c₁) + 1) ^ 2 *
+          (2 * Nat.floor ((c₂ / c₁) * (1 + c₂ / c₁)) + 1) ^ 2 := by
+        rw [hcard1, hcard2]
 
 end Papers.arxiv_1205_4416
