@@ -1313,4 +1313,60 @@ theorem lemma_4_3_large_q_from_h3Ball {Γ₀ : Type*}
   rw [← hT₁_eq] at hspec hmain
   linarith
 
+/-- **Section 6.1 Major-Arc Coset Equidistribution from `h3Dist` Ball Counting**:
+Discharges the `hatFuncFT`-weighted coset equidistribution bound (`E_coset`) required by
+`majorArc_singularSeries_approx` and `full_dispersion_circle_method_to_MainTheorem` directly
+from `lemma_4_1_spec0_from_h3Ball`, using `0 ≤ hatFuncFT ≤ 1` (`hatFuncFT_nonneg`,
+`hatFuncFT_le_one`). -/
+theorem majorArc_coset_equidist_from_h3Ball
+    (Γ_q Γ_1 : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (g_q g_1 : ℝ → Matrix.SpecialLinearGroup (Fin 2) ℂ)
+    (val : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℝ)
+    (N K₀ I_q R δ Θ₀ C_main C_err C_mix : ℝ)
+    (hIq : 1 ≤ I_q) (hR : 1 ≤ R)
+    (hδ0 : 0 ≤ δ) (hδ2 : δ ≤ 2) (hΘ0 : 0 ≤ Θ₀) (hΘδ : Θ₀ < δ)
+    (hC_main : 0 ≤ C_main) (hC_err : 0 ≤ C_err)
+    (hg_q : ∀ η : ℝ, 0 < η → η ≤ 1 →
+      h3Dist (h3Act (g_q η) h3Basepoint) h3Basepoint ≤ η)
+    (hg_1 : ∀ η : ℝ, 0 < η → η ≤ 1 →
+      h3Dist (h3Act (g_1 η) h3Basepoint) h3Basepoint ≤ η)
+    (hcount_q : ∀ r : ℝ, 0 ≤ r →
+      |((Γ_q.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (hcount_1 : ∀ r : ℝ, 0 ≤ r →
+      |((Γ_1.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (N_q N_1 H_q H_1 : ℂ)
+    (hH_q : H_q = ∑ g ∈ Γ_q,
+      if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R
+      then ((hatFuncFT (K₀ / N * val g) : ℝ) : ℂ) else 0)
+    (hH_1 : H_1 = ∑ g ∈ Γ_1,
+      if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R
+      then ((hatFuncFT (K₀ / N * val g) : ℝ) : ℂ) else 0)
+    (hN_q : ∀ η : ℝ, 0 < η → η ≤ 1 → N_q = ∑ g ∈ Γ_q,
+      if h3Dist (h3Act (g_q η * g) h3Basepoint) h3Basepoint ≤ R
+      then ((hatFuncFT (K₀ / N * val g) : ℝ) : ℂ) else 0)
+    (hN_1 : ∀ η : ℝ, 0 < η → η ≤ 1 → N_1 = ∑ g ∈ Γ_1,
+      if h3Dist (h3Act (g_1 η * g) h3Basepoint) h3Basepoint ≤ R
+      then ((hatFuncFT (K₀ / N * val g) : ℝ) : ℂ) else 0)
+    (hmix : ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ‖H_q - (1 / (I_q : ℂ)) * H_1‖ ≤
+        C_mix * (Real.exp R) ^ (δ - (δ - Θ₀)) * η ^ (-(10 : ℝ))) :
+    let Y : ℝ := Real.exp R
+    let ε : ℝ := δ - Θ₀
+    let C_bdry : ℝ := C_main * (Real.exp 2 + 1) * δ + 2 * C_err * Real.exp 2
+    ‖N_q - (1 / (I_q : ℂ)) * N_1‖ ≤ (4 * C_bdry + C_mix) * Y ^ (δ - ε / 11) := by
+  have hw : ∀ g : Matrix.SpecialLinearGroup (Fin 2) ℂ,
+      ‖((hatFuncFT (K₀ / N * val g) : ℝ) : ℂ)‖ ≤ 1 := by
+    intro g
+    rw [Complex.norm_real, Real.norm_of_nonneg (hatFuncFT_nonneg _)]
+    exact hatFuncFT_le_one _
+  exact lemma_4_1_spec0_from_h3Ball Γ_q Γ_1 g_q g_1
+    (fun g ↦ ((hatFuncFT (K₀ / N * val g) : ℝ) : ℂ))
+    (fun g ↦ ((hatFuncFT (K₀ / N * val g) : ℝ) : ℂ))
+    I_q R δ Θ₀ C_main C_err C_mix
+    hIq hR hδ0 hδ2 hΘ0 hΘδ hC_main hC_err
+    (fun g _ ↦ hw g) (fun g _ ↦ hw g)
+    hg_q hg_1 hcount_q hcount_1 N_q N_1 H_q H_1 hH_q hH_1 hN_q hN_1 hmix
+
 end Papers.arxiv_1205_4416
