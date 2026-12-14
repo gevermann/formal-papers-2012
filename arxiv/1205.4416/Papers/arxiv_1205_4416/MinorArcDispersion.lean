@@ -573,4 +573,286 @@ theorem minorArc_pairExpSum_integral_bound {ι : Type*} (Q₁ Q₂ : ℕ) (F : F
           rw [intervalIntegral.integral_const, smul_eq_mul]
     _ = 2 * B q * (D_bound q + O_bound q) := by ring
 
+private lemma addCharMod_add (q : ℕ) (x y : ℤ) :
+    addCharMod q (x + y) = addCharMod q x * addCharMod q y := by
+  unfold addCharMod
+  rw [← Complex.exp_add]
+  congr 1
+  push_cast
+  ring
+
+private lemma addCharMod_eq_of_dvd {q : ℕ} (hq : 1 ≤ q) {x y : ℤ} (h : (q : ℤ) ∣ x - y) :
+    addCharMod q x = addCharMod q y := by
+  rcases h with ⟨t, ht⟩
+  have hx : x = y + (q : ℤ) * t := by linarith
+  have hqC : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  rw [hx, addCharMod_add]
+  have h1 : addCharMod q ((q : ℤ) * t) = 1 := by
+    unfold addCharMod
+    trans Complex.exp ((t : ℂ) * (2 * Real.pi * Complex.I))
+    · congr 1; push_cast; field_simp [hqC]
+    · exact Complex.exp_int_mul_two_pi_mul_I t
+  rw [h1, mul_one]
+
+private lemma geomSum_addCharMod {q : ℕ} (hq : 1 ≤ q) (d : ℤ) :
+    (∑ n ∈ Finset.range q, addCharMod q (n * d)) = if (q : ℤ) ∣ d then (q : ℂ) else 0 := by
+  let ζ : ℂ := addCharMod q d
+  have hterm : ∀ n : ℕ, addCharMod q ((n : ℤ) * d) = ζ ^ n := by
+    intro n
+    unfold ζ addCharMod
+    rw [← Complex.exp_nat_mul]
+    congr 1
+    push_cast
+    ring
+  simp_rw [hterm]
+  by_cases hd : (q : ℤ) ∣ d
+  · simp only [hd, ↓reduceIte]
+    have hζ : ζ = 1 := by
+      have h1 := addCharMod_eq_of_dvd hq (x := d) (y := 0) (by simpa using hd)
+      simpa [ζ, addCharMod] using h1
+    simp [hζ]
+  · simp only [hd, ↓reduceIte]
+    have hζ_ne : ζ ≠ 1 := by
+      intro h1
+      unfold ζ addCharMod at h1
+      rw [Complex.exp_eq_one_iff] at h1
+      rcases h1 with ⟨k, hk⟩
+      have hqC : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+      have h2pi : (2 * ↑Real.pi * Complex.I : ℂ) ≠ 0 := by
+        simp [Real.pi_ne_zero, Complex.I_ne_zero]
+      have hC : (d : ℂ) = (k : ℂ) * (q : ℂ) := by
+        have hmul : 2 * ↑Real.pi * Complex.I * (d : ℂ) =
+            (k : ℂ) * (2 * ↑Real.pi * Complex.I) * (q : ℂ) := by
+          have hk' : 2 * ↑Real.pi * Complex.I * (d : ℂ) / (q : ℂ) =
+              (k : ℂ) * (2 * ↑Real.pi * Complex.I) := by
+            simpa using hk
+          calc 2 * ↑Real.pi * Complex.I * (d : ℂ)
+              = (2 * ↑Real.pi * Complex.I * (d : ℂ) / (q : ℂ)) * (q : ℂ) := by
+                  field_simp [hqC]
+            _ = (k : ℂ) * (2 * ↑Real.pi * Complex.I) * (q : ℂ) := by
+                  rw [hk']
+        exact mul_left_cancel₀ h2pi (by linear_combination hmul)
+      have hZ : d = k * (q : ℤ) := by
+        have hre := congr_arg Complex.re hC
+        simp only [Complex.intCast_re, Complex.mul_re, Complex.natCast_re, Complex.intCast_im,
+          Complex.natCast_im, mul_zero, sub_zero] at hre
+        exact_mod_cast hre
+      exact hd ⟨k, by linarith⟩
+    rw [geom_sum_eq hζ_ne]
+    have hζq : ζ ^ q = 1 := by
+      unfold ζ addCharMod
+      rw [← Complex.exp_nat_mul]
+      have hqC : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+      trans Complex.exp ((d : ℂ) * (2 * Real.pi * Complex.I))
+      · congr 1; field_simp [hqC]
+      · exact Complex.exp_int_mul_two_pi_mul_I d
+    rw [hζq, sub_self, zero_div]
+
+/-- **Section 9 Incomplete-Sum Completion Identity (`eq:RfuNew`, `Apoll19.tex:4459-4486`)**:
+For any $q_0 \ge 1$, quadratic form $f(x, y) = A x^2 + 2 B x y + C y^2$, and finitely
+supported weight $W : \mathbb{Z} \times \mathbb{Z} \to \mathbb{C}$ on $S$, the incomplete
+exponential sum $\sum_{(x, y) \in S} W(x, y) \, e_{q_0}(r u_0 f(x, y))$ expands exactly
+in terms of the discrete Fourier coefficients
+$\lambda(n, m) = \sum_{(x, y) \in S} W(x, y) \, e_{q_0}(-n x - m y)$ and the complete
+quadratic sums $\mathcal{S}_f(q_0, r u_0; n, m)$. -/
+theorem incomplete_sum_completion (q₀ : ℕ) (hq₀ : 1 ≤ q₀)
+    (A B C r u₀ : ℤ) (S : Finset (ℤ × ℤ)) (W : ℤ × ℤ → ℂ) :
+    ∑ p ∈ S, W p *
+        addCharMod q₀ (r * u₀ * (A * p.1 ^ 2 + 2 * B * p.1 * p.2 + C * p.2 ^ 2)) =
+      ∑ n ∈ Finset.range q₀, ∑ m ∈ Finset.range q₀,
+        (∑ p ∈ S, W p * addCharMod q₀ (-((n : ℤ) * p.1) - (m : ℤ) * p.2)) *
+          expSumQuad A B C q₀ (r * u₀) n m := by
+  have hq₀_ne : (q₀ : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  have hterm : ∀ n m : ℕ,
+      (∑ p ∈ S, W p * addCharMod q₀ (-((n : ℤ) * p.1) - (m : ℤ) * p.2)) *
+        expSumQuad A B C q₀ (r * u₀) n m =
+      ∑ p ∈ S, W p * (1 / (q₀ : ℂ) ^ 2) *
+        ∑ k ∈ Finset.range q₀, ∑ ℓ ∈ Finset.range q₀,
+          addCharMod q₀ (r * u₀ * (A * (k : ℤ) ^ 2 + 2 * B * (k : ℤ) * (ℓ : ℤ) +
+            C * (ℓ : ℤ) ^ 2)) *
+          addCharMod q₀ ((n : ℤ) * ((k : ℤ) - p.1)) *
+          addCharMod q₀ ((m : ℤ) * ((ℓ : ℤ) - p.2)) := by
+    intro n m
+    unfold expSumQuad
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun p _ ↦ ?_
+    simp_rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
+    calc W p * addCharMod q₀ (-((n : ℤ) * p.1) - (m : ℤ) * p.2) * ((1 / (q₀ : ℂ) ^ 2) *
+          addCharMod q₀ (r * u₀ * (A * (k : ℤ) ^ 2 + 2 * B * (k : ℤ) * (ℓ : ℤ) +
+            C * (ℓ : ℤ) ^ 2) + (n : ℤ) * (k : ℤ) + (m : ℤ) * (ℓ : ℤ)))
+        = W p * (1 / (q₀ : ℂ) ^ 2) *
+            (addCharMod q₀ (r * u₀ * (A * (k : ℤ) ^ 2 + 2 * B * (k : ℤ) * (ℓ : ℤ) +
+              C * (ℓ : ℤ) ^ 2)) *
+              (addCharMod q₀ ((n : ℤ) * (k : ℤ) + (m : ℤ) * (ℓ : ℤ)) *
+               addCharMod q₀ (-((n : ℤ) * p.1) - (m : ℤ) * p.2))) := by
+          rw [show r * u₀ * (A * (k : ℤ) ^ 2 + 2 * B * (k : ℤ) * (ℓ : ℤ) +
+              C * (ℓ : ℤ) ^ 2) + (n : ℤ) * (k : ℤ) + (m : ℤ) * (ℓ : ℤ) =
+              r * u₀ * (A * (k : ℤ) ^ 2 + 2 * B * (k : ℤ) * (ℓ : ℤ) +
+                C * (ℓ : ℤ) ^ 2) + ((n : ℤ) * (k : ℤ) + (m : ℤ) * (ℓ : ℤ)) by ring,
+            addCharMod_add]
+          ring
+      _ = W p * (1 / (q₀ : ℂ) ^ 2) *
+            (addCharMod q₀ (r * u₀ * (A * (k : ℤ) ^ 2 + 2 * B * (k : ℤ) * (ℓ : ℤ) +
+              C * (ℓ : ℤ) ^ 2)) *
+            addCharMod q₀ ((n : ℤ) * ((k : ℤ) - p.1)) *
+            addCharMod q₀ ((m : ℤ) * ((ℓ : ℤ) - p.2))) := by
+          rw [← addCharMod_add, show ((n : ℤ) * (k : ℤ) + (m : ℤ) * (ℓ : ℤ)) +
+              (-((n : ℤ) * p.1) - (m : ℤ) * p.2) =
+              (n : ℤ) * ((k : ℤ) - p.1) + (m : ℤ) * ((ℓ : ℤ) - p.2) by ring,
+            addCharMod_add]
+          ring
+  simp_rw [hterm]
+  let F : (ℤ × ℤ) → ℕ → ℕ → ℕ → ℕ → ℂ := fun p n m k ℓ ↦
+    W p * (1 / (q₀ : ℂ) ^ 2) *
+      (addCharMod q₀ (r * u₀ * (A * (k : ℤ) ^ 2 + 2 * B * (k : ℤ) * (ℓ : ℤ) +
+        C * (ℓ : ℤ) ^ 2)) *
+        addCharMod q₀ ((n : ℤ) * ((k : ℤ) - p.1)) *
+        addCharMod q₀ ((m : ℤ) * ((ℓ : ℤ) - p.2)))
+  have hswap_inner :
+      (∑ n ∈ Finset.range q₀, ∑ m ∈ Finset.range q₀, ∑ p ∈ S,
+        W p * (1 / (q₀ : ℂ) ^ 2) *
+          ∑ k ∈ Finset.range q₀, ∑ ℓ ∈ Finset.range q₀,
+            addCharMod q₀ (r * u₀ * (A * (k : ℤ) ^ 2 + 2 * B * (k : ℤ) * (ℓ : ℤ) +
+              C * (ℓ : ℤ) ^ 2)) *
+            addCharMod q₀ ((n : ℤ) * ((k : ℤ) - p.1)) *
+            addCharMod q₀ ((m : ℤ) * ((ℓ : ℤ) - p.2))) =
+      ∑ p ∈ S, W p * (1 / (q₀ : ℂ) ^ 2) *
+        ∑ k ∈ Finset.range q₀, ∑ ℓ ∈ Finset.range q₀,
+          addCharMod q₀ (r * u₀ * (A * (k : ℤ) ^ 2 + 2 * B * (k : ℤ) * (ℓ : ℤ) +
+            C * (ℓ : ℤ) ^ 2)) *
+          ((∑ n ∈ Finset.range q₀, addCharMod q₀ ((n : ℤ) * ((k : ℤ) - p.1))) *
+           (∑ m ∈ Finset.range q₀, addCharMod q₀ ((m : ℤ) * ((ℓ : ℤ) - p.2)))) := by
+    calc (∑ n ∈ Finset.range q₀, ∑ m ∈ Finset.range q₀, ∑ p ∈ S,
+            W p * (1 / (q₀ : ℂ) ^ 2) *
+              ∑ k ∈ Finset.range q₀, ∑ ℓ ∈ Finset.range q₀,
+                addCharMod q₀ (r * u₀ * (A * (k : ℤ) ^ 2 + 2 * B * (k : ℤ) * (ℓ : ℤ) +
+                  C * (ℓ : ℤ) ^ 2)) *
+                addCharMod q₀ ((n : ℤ) * ((k : ℤ) - p.1)) *
+                addCharMod q₀ ((m : ℤ) * ((ℓ : ℤ) - p.2)))
+        = ∑ n ∈ Finset.range q₀, ∑ m ∈ Finset.range q₀, ∑ p ∈ S,
+            ∑ k ∈ Finset.range q₀, ∑ ℓ ∈ Finset.range q₀, F p n m k ℓ := by
+          refine Finset.sum_congr rfl fun n _ ↦ Finset.sum_congr rfl fun m _ ↦
+            Finset.sum_congr rfl fun p _ ↦ ?_
+          rw [Finset.mul_sum]
+          refine Finset.sum_congr rfl fun k _ ↦ ?_
+          rw [Finset.mul_sum]
+      _ = ∑ n ∈ Finset.range q₀, ∑ p ∈ S, ∑ m ∈ Finset.range q₀,
+            ∑ k ∈ Finset.range q₀, ∑ ℓ ∈ Finset.range q₀, F p n m k ℓ :=
+          Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
+      _ = ∑ p ∈ S, ∑ n ∈ Finset.range q₀, ∑ m ∈ Finset.range q₀,
+            ∑ k ∈ Finset.range q₀, ∑ ℓ ∈ Finset.range q₀, F p n m k ℓ :=
+          Finset.sum_comm
+      _ = ∑ p ∈ S, ∑ n ∈ Finset.range q₀, ∑ k ∈ Finset.range q₀,
+            ∑ m ∈ Finset.range q₀, ∑ ℓ ∈ Finset.range q₀, F p n m k ℓ :=
+          Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
+      _ = ∑ p ∈ S, ∑ n ∈ Finset.range q₀, ∑ k ∈ Finset.range q₀,
+            ∑ ℓ ∈ Finset.range q₀, ∑ m ∈ Finset.range q₀, F p n m k ℓ :=
+          Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦
+            Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
+      _ = ∑ p ∈ S, ∑ k ∈ Finset.range q₀, ∑ n ∈ Finset.range q₀,
+            ∑ ℓ ∈ Finset.range q₀, ∑ m ∈ Finset.range q₀, F p n m k ℓ :=
+          Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
+      _ = ∑ p ∈ S, ∑ k ∈ Finset.range q₀, ∑ ℓ ∈ Finset.range q₀,
+            ∑ n ∈ Finset.range q₀, ∑ m ∈ Finset.range q₀, F p n m k ℓ :=
+          Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
+      _ = ∑ p ∈ S, W p * (1 / (q₀ : ℂ) ^ 2) *
+            ∑ k ∈ Finset.range q₀, ∑ ℓ ∈ Finset.range q₀,
+              addCharMod q₀ (r * u₀ * (A * (k : ℤ) ^ 2 + 2 * B * (k : ℤ) * (ℓ : ℤ) +
+                C * (ℓ : ℤ) ^ 2)) *
+              ((∑ n ∈ Finset.range q₀, addCharMod q₀ ((n : ℤ) * ((k : ℤ) - p.1))) *
+               (∑ m ∈ Finset.range q₀, addCharMod q₀ ((m : ℤ) * ((ℓ : ℤ) - p.2)))) := by
+          refine Finset.sum_congr rfl fun p _ ↦ ?_
+          rw [Finset.mul_sum]
+          refine Finset.sum_congr rfl fun k _ ↦ ?_
+          rw [Finset.mul_sum]
+          refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
+          simp_rw [Finset.sum_mul, Finset.mul_sum]
+          refine Finset.sum_congr rfl fun n _ ↦ Finset.sum_congr rfl fun m _ ↦ ?_
+          dsimp only [F]; ring
+  rw [hswap_inner]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  simp_rw [geomSum_addCharMod hq₀]
+  let k₀ : ℕ := (p.1 % (q₀ : ℤ)).toNat
+  let ℓ₀ : ℕ := (p.2 % (q₀ : ℤ)).toNat
+  have hq₀Z : (0 : ℤ) < (q₀ : ℤ) := by exact_mod_cast hq₀
+  have hk₀_lt : k₀ < q₀ := by
+    have hm := Int.emod_lt_of_pos p.1 hq₀Z
+    have hnn : 0 ≤ p.1 % (q₀ : ℤ) := Int.emod_nonneg p.1 hq₀Z.ne'
+    omega
+  have hℓ₀_lt : ℓ₀ < q₀ := by
+    have hm := Int.emod_lt_of_pos p.2 hq₀Z
+    have hnn : 0 ≤ p.2 % (q₀ : ℤ) := Int.emod_nonneg p.2 hq₀Z.ne'
+    omega
+  have hk₀_dvd : (q₀ : ℤ) ∣ (k₀ : ℤ) - p.1 := by
+    have hnn : 0 ≤ p.1 % (q₀ : ℤ) := Int.emod_nonneg p.1 hq₀Z.ne'
+    have hkZ : (k₀ : ℤ) = p.1 % (q₀ : ℤ) := Int.toNat_of_nonneg hnn
+    rw [hkZ]
+    exact ⟨-(p.1 / (q₀ : ℤ)), by linarith [Int.mul_ediv_add_emod p.1 (q₀ : ℤ)]⟩
+  have hℓ₀_dvd : (q₀ : ℤ) ∣ (ℓ₀ : ℤ) - p.2 := by
+    have hnn : 0 ≤ p.2 % (q₀ : ℤ) := Int.emod_nonneg p.2 hq₀Z.ne'
+    have hℓZ : (ℓ₀ : ℤ) = p.2 % (q₀ : ℤ) := Int.toNat_of_nonneg hnn
+    rw [hℓZ]
+    exact ⟨-(p.2 / (q₀ : ℤ)), by linarith [Int.mul_ediv_add_emod p.2 (q₀ : ℤ)]⟩
+  have hk_uniq : ∀ k ∈ Finset.range q₀, (q₀ : ℤ) ∣ (k : ℤ) - p.1 → k = k₀ := by
+    intro k hk hd
+    have hk_lt : k < q₀ := Finset.mem_range.mp hk
+    have hdiff : (q₀ : ℤ) ∣ (k : ℤ) - (k₀ : ℤ) := by
+      have : (k : ℤ) - (k₀ : ℤ) = ((k : ℤ) - p.1) - ((k₀ : ℤ) - p.1) := by ring
+      rw [this]; exact dvd_sub hd hk₀_dvd
+    rcases hdiff with ⟨t, ht⟩
+    have h1 : -((q₀ : ℤ)) < (k : ℤ) - (k₀ : ℤ) ∧ (k : ℤ) - (k₀ : ℤ) < (q₀ : ℤ) := by omega
+    have ht0 : t = 0 := by nlinarith
+    subst ht0
+    omega
+  have hℓ_uniq : ∀ ℓ ∈ Finset.range q₀, (q₀ : ℤ) ∣ (ℓ : ℤ) - p.2 → ℓ = ℓ₀ := by
+    intro ℓ hℓ hd
+    have hℓ_lt : ℓ < q₀ := Finset.mem_range.mp hℓ
+    have hdiff : (q₀ : ℤ) ∣ (ℓ : ℤ) - (ℓ₀ : ℤ) := by
+      have : (ℓ : ℤ) - (ℓ₀ : ℤ) = ((ℓ : ℤ) - p.2) - ((ℓ₀ : ℤ) - p.2) := by ring
+      rw [this]; exact dvd_sub hd hℓ₀_dvd
+    rcases hdiff with ⟨t, ht⟩
+    have h1 : -((q₀ : ℤ)) < (ℓ : ℤ) - (ℓ₀ : ℤ) ∧ (ℓ : ℤ) - (ℓ₀ : ℤ) < (q₀ : ℤ) := by omega
+    have ht0 : t = 0 := by nlinarith
+    subst ht0
+    omega
+  have hsum_k :
+      (∑ k ∈ Finset.range q₀, ∑ ℓ ∈ Finset.range q₀,
+        addCharMod q₀ (r * u₀ * (A * (k : ℤ) ^ 2 + 2 * B * (k : ℤ) * (ℓ : ℤ) +
+          C * (ℓ : ℤ) ^ 2)) *
+        ((if (q₀ : ℤ) ∣ (k : ℤ) - p.1 then (q₀ : ℂ) else 0) *
+         (if (q₀ : ℤ) ∣ (ℓ : ℤ) - p.2 then (q₀ : ℂ) else 0))) =
+      addCharMod q₀ (r * u₀ * (A * (k₀ : ℤ) ^ 2 + 2 * B * (k₀ : ℤ) * (ℓ₀ : ℤ) +
+        C * (ℓ₀ : ℤ) ^ 2)) * (q₀ : ℂ) ^ 2 := by
+    rw [Finset.sum_eq_single k₀]
+    · rw [Finset.sum_eq_single ℓ₀]
+      · simp only [hk₀_dvd, hℓ₀_dvd, ↓reduceIte]
+        ring
+      · intro ℓ hℓ hne
+        have hnd : ¬ (q₀ : ℤ) ∣ (ℓ : ℤ) - p.2 := fun h ↦ hne (hℓ_uniq ℓ hℓ h)
+        simp [hnd]
+      · intro habs; exact False.elim (habs (Finset.mem_range.mpr hℓ₀_lt))
+    · intro k hk hne
+      have hnd : ¬ (q₀ : ℤ) ∣ (k : ℤ) - p.1 := fun h ↦ hne (hk_uniq k hk h)
+      simp [hnd]
+    · intro habs; exact False.elim (habs (Finset.mem_range.mpr hk₀_lt))
+  rw [hsum_k]
+  have hquad_mod :
+      addCharMod q₀ (r * u₀ * (A * (k₀ : ℤ) ^ 2 + 2 * B * (k₀ : ℤ) * (ℓ₀ : ℤ) +
+        C * (ℓ₀ : ℤ) ^ 2)) =
+      addCharMod q₀ (r * u₀ * (A * p.1 ^ 2 + 2 * B * p.1 * p.2 + C * p.2 ^ 2)) := by
+    refine addCharMod_eq_of_dvd hq₀ ?_
+    rcases hk₀_dvd with ⟨tk, htk⟩
+    rcases hℓ₀_dvd with ⟨tℓ, htℓ⟩
+    have hk_eq : (k₀ : ℤ) = p.1 + (q₀ : ℤ) * tk := by linarith
+    have hℓ_eq : (ℓ₀ : ℤ) = p.2 + (q₀ : ℤ) * tℓ := by linarith
+    rw [hk_eq, hℓ_eq]
+    refine ⟨r * u₀ * (A * (2 * p.1 * tk + (q₀ : ℤ) * tk ^ 2) +
+      2 * B * (p.1 * tℓ + p.2 * tk + (q₀ : ℤ) * tk * tℓ) +
+      C * (2 * p.2 * tℓ + (q₀ : ℤ) * tℓ ^ 2)), ?_⟩
+    ring
+  rw [hquad_mod]
+  field_simp [hq₀_ne]
+
 end Papers.arxiv_1205_4416
