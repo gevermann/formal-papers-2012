@@ -580,4 +580,163 @@ theorem sl2NormSq_sandwich_ge (g γ h : SpecialLinearGroup (Fin 2) ℂ) :
   rw [h1, sl2NormSq_inv, sl2NormSq_inv] at hle
   exact hle
 
+/-- Transitivity of $\mathrm{SL}_2(\mathbb{C})$ on $\mathbb{H}^3$: every $q \in \mathbb{H}^3$
+is in the orbit of the basepoint $j = (0, 1)$. -/
+theorem h3Act_exists_basepoint (q : H3Point) :
+    ∃ g : SpecialLinearGroup (Fin 2) ℂ, h3Act g h3Basepoint = q := by
+  let s : ℝ := Real.sqrt q.r
+  have hs_pos : 0 < s := Real.sqrt_pos.mpr q.hr
+  have hs_sq : s ^ 2 = q.r := Real.sq_sqrt q.hr.le
+  have hsC_ne : (s : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hs_pos.ne'
+  let M : Matrix (Fin 2) (Fin 2) ℂ := ![![(s : ℂ), q.z / (s : ℂ)], ![0, 1 / (s : ℂ)]]
+  have hdet : M.det = 1 := by
+    rw [Matrix.det_fin_two]
+    simp only [M, Matrix.cons_val_zero, Matrix.cons_val_one, mul_zero, sub_zero]
+    field_simp [hsC_ne]
+  let g : SpecialLinearGroup (Fin 2) ℂ := ⟨M, hdet⟩
+  refine ⟨g, ?_⟩
+  have hD : h3Denom g h3Basepoint = 1 / q.r := by
+    have hns : Complex.normSq (1 / (s : ℂ)) = 1 / q.r := by
+      rw [Complex.normSq_div, Complex.normSq_one, Complex.normSq_ofReal, ← sq, hs_sq]
+    simp only [h3Denom, g, M, h3Basepoint, Matrix.cons_val_one, Matrix.cons_val_zero,
+      Complex.normSq_zero, mul_zero, zero_add, one_pow]
+    simpa [one_div] using hns
+  ext
+  · have hmul : (q.z / (s : ℂ)) * starRingEnd ℂ (1 / (s : ℂ)) = q.z / (q.r : ℂ) := by
+      have hconj : starRingEnd ℂ (1 / (s : ℂ)) = 1 / (s : ℂ) := by
+        rw [map_div₀, map_one, Complex.conj_ofReal]
+      rw [hconj]
+      calc (q.z / (s : ℂ)) * (1 / (s : ℂ))
+          = q.z / ((s : ℂ) ^ 2) := by ring
+        _ = q.z / (q.r : ℂ) := by
+            rw [show (s : ℂ) ^ 2 = ((s ^ 2 : ℝ) : ℂ) by push_cast; rfl, hs_sq]
+    have hqr_ne : (q.r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr q.hr.ne'
+    dsimp only [h3Act]
+    rw [hD]
+    simp only [g, M, h3Basepoint, Matrix.cons_val_zero, Matrix.cons_val_one,
+      mul_zero, zero_add, one_pow, Complex.ofReal_one, mul_one, map_zero]
+    rw [hmul]
+    push_cast
+    field_simp [hqr_ne]
+    ring
+  · dsimp only [h3Act]
+    rw [hD]
+    simp [h3Basepoint]
+
+private lemma h3Dist_triangle_basepoint (p r : H3Point) :
+    h3Dist p r ≤ h3Dist p h3Basepoint + h3Dist h3Basepoint r := by
+  let c₁ := h3CoshDist p h3Basepoint
+  let c₂ := h3CoshDist h3Basepoint r
+  let c₃ := h3CoshDist p r
+  have hc₁ : 1 ≤ c₁ := one_le_h3CoshDist p h3Basepoint
+  have hc₂ : 1 ≤ c₂ := one_le_h3CoshDist h3Basepoint r
+  have hc₃ : 1 ≤ c₃ := one_le_h3CoshDist p r
+  let s₁ := Real.sqrt (c₁ ^ 2 - 1)
+  let s₂ := Real.sqrt (c₂ ^ 2 - 1)
+  let s₃ := Real.sqrt (c₃ ^ 2 - 1)
+  have hs₁_sq : s₁ ^ 2 = c₁ ^ 2 - 1 := Real.sq_sqrt (by nlinarith)
+  have hs₂_sq : s₂ ^ 2 = c₂ ^ 2 - 1 := Real.sq_sqrt (by nlinarith)
+  have hs₁_nn : 0 ≤ s₁ := Real.sqrt_nonneg _
+  have hs₂_nn : 0 ≤ s₂ := Real.sqrt_nonneg _
+  have hs₃_nn : 0 ≤ s₃ := Real.sqrt_nonneg _
+  have hcosh_le : c₃ ≤ c₁ * c₂ + s₁ * s₂ := by
+    let u₁ : ℝ := ‖p.z‖
+    let u₂ : ℝ := ‖r.z‖
+    have hu₁_sq : Complex.normSq p.z = u₁ ^ 2 := Complex.normSq_eq_norm_sq p.z
+    have hu₂_sq : Complex.normSq r.z = u₂ ^ 2 := Complex.normSq_eq_norm_sq r.z
+    have hnorm_sub : Complex.normSq (p.z - r.z) ≤ (u₁ + u₂) ^ 2 := by
+      rw [Complex.normSq_eq_norm_sq]
+      have htri : ‖p.z - r.z‖ ≤ u₁ + u₂ := norm_sub_le p.z r.z
+      exact pow_le_pow_left₀ (norm_nonneg _) htri 2
+    have hr₁ : 0 < p.r := p.hr
+    have hr₂ : 0 < r.r := r.hr
+    let a₁ : ℝ := (u₁ ^ 2 + p.r ^ 2 - 1) / (2 * p.r)
+    let b₁ : ℝ := u₁ / p.r
+    let a₂ : ℝ := (u₂ ^ 2 + r.r ^ 2 - 1) / (2 * r.r)
+    let b₂ : ℝ := -u₂ / r.r
+    have hc₁_eq : c₁ = (u₁ ^ 2 + p.r ^ 2 + 1) / (2 * p.r) := by
+      dsimp only [c₁, h3CoshDist, h3Basepoint]
+      rw [sub_zero, hu₁_sq]
+      field_simp [hr₁.ne']
+      ring
+    have hc₂_eq : c₂ = (u₂ ^ 2 + r.r ^ 2 + 1) / (2 * r.r) := by
+      dsimp only [c₂, h3CoshDist, h3Basepoint]
+      rw [zero_sub, Complex.normSq_neg, hu₂_sq]
+      field_simp [hr₂.ne']
+      ring
+    have hab₁ : a₁ ^ 2 + b₁ ^ 2 = c₁ ^ 2 - 1 := by
+      rw [hc₁_eq]
+      dsimp only [a₁, b₁]
+      field_simp [hr₁.ne']
+      ring
+    have hab₂ : a₂ ^ 2 + b₂ ^ 2 = c₂ ^ 2 - 1 := by
+      rw [hc₂_eq]
+      dsimp only [a₂, b₂]
+      field_simp [hr₂.ne']
+      ring
+    have hc₃_le : c₃ ≤ ((u₁ + u₂) ^ 2 + p.r ^ 2 + r.r ^ 2) / (2 * p.r * r.r) := by
+      dsimp only [c₃, h3CoshDist]
+      have heq : 1 + (Complex.normSq (p.z - r.z) + (p.r - r.r) ^ 2) / (2 * p.r * r.r) =
+          (Complex.normSq (p.z - r.z) + p.r ^ 2 + r.r ^ 2) / (2 * p.r * r.r) := by
+        field_simp [hr₁.ne', hr₂.ne']
+        ring
+      rw [heq]
+      gcongr
+    have hc₃_id : ((u₁ + u₂) ^ 2 + p.r ^ 2 + r.r ^ 2) / (2 * p.r * r.r) =
+        c₁ * c₂ - (a₁ * a₂ + b₁ * b₂) := by
+      rw [hc₁_eq, hc₂_eq]
+      dsimp only [a₁, b₁, a₂, b₂]
+      field_simp [hr₁.ne', hr₂.ne']
+      ring
+    have hcs_sq : (a₁ * a₂ + b₁ * b₂) ^ 2 ≤ (s₁ * s₂) ^ 2 := by
+      have h1 : (a₁ * a₂ + b₁ * b₂) ^ 2 ≤ (a₁ ^ 2 + b₁ ^ 2) * (a₂ ^ 2 + b₂ ^ 2) := by
+        nlinarith [sq_nonneg (a₁ * b₂ - a₂ * b₁)]
+      rw [hab₁, hab₂, ← hs₁_sq, ← hs₂_sq, ← mul_pow] at h1
+      exact h1
+    have hcs : -(a₁ * a₂ + b₁ * b₂) ≤ s₁ * s₂ := by
+      have hbounds := abs_le_of_sq_le_sq' hcs_sq (mul_nonneg hs₁_nn hs₂_nn)
+      linarith [hbounds.1]
+    linarith
+  have hE_le : c₃ + s₃ ≤ (c₁ + s₁) * (c₂ + s₂) := by
+    let c' := c₁ * c₂ + s₁ * s₂
+    have hc'_sq : c' ^ 2 - 1 = (c₁ * s₂ + c₂ * s₁) ^ 2 := by
+      dsimp only [c']
+      calc (c₁ * c₂ + s₁ * s₂) ^ 2 - 1
+          = c₁ ^ 2 * c₂ ^ 2 + 2 * c₁ * c₂ * s₁ * s₂ + s₁ ^ 2 * s₂ ^ 2 - 1 := by ring
+        _ = c₁ ^ 2 * c₂ ^ 2 + 2 * c₁ * c₂ * s₁ * s₂ + (c₁ ^ 2 - 1) * (c₂ ^ 2 - 1) - 1 := by
+            rw [hs₁_sq, hs₂_sq]
+        _ = c₁ ^ 2 * (c₂ ^ 2 - 1) + c₂ ^ 2 * (c₁ ^ 2 - 1) + 2 * c₁ * c₂ * s₁ * s₂ := by ring
+        _ = c₁ ^ 2 * s₂ ^ 2 + c₂ ^ 2 * s₁ ^ 2 + 2 * c₁ * c₂ * s₁ * s₂ := by
+            rw [hs₁_sq, hs₂_sq]
+        _ = (c₁ * s₂ + c₂ * s₁) ^ 2 := by ring
+    have hs'_nn : 0 ≤ c₁ * s₂ + c₂ * s₁ := by positivity
+    have hs'_eq : Real.sqrt (c' ^ 2 - 1) = c₁ * s₂ + c₂ * s₁ := by
+      rw [hc'_sq, Real.sqrt_sq hs'_nn]
+    have hs₃_le : s₃ ≤ Real.sqrt (c' ^ 2 - 1) := by
+      apply Real.sqrt_le_sqrt
+      have hc'_nn : 0 ≤ c' := by positivity
+      nlinarith
+    have hE' : c' + Real.sqrt (c' ^ 2 - 1) = (c₁ + s₁) * (c₂ + s₂) := by
+      rw [hs'_eq]
+      dsimp only [c']
+      ring
+    linarith
+  have hE₃_pos : 0 < c₃ + s₃ := by positivity
+  have hE₁_pos : 0 < c₁ + s₁ := by positivity
+  have hE₂_pos : 0 < c₂ + s₂ := by positivity
+  dsimp only [h3Dist]
+  rw [Real.arcosh, Real.arcosh, Real.arcosh]
+  rw [← Real.log_mul hE₁_pos.ne' hE₂_pos.ne']
+  exact Real.log_le_log hE₃_pos hE_le
+
+/-- Triangle inequality for the hyperbolic distance $d(p, r) \le d(p, q) + d(q, r)$ on
+$\mathbb{H}^3$. -/
+theorem h3Dist_triangle (p q r : H3Point) :
+    h3Dist p r ≤ h3Dist p q + h3Dist q r := by
+  obtain ⟨g, hg⟩ := h3Act_exists_basepoint q
+  have hq : h3Act g⁻¹ q = h3Basepoint := by
+    rw [← hg, ← h3Act_mul, inv_mul_cancel, h3Act_one]
+  rw [← h3Dist_h3Act g⁻¹ p r, ← h3Dist_h3Act g⁻¹ p q, ← h3Dist_h3Act g⁻¹ q r, hq]
+  exact h3Dist_triangle_basepoint (h3Act g⁻¹ p) (h3Act g⁻¹ r)
+
 end Papers.arxiv_1205_4416
