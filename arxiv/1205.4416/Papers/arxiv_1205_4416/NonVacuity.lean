@@ -273,4 +273,10 @@ example : inVarjuAk (2 ^ 8 * 3 * 5) 72
     (1 : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 8 * 3 * 5))) :=
   lemma_A_4_full_ker (2 ^ 8 * 3 * 5) (by decide) 1 (map_one _)
 
+-- Witness for Section 5.2 Elementary Kloosterman / Salié Fourth-Moment Bound
+example : ‖kloostermanSum 5 (fun _ ↦ 1) (1 : ZMod 5) (1 : ZMod 5)‖ ≤
+    2 * (5 : ℝ) ^ (3 / 4 : ℝ) :=
+  @kloosterman_prime_bound 5 ⟨by decide⟩ (fun _ ↦ 1) (fun _ _ _ _ ↦ by simp)
+    (fun _ _ ↦ by simp) (1 : ZMod 5) (1 : ZMod 5) (by decide) (by decide)
+
 end Papers.arxiv_1205_4416

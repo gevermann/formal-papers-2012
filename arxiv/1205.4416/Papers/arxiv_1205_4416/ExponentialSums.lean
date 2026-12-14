@@ -9,6 +9,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Data.ZMod.Basic
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
@@ -718,5 +720,449 @@ theorem lemma_5_5_even_counterexample :
   simp only [Nat.cast_zero, Nat.cast_one]
   rw [h00, h01, h10, h11]
   norm_num
+
+/-! ### Section 5.2: Elementary Kloosterman / Salié Fourth-Moment Bound ($q^{3/4}$) -/
+
+/-- The twisted Kloosterman / Salié sum over $(\mathbb{Z}/p\mathbb{Z})^\times$:
+$K_\chi(a, b; p) = \sum_{x \in (\mathbb{Z}/p\mathbb{Z})^\times} \chi(x) e_p(ax + bx^{-1})$. -/
+@[expose] noncomputable def kloostermanSum (p : ℕ) [NeZero p] (χ : ZMod p → ℂ)
+    (a b : ZMod p) : ℂ :=
+  ∑ x ∈ Finset.univ.filter (fun x : ZMod p ↦ x ≠ 0),
+    χ x * addCharMod p ((a * x + b * x⁻¹).val : ℤ)
+
+private lemma addCharMod_zmod_add {p : ℕ} [Fact p.Prime] (x y : ZMod p) :
+    addCharMod p (((x + y).val : ℤ)) =
+      addCharMod p (x.val : ℤ) * addCharMod p (y.val : ℤ) := by
+  have hp0 : p ≠ 0 := (Fact.out : p.Prime).ne_zero
+  rw [← addCharMod_add]
+  refine addCharMod_periodic hp0 _ _ ?_
+  have hcast : (((x + y).val : ℤ) : ZMod p) = ((x.val + y.val : ℤ) : ZMod p) := by
+    simp
+  exact (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).mp hcast.symm
+
+private lemma addCharMod_zmod_neg {p : ℕ} [Fact p.Prime] (x : ZMod p) :
+    star (addCharMod p (x.val : ℤ)) = addCharMod p ((-x).val : ℤ) := by
+  have hp0 : p ≠ 0 := (Fact.out : p.Prime).ne_zero
+  rw [addCharMod_neg]
+  refine addCharMod_periodic hp0 _ _ ?_
+  have hcast : ((-((x.val : ℤ)) : ℤ) : ZMod p) = (((-x).val : ℤ) : ZMod p) := by
+    simp
+  exact (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).mp hcast.symm
+
+private lemma sum_addCharMod_zmod_mul {p : ℕ} [Fact p.Prime] (c : ZMod p) :
+    ∑ a : ZMod p, addCharMod p ((a * c).val : ℤ) = if c = 0 then (p : ℂ) else 0 := by
+  have hp : Nat.Prime p := Fact.out
+  have : NeZero p := ⟨hp.ne_zero⟩
+  have hbij : ∑ a : ZMod p, addCharMod p ((a * c).val : ℤ) =
+      ∑ k ∈ Finset.range p, addCharMod p ((c.val : ℤ) * (k : ℤ)) := by
+    refine Finset.sum_bij (fun a _ ↦ a.val) ?_ ?_ ?_ ?_
+    · intro a _
+      exact Finset.mem_range.mpr (ZMod.val_lt a)
+    · intro a₁ _ a₂ _ h
+      exact ZMod.val_injective p h
+    · intro k hk
+      refine ⟨(k : ZMod p), Finset.mem_univ _, ZMod.val_natCast_of_lt (Finset.mem_range.mp hk)⟩
+    · intro a _
+      refine addCharMod_periodic hp.ne_zero _ _ ?_
+      have hcast : (((a * c).val : ℤ) : ZMod p) =
+          ((((c.val : ℤ) * (a.val : ℤ)) : ℤ) : ZMod p) := by
+        simp [mul_comm]
+      exact (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).mp hcast.symm
+  rw [hbij, sum_addCharMod_range hp.pos]
+  by_cases hc : c = 0
+  · subst hc; simp
+  · have hndvd : ¬ (p : ℤ) ∣ (c.val : ℤ) := by
+      intro hd
+      have hdv : p ∣ c.val := Int.natCast_dvd_natCast.mp hd
+      have h0 : (c.val : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff c.val p).mpr hdv
+      rw [ZMod.natCast_zmod_val] at h0
+      exact hc h0
+    split_ifs; simp_all
+
+/-- Elementary Kloosterman (1927) fourth-moment bound for prime $p$:
+for any multiplicative $\chi : \mathbb{Z}/p\mathbb{Z} \to \mathbb{C}$ on
+$(\mathbb{Z}/p\mathbb{Z})^\times$ with $\|\chi(x)\| = 1$ for $x \neq 0$,
+and any $a \neq 0, b \neq 0$ in $\mathbb{Z}/p\mathbb{Z}$, $\|K_\chi(a, b; p)\| \le 2 p^{3/4}$. -/
+theorem kloosterman_prime_bound {p : ℕ} [hp : Fact p.Prime] (χ : ZMod p → ℂ)
+    (hχ_mul : ∀ x y : ZMod p, x ≠ 0 → y ≠ 0 → χ (x * y) = χ x * χ y)
+    (hχ_norm : ∀ x : ZMod p, x ≠ 0 → ‖χ x‖ = 1)
+    {a b : ZMod p} (ha : a ≠ 0) (_hb : b ≠ 0) :
+    ‖kloostermanSum p χ a b‖ ≤ 2 * (p : ℝ) ^ (3 / 4 : ℝ) := by
+  have hp_prime : Nat.Prime p := hp.out
+  have hp_pos : (0 : ℝ) < p := Nat.cast_pos.mpr hp_prime.pos
+  let S : Finset (ZMod p) := Finset.univ.filter (fun x : ZMod p ↦ x ≠ 0)
+  have hS_card : S.card = p - 1 := by
+    have h0 : Finset.univ \ ({0} : Finset (ZMod p)) = S := by
+      ext x; simp [S]
+    rw [← h0, Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, ZMod.card,
+      Finset.card_singleton]
+  -- Step 1: Scaling $x \mapsto u^{-1} x$ shows $\|K_\chi(u a, u^{-1} b)\| = \|K_\chi(a, b)\|$.
+  have hscale : ∀ u ∈ S, ‖kloostermanSum p χ (u * a) (u⁻¹ * b)‖ = ‖kloostermanSum p χ a b‖ := by
+    intro u hu
+    have hu0 : u ≠ 0 := (Finset.mem_filter.mp hu).2
+    have hsum : kloostermanSum p χ (u * a) (u⁻¹ * b) =
+        χ u⁻¹ * kloostermanSum p χ a b := by
+      rw [kloostermanSum, kloostermanSum, Finset.mul_sum]
+      refine Finset.sum_bij (fun x _ ↦ u * x) ?_ ?_ ?_ ?_
+      · intro x hx
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+        exact mul_ne_zero hu0 hx
+      · intro x₁ _ x₂ _ h
+        exact mul_left_cancel₀ hu0 h
+      · intro y hy
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy
+        refine ⟨u⁻¹ * y,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, mul_ne_zero (inv_ne_zero hu0) hy⟩,
+          by simp [← mul_assoc, mul_inv_cancel₀ hu0]⟩
+      · intro x hx
+        have hx0 : x ≠ 0 := (Finset.mem_filter.mp hx).2
+        have hux0 : u * x ≠ 0 := mul_ne_zero hu0 hx0
+        have h1 : χ x = χ u⁻¹ * χ (u * x) := by
+          rw [← hχ_mul u⁻¹ (u * x) (inv_ne_zero hu0) hux0, ← mul_assoc, inv_mul_cancel₀ hu0,
+            one_mul]
+        have harg : (u * a) * x + (u⁻¹ * b) * x⁻¹ = a * (u * x) + b * (u * x)⁻¹ := by
+          rw [mul_inv_rev]
+          ring
+        rw [harg, h1]
+        ring_nf
+    rw [hsum, norm_mul, hχ_norm u⁻¹ (inv_ne_zero hu0), one_mul]
+  -- Step 2: Lower bound on $\sum_{a', b'} \|K_\chi(a', b')\|^4$.
+  have hlower : ((p - 1 : ℕ) : ℝ) * ‖kloostermanSum p χ a b‖ ^ 4 ≤
+      ∑ a' : ZMod p, ∑ b' : ZMod p, ‖kloostermanSum p χ a' b'‖ ^ 4 := by
+    let f : ZMod p → ZMod p × ZMod p := fun u ↦ (u * a, u⁻¹ * b)
+    have hinj : ∀ u₁ ∈ S, ∀ u₂ ∈ S, f u₁ = f u₂ → u₁ = u₂ := by
+      intro u₁ _ u₂ _ h
+      have h1 : u₁ * a = u₂ * a := congr_arg Prod.fst h
+      exact mul_right_cancel₀ ha h1
+    have hsub : S.image f ⊆ (Finset.univ : Finset (ZMod p × ZMod p)) := Finset.subset_univ _
+    have hle := Finset.sum_le_sum_of_subset_of_nonneg
+      (f := fun p' : ZMod p × ZMod p ↦ ‖kloostermanSum p χ p'.1 p'.2‖ ^ 4)
+      hsub (fun _ _ _ ↦ pow_nonneg (norm_nonneg _) 4)
+    have himg : ∑ p' ∈ S.image f, ‖kloostermanSum p χ p'.1 p'.2‖ ^ 4 =
+        ((p - 1 : ℕ) : ℝ) * ‖kloostermanSum p χ a b‖ ^ 4 := by
+      rw [Finset.sum_image hinj]
+      have hconst : ∀ u ∈ S, ‖kloostermanSum p χ (f u).1 (f u).2‖ ^ 4 =
+          ‖kloostermanSum p χ a b‖ ^ 4 := fun u hu ↦ by rw [hscale u hu]
+      rw [Finset.sum_congr rfl hconst, Finset.sum_const, hS_card, nsmul_eq_mul]
+    rw [himg, Fintype.sum_prod_type] at hle
+    exact hle
+  -- Step 3: Expand the 4th moment over $a', b'$.
+  let Q := ((S ×ˢ S) ×ˢ (S ×ˢ S)).filter (fun q : (ZMod p × ZMod p) × (ZMod p × ZMod p) ↦
+    q.1.1 + q.1.2 = q.2.1 + q.2.2 ∧ q.1.1⁻¹ + q.1.2⁻¹ = q.2.1⁻¹ + q.2.2⁻¹)
+  have hmoment : (∑ a' : ZMod p, ∑ b' : ZMod p, ‖kloostermanSum p χ a' b'‖ ^ 4 : ℝ) ≤
+      (p : ℝ) ^ 2 * (Q.card : ℝ) := by
+    have hC : (∑ a' : ZMod p, ∑ b' : ZMod p, ((‖kloostermanSum p χ a' b'‖ ^ 4 : ℝ) : ℂ)) =
+        (p : ℂ) ^ 2 * ∑ q ∈ Q,
+          χ q.1.1 * χ q.1.2 * star (χ q.2.1) * star (χ q.2.2) := by
+      have hexp : ∀ a' b' : ZMod p, ((‖kloostermanSum p χ a' b'‖ ^ 4 : ℝ) : ℂ) =
+          ∑ x₁ ∈ S, ∑ x₂ ∈ S, ∑ x₃ ∈ S, ∑ x₄ ∈ S,
+            (χ x₁ * χ x₂ * star (χ x₃) * star (χ x₄)) *
+              (addCharMod p ((a' * (x₁ + x₂ - x₃ - x₄)).val : ℤ) *
+                addCharMod p ((b' * (x₁⁻¹ + x₂⁻¹ - x₃⁻¹ - x₄⁻¹)).val : ℤ)) := by
+        intro a' b'
+        have hsq : ((‖kloostermanSum p χ a' b'‖ ^ 2 : ℝ) : ℂ) =
+            kloostermanSum p χ a' b' * star (kloostermanSum p χ a' b') := by
+          rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+        have h4 : ((‖kloostermanSum p χ a' b'‖ ^ 4 : ℝ) : ℂ) =
+            (kloostermanSum p χ a' b' * star (kloostermanSum p χ a' b')) *
+              (kloostermanSum p χ a' b' * star (kloostermanSum p χ a' b')) := by
+          rw [← hsq]
+          push_cast; ring
+        rw [h4, kloostermanSum]
+        have hS_def : Finset.univ.filter (fun x : ZMod p ↦ x ≠ 0) = S := rfl
+        rw [hS_def, star_sum]
+        have h13 : (∑ x ∈ S, χ x * addCharMod p ((a' * x + b' * x⁻¹).val : ℤ)) *
+            (∑ x ∈ S, star (χ x * addCharMod p ((a' * x + b' * x⁻¹).val : ℤ))) =
+            ∑ x₁ ∈ S, ∑ x₃ ∈ S,
+              (χ x₁ * addCharMod p ((a' * x₁ + b' * x₁⁻¹).val : ℤ)) *
+                star (χ x₃ * addCharMod p ((a' * x₃ + b' * x₃⁻¹).val : ℤ)) :=
+          Finset.sum_mul_sum _ _ _ _
+        rw [h13]
+        simp_rw [Finset.sum_mul, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun x₁ _ ↦ ?_
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun x₂ _ ↦ Finset.sum_congr rfl fun x₃ _ ↦
+          Finset.sum_congr rfl fun x₄ _ ↦ ?_
+        simp only [star_mul', addCharMod_zmod_neg]
+        have he1 := addCharMod_zmod_add (a' * x₁ + b' * x₁⁻¹) (a' * x₂ + b' * x₂⁻¹)
+        have he2 := addCharMod_zmod_add (-(a' * x₃ + b' * x₃⁻¹)) (-(a' * x₄ + b' * x₄⁻¹))
+        have he12 := addCharMod_zmod_add (a' * x₁ + b' * x₁⁻¹ + (a' * x₂ + b' * x₂⁻¹))
+          (-(a' * x₃ + b' * x₃⁻¹) + -(a' * x₄ + b' * x₄⁻¹))
+        have ha_eq : (a' * x₁ + b' * x₁⁻¹ + (a' * x₂ + b' * x₂⁻¹)) +
+            (-(a' * x₃ + b' * x₃⁻¹) + -(a' * x₄ + b' * x₄⁻¹)) =
+            a' * (x₁ + x₂ - x₃ - x₄) + b' * (x₁⁻¹ + x₂⁻¹ - x₃⁻¹ - x₄⁻¹) := by ring
+        have he3 := addCharMod_zmod_add (a' * (x₁ + x₂ - x₃ - x₄))
+          (b' * (x₁⁻¹ + x₂⁻¹ - x₃⁻¹ - x₄⁻¹))
+        calc (χ x₁ * addCharMod p ((a' * x₁ + b' * x₁⁻¹).val : ℤ)) *
+              (star (χ x₃) * addCharMod p ((-(a' * x₃ + b' * x₃⁻¹)).val : ℤ)) *
+              ((χ x₂ * addCharMod p ((a' * x₂ + b' * x₂⁻¹).val : ℤ)) *
+                (star (χ x₄) * addCharMod p ((-(a' * x₄ + b' * x₄⁻¹)).val : ℤ)))
+            = (χ x₁ * χ x₂ * star (χ x₃) * star (χ x₄)) *
+                ((addCharMod p ((a' * x₁ + b' * x₁⁻¹).val : ℤ) *
+                  addCharMod p ((a' * x₂ + b' * x₂⁻¹).val : ℤ)) *
+                  (addCharMod p ((-(a' * x₃ + b' * x₃⁻¹)).val : ℤ) *
+                    addCharMod p ((-(a' * x₄ + b' * x₄⁻¹)).val : ℤ))) := by ring
+          _ = (χ x₁ * χ x₂ * star (χ x₃) * star (χ x₄)) *
+                (addCharMod p ((a' * (x₁ + x₂ - x₃ - x₄)).val : ℤ) *
+                  addCharMod p ((b' * (x₁⁻¹ + x₂⁻¹ - x₃⁻¹ - x₄⁻¹)).val : ℤ)) := by
+              rw [← he1, ← he2, ← he12, ha_eq, he3]
+      let T : Finset ((ZMod p × ZMod p) × (ZMod p × ZMod p)) := (S ×ˢ S) ×ˢ (S ×ˢ S)
+      have hhexp : ∀ a' b' : ZMod p, ((‖kloostermanSum p χ a' b'‖ ^ 4 : ℝ) : ℂ) =
+          ∑ q ∈ T,
+            (χ q.1.1 * χ q.1.2 * star (χ q.2.1) * star (χ q.2.2)) *
+              (addCharMod p ((a' * (q.1.1 + q.1.2 - q.2.1 - q.2.2)).val : ℤ) *
+                addCharMod p ((b' * (q.1.1⁻¹ + q.1.2⁻¹ - q.2.1⁻¹ - q.2.2⁻¹)).val : ℤ)) := by
+        intro a' b'
+        rw [hexp a' b']
+        symm
+        dsimp only [T]
+        rw [Finset.sum_product, Finset.sum_product]
+        refine Finset.sum_congr rfl fun x₁ _ ↦ Finset.sum_congr rfl fun x₂ _ ↦ ?_
+        rw [Finset.sum_product]
+      simp_rw [hhexp]
+      have hswap2 : (∑ q ∈ T, ∑ a' : ZMod p, ∑ b' : ZMod p,
+            (χ q.1.1 * χ q.1.2 * star (χ q.2.1) * star (χ q.2.2)) *
+              (addCharMod p ((a' * (q.1.1 + q.1.2 - q.2.1 - q.2.2)).val : ℤ) *
+                addCharMod p ((b' * (q.1.1⁻¹ + q.1.2⁻¹ - q.2.1⁻¹ - q.2.2⁻¹)).val : ℤ))) =
+          ∑ q ∈ T,
+            (χ q.1.1 * χ q.1.2 * star (χ q.2.1) * star (χ q.2.2)) *
+              ((∑ a' : ZMod p, addCharMod p ((a' * (q.1.1 + q.1.2 - q.2.1 - q.2.2)).val : ℤ)) *
+                (∑ b' : ZMod p,
+                  addCharMod p ((b' * (q.1.1⁻¹ + q.1.2⁻¹ - q.2.1⁻¹ - q.2.2⁻¹)).val : ℤ))) := by
+        refine Finset.sum_congr rfl fun q _ ↦ ?_
+        simp_rw [← Finset.mul_sum, ← Finset.sum_mul]
+      have hswap1 : (∑ x ∈ T, ∑ a' : ZMod p, ∑ b' : ZMod p,
+            (χ x.1.1 * χ x.1.2 * star (χ x.2.1) * star (χ x.2.2)) *
+              (addCharMod p ((a' * (x.1.1 + x.1.2 - x.2.1 - x.2.2)).val : ℤ) *
+                addCharMod p ((b' * (x.1.1⁻¹ + x.1.2⁻¹ - x.2.1⁻¹ - x.2.2⁻¹)).val : ℤ))) =
+          ∑ a' : ZMod p, ∑ q ∈ T, ∑ b' : ZMod p,
+            (χ q.1.1 * χ q.1.2 * star (χ q.2.1) * star (χ q.2.2)) *
+              (addCharMod p ((a' * (q.1.1 + q.1.2 - q.2.1 - q.2.2)).val : ℤ) *
+                addCharMod p ((b' * (q.1.1⁻¹ + q.1.2⁻¹ - q.2.1⁻¹ - q.2.2⁻¹)).val : ℤ)) :=
+        Finset.sum_comm
+      have hswap3 : (∑ a' : ZMod p, ∑ q ∈ T, ∑ b' : ZMod p,
+            (χ q.1.1 * χ q.1.2 * star (χ q.2.1) * star (χ q.2.2)) *
+              (addCharMod p ((a' * (q.1.1 + q.1.2 - q.2.1 - q.2.2)).val : ℤ) *
+                addCharMod p ((b' * (q.1.1⁻¹ + q.1.2⁻¹ - q.2.1⁻¹ - q.2.2⁻¹)).val : ℤ))) =
+          ∑ a' : ZMod p, ∑ b' : ZMod p, ∑ q ∈ T,
+            (χ q.1.1 * χ q.1.2 * star (χ q.2.1) * star (χ q.2.2)) *
+              (addCharMod p ((a' * (q.1.1 + q.1.2 - q.2.1 - q.2.2)).val : ℤ) *
+                addCharMod p ((b' * (q.1.1⁻¹ + q.1.2⁻¹ - q.2.1⁻¹ - q.2.2⁻¹)).val : ℤ)) := by
+        refine Finset.sum_congr rfl fun a' _ ↦ Finset.sum_comm
+      rw [← hswap3, ← hswap1, hswap2]
+      simp_rw [sum_addCharMod_zmod_mul]
+      have hQ_eq : Q = T.filter (fun q ↦ q.1.1 + q.1.2 = q.2.1 + q.2.2 ∧
+          q.1.1⁻¹ + q.1.2⁻¹ = q.2.1⁻¹ + q.2.2⁻¹) := rfl
+      rw [hQ_eq, Finset.mul_sum, Finset.sum_filter]
+      refine Finset.sum_congr rfl fun q _ ↦ ?_
+      have hsub1 : q.1.1 + q.1.2 - q.2.1 - q.2.2 = 0 ↔ q.1.1 + q.1.2 = q.2.1 + q.2.2 := by
+        rw [sub_sub, sub_eq_zero]
+      have hsub2 : q.1.1⁻¹ + q.1.2⁻¹ - q.2.1⁻¹ - q.2.2⁻¹ = 0 ↔
+          q.1.1⁻¹ + q.1.2⁻¹ = q.2.1⁻¹ + q.2.2⁻¹ := by
+        rw [sub_sub, sub_eq_zero]
+      simp only [hsub1, hsub2]
+      by_cases h1 : q.1.1 + q.1.2 = q.2.1 + q.2.2 <;>
+        by_cases h2 : q.1.1⁻¹ + q.1.2⁻¹ = q.2.1⁻¹ + q.2.2⁻¹
+      · simp [h1, h2]; ring
+      · simp [h1, h2]
+      · simp [h1]
+      · simp [h1, h2]
+    have hnorm : ‖∑ a' : ZMod p, ∑ b' : ZMod p,
+        ((‖kloostermanSum p χ a' b'‖ ^ 4 : ℝ) : ℂ)‖ =
+        ∑ a' : ZMod p, ∑ b' : ZMod p, ‖kloostermanSum p χ a' b'‖ ^ 4 := by
+      have hcast : ∑ a' : ZMod p, ∑ b' : ZMod p,
+          ((‖kloostermanSum p χ a' b'‖ ^ 4 : ℝ) : ℂ) =
+          (((∑ a' : ZMod p, ∑ b' : ZMod p, ‖kloostermanSum p χ a' b'‖ ^ 4 : ℝ) : ℂ)) := by
+        simp only [Complex.ofReal_sum]
+      rw [hcast, Complex.norm_real, Real.norm_of_nonneg]
+      exact Finset.sum_nonneg fun a' _ ↦ Finset.sum_nonneg fun b' _ ↦
+        pow_nonneg (norm_nonneg _) 4
+    rw [← hnorm, hC, norm_mul, norm_pow, Complex.norm_natCast]
+    refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
+    refine (norm_sum_le _ _).trans ?_
+    have hterm : ∀ q ∈ Q, ‖χ q.1.1 * χ q.1.2 * star (χ q.2.1) * star (χ q.2.2)‖ ≤ 1 := by
+      intro q hq
+      have hmem : q ∈ (S ×ˢ S) ×ˢ (S ×ˢ S) := (Finset.mem_filter.mp hq).1
+      rcases Finset.mem_product.mp hmem with ⟨h12, h34⟩
+      rcases Finset.mem_product.mp h12 with ⟨hx1, hx2⟩
+      rcases Finset.mem_product.mp h34 with ⟨hx3, hx4⟩
+      simp only [norm_mul, norm_star,
+        hχ_norm _ (Finset.mem_filter.mp hx1).2,
+        hχ_norm _ (Finset.mem_filter.mp hx2).2,
+        hχ_norm _ (Finset.mem_filter.mp hx3).2,
+        hχ_norm _ (Finset.mem_filter.mp hx4).2, mul_one, le_rfl]
+    refine (Finset.sum_le_sum hterm).trans ?_
+    simp only [Finset.sum_const, nsmul_eq_mul, mul_one, le_rfl]
+  -- Step 4: Bound $Q.\mathrm{card} \le 3 (p - 1)^2$.
+  have hQ_card : Q.card ≤ 3 * (p - 1) ^ 2 := by
+    have hfib : Q.card = ∑ u ∈ S ×ˢ S, (Q.filter (fun q ↦ q.1 = u)).card :=
+      Finset.card_eq_sum_card_fiberwise (fun q hq ↦ (Finset.mem_product.mp
+        (Finset.mem_filter.mp hq).1).1)
+    rw [hfib]
+    have hsplit : ∑ u ∈ S ×ˢ S, (Q.filter (fun q ↦ q.1 = u)).card =
+        (∑ u ∈ (S ×ˢ S).filter (fun u ↦ u.1 + u.2 = 0),
+          (Q.filter (fun q ↦ q.1 = u)).card) +
+        (∑ u ∈ (S ×ˢ S).filter (fun u ↦ u.1 + u.2 ≠ 0),
+          (Q.filter (fun q ↦ q.1 = u)).card) := by
+      rw [← Finset.sum_filter_add_sum_filter_not (S ×ˢ S) (fun u ↦ u.1 + u.2 = 0)]
+    rw [hsplit]
+    have hzero_le : ∀ u ∈ (S ×ˢ S).filter (fun u ↦ u.1 + u.2 = 0),
+        (Q.filter (fun q ↦ q.1 = u)).card ≤ p - 1 := by
+      intro u hu
+      have hu0 : u.1 + u.2 = 0 := (Finset.mem_filter.mp hu).2
+      have hinj : ∀ q₁ ∈ Q.filter (fun q ↦ q.1 = u),
+          ∀ q₂ ∈ Q.filter (fun q ↦ q.1 = u), q₁.2.1 = q₂.2.1 → q₁ = q₂ := by
+        intro q₁ hq₁ q₂ hq₂ h21
+        have hq₁Q := (Finset.mem_filter.mp hq₁).1
+        have hq₂Q := (Finset.mem_filter.mp hq₂).1
+        have h1_eq : q₁.1 = q₂.1 :=
+          (Finset.mem_filter.mp hq₁).2.trans (Finset.mem_filter.mp hq₂).2.symm
+        have hs1 : q₁.2.1 + q₁.2.2 = 0 := by
+          rw [← (Finset.mem_filter.mp hq₁Q).2.1, (Finset.mem_filter.mp hq₁).2, hu0]
+        have hs2 : q₂.2.1 + q₂.2.2 = 0 := by
+          rw [← (Finset.mem_filter.mp hq₂Q).2.1, (Finset.mem_filter.mp hq₂).2, hu0]
+        have h22 : q₁.2.2 = q₂.2.2 := by
+          calc q₁.2.2 = -q₁.2.1 := eq_neg_of_add_eq_zero_right hs1
+            _ = -q₂.2.1 := by rw [h21]
+            _ = q₂.2.2 := (eq_neg_of_add_eq_zero_right hs2).symm
+        exact Prod.ext h1_eq (Prod.ext h21 h22)
+      have hsub : (Q.filter (fun q ↦ q.1 = u)).image (fun q ↦ q.2.1) ⊆ S := by
+        intro x hx
+        rcases Finset.mem_image.mp hx with ⟨q, hq, rfl⟩
+        have hqQ := (Finset.mem_filter.mp hq).1
+        exact (Finset.mem_product.mp (Finset.mem_product.mp
+          (Finset.mem_filter.mp hqQ).1).2).1
+      calc (Q.filter (fun q ↦ q.1 = u)).card
+          = ((Q.filter (fun q ↦ q.1 = u)).image (fun q ↦ q.2.1)).card :=
+              (Finset.card_image_of_injOn (fun q₁ hq₁ q₂ hq₂ ↦ hinj q₁ hq₁ q₂ hq₂)).symm
+        _ ≤ S.card := Finset.card_le_card hsub
+        _ = p - 1 := hS_card
+    have hzero_cnt : ((S ×ˢ S).filter (fun u ↦ u.1 + u.2 = 0)).card ≤ p - 1 := by
+      have hinj : ∀ u₁ ∈ (S ×ˢ S).filter (fun u ↦ u.1 + u.2 = 0),
+          ∀ u₂ ∈ (S ×ˢ S).filter (fun u ↦ u.1 + u.2 = 0), u₁.1 = u₂.1 → u₁ = u₂ := by
+        intro u₁ hu₁ u₂ hu₂ h1
+        have hs1 := (Finset.mem_filter.mp hu₁).2
+        have hs2 := (Finset.mem_filter.mp hu₂).2
+        have h2 : u₁.2 = u₂.2 := by
+          calc u₁.2 = -u₁.1 := eq_neg_of_add_eq_zero_right hs1
+            _ = -u₂.1 := by rw [h1]
+            _ = u₂.2 := (eq_neg_of_add_eq_zero_right hs2).symm
+        exact Prod.ext h1 h2
+      have hsub : ((S ×ˢ S).filter (fun u ↦ u.1 + u.2 = 0)).image Prod.fst ⊆ S := by
+        intro x hx
+        rcases Finset.mem_image.mp hx with ⟨u, hu, rfl⟩
+        exact (Finset.mem_product.mp (Finset.mem_filter.mp hu).1).1
+      calc ((S ×ˢ S).filter (fun u ↦ u.1 + u.2 = 0)).card
+          = (((S ×ˢ S).filter (fun u ↦ u.1 + u.2 = 0)).image Prod.fst).card :=
+              (Finset.card_image_of_injOn (fun u₁ h₁ u₂ h₂ ↦ hinj u₁ h₁ u₂ h₂)).symm
+        _ ≤ S.card := Finset.card_le_card hsub
+        _ = p - 1 := hS_card
+    have hsum_zero : ∑ u ∈ (S ×ˢ S).filter (fun u ↦ u.1 + u.2 = 0),
+        (Q.filter (fun q ↦ q.1 = u)).card ≤ (p - 1) ^ 2 := by
+      calc ∑ u ∈ (S ×ˢ S).filter (fun u ↦ u.1 + u.2 = 0),
+            (Q.filter (fun q ↦ q.1 = u)).card
+          ≤ ∑ _u ∈ (S ×ˢ S).filter (fun u ↦ u.1 + u.2 = 0), (p - 1) :=
+              Finset.sum_le_sum hzero_le
+        _ = ((S ×ˢ S).filter (fun u ↦ u.1 + u.2 = 0)).card * (p - 1) := by
+              rw [Finset.sum_const, smul_eq_mul]
+        _ ≤ (p - 1) * (p - 1) := Nat.mul_le_mul_right _ hzero_cnt
+        _ = (p - 1) ^ 2 := (sq (p - 1)).symm
+    have hnz_le : ∀ u ∈ (S ×ˢ S).filter (fun u ↦ u.1 + u.2 ≠ 0),
+        (Q.filter (fun q ↦ q.1 = u)).card ≤ 2 := by
+      intro u hu
+      have hu_mem := (Finset.mem_filter.mp hu).1
+      have hu_nz : u.1 + u.2 ≠ 0 := (Finset.mem_filter.mp hu).2
+      have hu1_nz : u.1 ≠ 0 := (Finset.mem_filter.mp (Finset.mem_product.mp hu_mem).1).2
+      have hu2_nz : u.2 ≠ 0 := (Finset.mem_filter.mp (Finset.mem_product.mp hu_mem).2).2
+      have hsub : Q.filter (fun q ↦ q.1 = u) ⊆ {(u, (u.1, u.2)), (u, (u.2, u.1))} := by
+        intro q hq
+        have hqQ := (Finset.mem_filter.mp hq).1
+        have hq1 : q.1 = u := (Finset.mem_filter.mp hq).2
+        have hq_mem := (Finset.mem_filter.mp hqQ).1
+        have h3_nz : q.2.1 ≠ 0 := (Finset.mem_filter.mp (Finset.mem_product.mp
+          (Finset.mem_product.mp hq_mem).2).1).2
+        have h4_nz : q.2.2 ≠ 0 := (Finset.mem_filter.mp (Finset.mem_product.mp
+          (Finset.mem_product.mp hq_mem).2).2).2
+        have hsum_eq : u.1 + u.2 = q.2.1 + q.2.2 := by
+          rw [← hq1]; exact (Finset.mem_filter.mp hqQ).2.1
+        have hinv_eq : u.1⁻¹ + u.2⁻¹ = q.2.1⁻¹ + q.2.2⁻¹ := by
+          rw [← hq1]; exact (Finset.mem_filter.mp hqQ).2.2
+        have hmul1 : (u.1⁻¹ + u.2⁻¹) * (u.1 * u.2) = u.1 + u.2 := by
+          calc (u.1⁻¹ + u.2⁻¹) * (u.1 * u.2)
+              = (u.1⁻¹ * u.1) * u.2 + u.1 * (u.2⁻¹ * u.2) := by ring
+            _ = 1 * u.2 + u.1 * 1 := by
+                rw [inv_mul_cancel₀ hu1_nz, inv_mul_cancel₀ hu2_nz]
+            _ = u.1 + u.2 := by ring
+        have hmul2 : (q.2.1⁻¹ + q.2.2⁻¹) * (q.2.1 * q.2.2) = q.2.1 + q.2.2 := by
+          calc (q.2.1⁻¹ + q.2.2⁻¹) * (q.2.1 * q.2.2)
+              = (q.2.1⁻¹ * q.2.1) * q.2.2 + q.2.1 * (q.2.2⁻¹ * q.2.2) := by ring
+            _ = 1 * q.2.2 + q.2.1 * 1 := by
+                rw [inv_mul_cancel₀ h3_nz, inv_mul_cancel₀ h4_nz]
+            _ = q.2.1 + q.2.2 := by ring
+        have hprod_eq : u.1 * u.2 = q.2.1 * q.2.2 := by
+          have hmul : (u.1 + u.2) * (q.2.1 * q.2.2) = (u.1 + u.2) * (u.1 * u.2) := by
+            calc (u.1 + u.2) * (q.2.1 * q.2.2)
+                = ((u.1⁻¹ + u.2⁻¹) * (u.1 * u.2)) * (q.2.1 * q.2.2) := by rw [hmul1]
+              _ = ((q.2.1⁻¹ + q.2.2⁻¹) * (q.2.1 * q.2.2)) * (u.1 * u.2) := by
+                  rw [hinv_eq]; ring
+              _ = (q.2.1 + q.2.2) * (u.1 * u.2) := by rw [hmul2]
+              _ = (u.1 + u.2) * (u.1 * u.2) := by rw [hsum_eq]
+          exact (mul_left_cancel₀ hu_nz hmul).symm
+        have hquad : (q.2.1 - u.1) * (q.2.1 - u.2) = 0 := by
+          calc (q.2.1 - u.1) * (q.2.1 - u.2)
+              = q.2.1 ^ 2 - (u.1 + u.2) * q.2.1 + u.1 * u.2 := by ring
+            _ = q.2.1 ^ 2 - (q.2.1 + q.2.2) * q.2.1 + q.2.1 * q.2.2 := by
+                rw [hsum_eq, hprod_eq]
+            _ = 0 := by ring
+        rcases mul_eq_zero.mp hquad with h31 | h32
+        · have h3 : q.2.1 = u.1 := sub_eq_zero.mp h31
+          have h4 : q.2.2 = u.2 := by
+            rw [h3] at hsum_eq
+            exact add_left_cancel hsum_eq.symm
+          have hq_eq : q = (u, (u.1, u.2)) := Prod.ext hq1 (Prod.ext h3 h4)
+          simp [hq_eq]
+        · have h3 : q.2.1 = u.2 := sub_eq_zero.mp h32
+          have h4 : q.2.2 = u.1 := by
+            rw [h3, add_comm u.1 u.2] at hsum_eq
+            exact add_left_cancel hsum_eq.symm
+          have hq_eq : q = (u, (u.2, u.1)) := Prod.ext hq1 (Prod.ext h3 h4)
+          simp [hq_eq]
+      exact (Finset.card_le_card hsub).trans (Finset.card_le_two)
+    have hsum_nz : ∑ u ∈ (S ×ˢ S).filter (fun u ↦ u.1 + u.2 ≠ 0),
+        (Q.filter (fun q ↦ q.1 = u)).card ≤ 2 * (p - 1) ^ 2 := by
+      calc ∑ u ∈ (S ×ˢ S).filter (fun u ↦ u.1 + u.2 ≠ 0),
+            (Q.filter (fun q ↦ q.1 = u)).card
+          ≤ ∑ _u ∈ (S ×ˢ S).filter (fun u ↦ u.1 + u.2 ≠ 0), 2 :=
+              Finset.sum_le_sum hnz_le
+        _ = ((S ×ˢ S).filter (fun u ↦ u.1 + u.2 ≠ 0)).card * 2 := by
+              rw [Finset.sum_const, smul_eq_mul]
+        _ ≤ (S ×ˢ S).card * 2 := Nat.mul_le_mul_right 2 (Finset.card_filter_le _ _)
+        _ = 2 * (p - 1) ^ 2 := by rw [Finset.card_product, hS_card]; ring
+    omega
+  -- Step 5: Combine lower and upper bounds on the 4th moment.
+  have hp1_pos : (0 : ℝ) < ((p - 1 : ℕ) : ℝ) := by
+    have : 1 < p := hp_prime.one_lt
+    exact_mod_cast (by omega : 0 < p - 1)
+  have hpow4 : ‖kloostermanSum p χ a b‖ ^ 4 ≤ (2 * (p : ℝ) ^ (3 / 4 : ℝ)) ^ 4 := by
+    have h1 : ((p - 1 : ℕ) : ℝ) * ‖kloostermanSum p χ a b‖ ^ 4 ≤
+        (p : ℝ) ^ 2 * (3 * ((p - 1 : ℕ) : ℝ) ^ 2) :=
+      hlower.trans (hmoment.trans (mul_le_mul_of_nonneg_left
+        (by exact_mod_cast hQ_card) (sq_nonneg _)))
+    have h2 : ‖kloostermanSum p χ a b‖ ^ 4 ≤ 3 * (p : ℝ) ^ 2 * ((p - 1 : ℕ) : ℝ) := by
+      have hmul : ((p - 1 : ℕ) : ℝ) * ‖kloostermanSum p χ a b‖ ^ 4 ≤
+          ((p - 1 : ℕ) : ℝ) * (3 * (p : ℝ) ^ 2 * ((p - 1 : ℕ) : ℝ)) := by
+        linarith
+      exact le_of_mul_le_mul_left hmul hp1_pos
+    have hp1_le : ((p - 1 : ℕ) : ℝ) ≤ (p : ℝ) := by
+      exact_mod_cast Nat.sub_le p 1
+    have h3 : 3 * (p : ℝ) ^ 2 * ((p - 1 : ℕ) : ℝ) ≤ 16 * (p : ℝ) ^ 3 := by
+      nlinarith [sq_nonneg (p : ℝ)]
+    have h4 : (2 * (p : ℝ) ^ (3 / 4 : ℝ)) ^ 4 = 16 * (p : ℝ) ^ 3 := by
+      rw [mul_pow, ← Real.rpow_natCast ((p : ℝ) ^ (3 / 4 : ℝ)) 4, ← Real.rpow_mul hp_pos.le]
+      norm_num
+    linarith
+  have hrhs_nn : 0 ≤ 2 * (p : ℝ) ^ (3 / 4 : ℝ) :=
+    mul_nonneg (by norm_num) (Real.rpow_nonneg hp_pos.le _)
+  exact le_of_pow_le_pow_left₀ (by norm_num) hrhs_nn hpow4
 
 end Papers.arxiv_1205_4416
