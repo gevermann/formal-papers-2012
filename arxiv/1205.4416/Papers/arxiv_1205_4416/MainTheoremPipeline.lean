@@ -648,4 +648,176 @@ theorem three_regime_circle_method_to_MainTheorem {J_mid J_hi : Type*} (v₀ : F
     rw [hpow]
     simpa [Nat.cast_add, Nat.cast_one] using htot
 
+/-- **Euler-Product + Major-Arc + Three-Regime Bridge to `MainTheoremStatement`**:
+Composes `singularSeries_euler_rpow_lower` (Euler-product lower bound for $\mathfrak{S}(n)$),
+`thm_6_1_major_arc_lower` (Section 6 major-arc lower bound $\operatorname{Re}(\mathfrak{M}) \ge
+\frac{1}{5} c_{\mathfrak{S}} \frac{K_0}{N} \#\{\gamma \in F : |\mathrm{val}(\gamma)| <
+\frac{N}{2K_0}\}$), `thm_7_1_IQ0_from_decay` (Section 7 small-$q$ decay-to-$L^2$ bound), and
+`three_regime_circle_method_to_MainTheorem` to derive `MainTheoremStatement v₀`. -/
+theorem euler_major_arc_three_regime_to_MainTheorem {G J_mid J_hi : Type*} (v₀ : Fin 4 → ℤ)
+    (P₀ : Finset ℕ) (c₀ c_arch α β δ η ε C₂ C₃ : ℝ)
+    (hc₀_pos : 0 < c₀) (hc₀_le : c₀ ≤ 1) (hc_arch : 0 < c_arch)
+    (hη1 : η < 1)
+    (hε0 : 0 < ε) (hε1 : ε < η / 4) (hε2 : ε < (β - 2 * α) / 2)
+    (hC₂ : 0 < C₂) (hC₃ : 0 ≤ C₃)
+    (hdata : descartesForm v₀ = 0 →
+      Int.gcd (v₀ 0) (Int.gcd (v₀ 1) (Int.gcd (v₀ 2) (v₀ 3))) = 1 →
+      ∀ N : ℕ, 1 ≤ N →
+        ∃ (T_arc Rhat : ℝ → ℂ) (R_N M_N singSeries : ℕ → ℝ)
+          (P_n : ℕ → Finset ℕ) (f_n : ℕ → ℕ → ℝ)
+          (Q₀ : ℕ) (R_q : ℕ → ℕ → ℝ → ℂ) (B_q : ℕ → ℝ)
+          (C_7 U_7 K₀_7 Tdelta1_7 : ℝ)
+          (S_mid : Finset J_mid) (S_hi : Finset J_hi)
+          (I_mid : J_mid → ℝ) (I_hi : J_hi → ℝ)
+          (B_mid : J_mid → ℝ) (B_hi : J_hi → ℝ),
+          1 ≤ Q₀ ∧ 0 ≤ C_7 ∧ 0 ≤ Tdelta1_7 ∧ 0 < K₀_7 ∧
+          (∀ q ∈ Finset.Ico 1 Q₀, K₀_7 / (N : ℝ) ≤ B_q q) ∧
+          (∀ q ∈ Finset.Ico 1 Q₀,
+            ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+            IntervalIntegrable (fun β ↦ ‖R_q q r β‖ ^ 2)
+              MeasureTheory.volume (-K₀_7 / (N : ℝ)) (K₀_7 / (N : ℝ))) ∧
+          (∀ q ∈ Finset.Ico 1 Q₀,
+            ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+            IntervalIntegrable (fun β ↦ ‖R_q q r β‖ ^ 2)
+              MeasureTheory.volume (K₀_7 / (N : ℝ)) (B_q q)) ∧
+          (∀ q ∈ Finset.Ico 1 Q₀,
+            ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+            IntervalIntegrable (fun β ↦ ‖R_q q r β‖ ^ 2)
+              MeasureTheory.volume (-B_q q) (-K₀_7 / (N : ℝ))) ∧
+          (∀ q ∈ Finset.Ico 1 Q₀,
+            ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+            ∀ β ∈ Set.Icc (-B_q q) (B_q q), β ≠ 0 →
+              ‖R_q q r β‖ ≤ C_7 * U_7 ^ 2 * Tdelta1_7 / Real.sqrt (q : ℝ) *
+                min ((N : ℝ) / K₀_7) (1 / |β|)) ∧
+          (∀ q ∈ Finset.Ico 1 Q₀,
+            ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+            ‖R_q q r 0‖ ≤ C_7 * ((N : ℝ) / K₀_7) * U_7 ^ 2 * Tdelta1_7 /
+              Real.sqrt (q : ℝ)) ∧
+          (∀ n : ℕ, R_N n ≠ 0 → (n : ℤ) ∈ gasketCurvatures v₀) ∧
+          (∀ n : ℕ, n < N + 1 →
+            IntervalIntegrable (fun θ ↦ T_arc θ * Rhat θ *
+              Complex.exp (-2 * Real.pi * Complex.I * (n : ℤ) * θ))
+              MeasureTheory.volume 0 1) ∧
+          (∀ n : ℕ, n < N + 1 →
+            IntervalIntegrable (fun θ ↦ (1 - T_arc θ) * Rhat θ *
+              Complex.exp (-2 * Real.pi * Complex.I * (n : ℤ) * θ))
+              MeasureTheory.volume 0 1) ∧
+          IntervalIntegrable (fun θ ↦ ‖(1 - T_arc θ) * Rhat θ‖ ^ 2)
+            MeasureTheory.volume 0 1 ∧
+          (∀ n ∈ Finset.Ioc (N / 2) N, (n : ℤ) ∈ admissibleCurvatures v₀ →
+            singSeries n = ∏ p ∈ P_n n, f_n n p ∧
+            (∀ p ∈ P_n n, 2 ≤ p) ∧
+            (∀ p ∈ P_n n ∩ P₀, c₀ ≤ f_n n p) ∧
+            (∀ p ∈ P_n n \ P₀, p ∈ n.primeFactors → 1 - 1 / (p : ℝ) ≤ f_n n p) ∧
+            (∀ p ∈ P_n n \ P₀, p ∉ n.primeFactors → 1 - 1 / ((p : ℝ) ^ 2) ≤ f_n n p)) ∧
+          (∀ n ∈ Finset.Ioc (N / 2) N, (n : ℤ) ∈ admissibleCurvatures v₀ →
+            ∃ (F : Finset G) (G₀ : ℕ → Type*) (_ : ∀ q, Fintype (G₀ q))
+              (_ : ∀ q, DecidableEq (G₀ q))
+              (coset : ∀ q, G → G₀ q) (phase : ∀ q, G₀ q → ℤ) (idx : ℕ → ℕ)
+              (val : G → ℝ) (K₀ E_coset : ℝ),
+              0 < K₀ ∧ 0 ≤ E_coset ∧
+              (∀ q, 1 ≤ q → q < Q₀ → Fintype.card (G₀ q) ≤ q ^ 2) ∧
+              (∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q,
+                ‖∑ γ ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+                    ((hatFuncFT (K₀ / (N : ℝ) * val γ) : ℝ) : ℂ) -
+                  (1 / (idx q : ℂ)) * ∑ γ ∈ F,
+                    ((hatFuncFT (K₀ / (N : ℝ) * val γ) : ℝ) : ℂ)‖ ≤ E_coset) ∧
+              singSeries n ≤ (singularSeriesTrunc Q₀ G₀ phase idx).re ∧
+              (Q₀ : ℝ) ^ 4 * (K₀ / (N : ℝ) * E_coset) ≤
+                (1 / 2 : ℝ) * singSeries n * archimedeanWeight F val (N : ℝ) K₀ ∧
+              c_arch * ((N : ℝ) / K₀) * (N : ℝ) ^ (δ - 1) ≤
+                ((F.filter (fun γ ↦ |val γ| < (N : ℝ) / (2 * K₀))).card : ℝ) ∧
+              (∑ q ∈ Finset.Ico 1 Q₀,
+                ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+                ∑ γ ∈ F,
+                  Complex.exp (2 * Real.pi * Complex.I *
+                    (((r : ℤ) * phase q (coset q γ) : ℤ) : ℝ) / (q : ℝ)) *
+                  ∫ β in (-K₀ / (N : ℝ))..(K₀ / (N : ℝ)),
+                    (hatFunc ((N : ℝ) / K₀ * β) : ℂ) *
+                      Complex.exp (2 * Real.pi * Complex.I * β * val γ)).re ≤ M_N n) ∧
+          (open scoped Classical in
+          ∑ n ∈ (Finset.Ioc (N / 2) N).filter (fun n : ℕ ↦ (n : ℤ) ∈ admissibleCurvatures v₀),
+            |M_N n - (majorArcTerm T_arc Rhat n).re| ≤
+              C₂ * (N : ℝ) ^ δ * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β) ∧
+          (∫ θ in (0 : ℝ)..1, ‖1 - T_arc θ‖ ^ 2 * ‖Rhat θ‖ ^ 2 ≤
+            ((∑ q ∈ Finset.Ico 1 Q₀,
+                ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+                  ∫ β in (-K₀_7 / (N : ℝ))..(K₀_7 / (N : ℝ)), ‖R_q q r β‖ ^ 2) +
+              (∑ q ∈ Finset.Ico 1 Q₀,
+                ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+                  ∫ β in (K₀_7 / (N : ℝ))..(B_q q), ‖R_q q r β‖ ^ 2) +
+              (∑ q ∈ Finset.Ico 1 Q₀,
+                ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+                  ∫ β in (-B_q q)..(-K₀_7 / (N : ℝ)), ‖R_q q r β‖ ^ 2)) +
+              ∑ j ∈ S_mid, I_mid j + ∑ j ∈ S_hi, I_hi j) ∧
+          (∀ j ∈ S_mid, I_mid j ≤ B_mid j) ∧
+          (∀ j ∈ S_hi, I_hi j ≤ B_hi j) ∧
+          (4 * C_7 ^ 2 * (Q₀ : ℝ) * U_7 ^ 4 * ((N : ℝ) / K₀_7) * Tdelta1_7 ^ 2 +
+              ∑ j ∈ S_mid, B_mid j + ∑ j ∈ S_hi, B_hi j ≤
+            C₃ * ((N + 1 : ℕ) : ℝ) * (N : ℝ) ^ (2 * (δ - 1)) * ((N + 1 : ℕ) : ℝ) ^ (-η)) ∧
+          (∑ n ∈ Finset.range (N + 1), |R_N n - (fourierCoeffUnit Rhat n).re| ≤
+            C₂ * (N : ℝ) ^ δ * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β)) :
+    MainTheoremStatement v₀ := by
+  obtain ⟨c₂, hc₂, heuler⟩ := singularSeries_euler_rpow_lower P₀ c₀ ε hc₀_pos hc₀_le hε0
+  refine three_regime_circle_method_to_MainTheorem (J_mid := J_mid) (J_hi := J_hi)
+    v₀ α β δ η ε ((1 / 10 : ℝ) * c_arch) c₂ C₂ C₃
+    hη1 hε0 hε1 hε2 (by positivity) hc₂ hC₂ hC₃ fun hdesc hprim N hN ↦ ?_
+  obtain ⟨T_arc, Rhat, R_N, M_N, singSeries, P_n, f_n, Q₀, R_q, B_q, C_7, U_7, K₀_7, Tdelta1_7,
+    S_mid, S_hi, I_mid, I_hi, B_mid, B_hi,
+    hQ₀, hC_7, hT_7, hK₀_7, hBq, hR_int_in, hR_int_pos, hR_int_neg, hdecay, hdecay0,
+    hGasket, hM_int, hE_int, hE_sq, hSingData, hMajData, hM_l1, hL2_split,
+    hmid, hhi, htot, hRN_l1⟩ := hdata hdesc hprim N hN
+  let I_Q0 : ℝ :=
+    (∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (-K₀_7 / (N : ℝ))..(K₀_7 / (N : ℝ)), ‖R_q q r β‖ ^ 2) +
+    (∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (K₀_7 / (N : ℝ))..(B_q q), ‖R_q q r β‖ ^ 2) +
+    (∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (-B_q q)..(-K₀_7 / (N : ℝ)), ‖R_q q r β‖ ^ 2)
+  let B_Q0 : ℝ := 4 * C_7 ^ 2 * (Q₀ : ℝ) * U_7 ^ 4 * ((N : ℝ) / K₀_7) * Tdelta1_7 ^ 2
+  have hN_pos : (0 : ℝ) < (N : ℝ) := by positivity
+  have hsing_lb : ∀ n : ℕ, n ∈ Finset.Ioc (N / 2) N → (n : ℤ) ∈ admissibleCurvatures v₀ →
+      c₂ * ((N + 1 : ℕ) : ℝ) ^ (-ε) ≤ singSeries n := by
+    intro n hn hadm
+    obtain ⟨hseq, hP, hsmall, hdiv, hgood⟩ := hSingData n hn hadm
+    have hn_pos : 1 ≤ n := by
+      have h1 := (Finset.mem_Ioc.mp hn).1
+      omega
+    have hn_le : (n : ℝ) ≤ ((N + 1 : ℕ) : ℝ) := by
+      exact_mod_cast Nat.le_trans (Finset.mem_Ioc.mp hn).2 (Nat.le_succ N)
+    have hrpow : ((N + 1 : ℕ) : ℝ) ^ (-ε) ≤ (n : ℝ) ^ (-ε) :=
+      Real.rpow_le_rpow_of_nonpos (by positivity) hn_le (by linarith)
+    calc c₂ * ((N + 1 : ℕ) : ℝ) ^ (-ε)
+        ≤ c₂ * (n : ℝ) ^ (-ε) := mul_le_mul_of_nonneg_left hrpow hc₂.le
+      _ ≤ ∏ p ∈ P_n n, f_n n p := heuler n (P_n n) (f_n n) hn_pos hP hsmall hdiv hgood
+      _ = singSeries n := hseq.symm
+  refine ⟨T_arc, Rhat, R_N, M_N, singSeries, S_mid, S_hi, I_Q0, I_mid, I_hi,
+    B_Q0, B_mid, B_hi, hGasket, hM_int, hE_int, hE_sq, hsing_lb, ?_, hM_l1,
+    hL2_split, ?_, hmid, hhi, htot, hRN_l1⟩
+  · intro n hn hadm
+    obtain ⟨F, G₀, hFin, hDec, coset, phase, idx, val, K₀, E_coset,
+      hK₀_pos, hE_nn, hG₀_card, hcoset, hS_re, herr, harch, hfM_le⟩ :=
+      hMajData n hn hadm
+    have hsing_nn : 0 ≤ singSeries n := by
+      have h1 : 0 < c₂ * ((N + 1 : ℕ) : ℝ) ^ (-ε) := by positivity
+      exact h1.le.trans (hsing_lb n hn hadm)
+    have hmaj := thm_6_1_major_arc_lower F Q₀ hQ₀ G₀ coset phase idx hG₀_card
+      val (N : ℝ) K₀ E_coset (singSeries n) hN_pos hK₀_pos hE_nn hsing_nn
+      hcoset hS_re herr
+    have hpre : 0 ≤ (1 / 5 : ℝ) * singSeries n * (K₀ / (N : ℝ)) := by positivity
+    calc 2 * ((1 / 10 : ℝ) * c_arch) * singSeries n * (N : ℝ) ^ (δ - 1)
+        = (1 / 5 : ℝ) * singSeries n * (K₀ / (N : ℝ)) *
+            (c_arch * ((N : ℝ) / K₀) * (N : ℝ) ^ (δ - 1)) := by
+          field_simp [hN_pos.ne', hK₀_pos.ne']; ring
+      _ ≤ (1 / 5 : ℝ) * singSeries n * (K₀ / (N : ℝ)) *
+            ((F.filter (fun γ ↦ |val γ| < (N : ℝ) / (2 * K₀))).card : ℝ) :=
+          mul_le_mul_of_nonneg_left harch hpre
+      _ ≤ _ := hmaj
+      _ ≤ M_N n := hfM_le
+  · exact thm_7_1_IQ0_from_decay Q₀ R_q B_q C_7 U_7 (N : ℝ) K₀_7 Tdelta1_7
+      hC_7 hT_7 hN_pos hK₀_7 hBq hR_int_in hR_int_pos hR_int_neg hdecay hdecay0
+
 end Papers.arxiv_1205_4416
