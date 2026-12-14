@@ -653,4 +653,93 @@ theorem lemma_4_1_spec0_from_h3Ball
       nlinarith
     exact hshift.trans (hann.trans hbd)
 
+/-- **Spec 1 (`lemma_4_4_spec1`) from `h3Dist` Ball Counting**:
+Instantiates `lemma_4_4_spec1_opt` directly from hyperbolic-ball counting errors
+(`h3Ball_shift_threeRange_error`, `h3Annulus_card_le_of_ballCounting`) on each fiber
+`Γ_q g₁, Γ_1 g₁ ⊆ SL₂(ℂ)` over `g₁ ∈ F₁`. -/
+theorem lemma_4_4_spec1_from_h3Ball {Γ₁ : Type*} (F₁ : Finset Γ₁)
+    (Γ_q Γ_1 : Γ₁ → Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (g_q g_1 : Γ₁ → ℝ → Matrix.SpecialLinearGroup (Fin 2) ℂ)
+    (w_q w_1 : Γ₁ → Matrix.SpecialLinearGroup (Fin 2) ℂ → ℂ)
+    (I_q T₁ R₂ K δ Θ₀ C₀ C_main C_err C₂ : ℝ)
+    (hIq : 1 ≤ I_q) (hR₂ : 1 ≤ R₂) (hK : 1 ≤ K)
+    (hδ0 : 0 ≤ δ) (hδ2 : δ ≤ 2) (hΘ0 : 0 ≤ Θ₀) (hΘδ : Θ₀ < δ)
+    (hK_ge : (Real.exp R₂) ^ (-(δ - Θ₀)) ≤ K)
+    (hC_main : 0 ≤ C_main) (hC_err : 0 ≤ C_err) (hC₂ : 0 ≤ C₂)
+    (hF₁ : (F₁.card : ℝ) ≤ C₀ * T₁ ^ δ)
+    (hw_q : ∀ g₁ ∈ F₁, ∀ g₂ ∈ Γ_q g₁, ‖w_q g₁ g₂‖ ≤ 1)
+    (hw_1 : ∀ g₁ ∈ F₁, ∀ g₂ ∈ Γ_1 g₁, ‖w_1 g₁ g₂‖ ≤ 1)
+    (hg_q : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      h3Dist (h3Act (g_q g₁ η) h3Basepoint) h3Basepoint ≤ η)
+    (hg_1 : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      h3Dist (h3Act (g_1 g₁ η) h3Basepoint) h3Basepoint ≤ η)
+    (hcount_q : ∀ g₁ ∈ F₁, ∀ r : ℝ, 0 ≤ r →
+      |(((Γ_q g₁).filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (hcount_1 : ∀ g₁ ∈ F₁, ∀ r : ℝ, 0 ≤ r →
+      |(((Γ_1 g₁).filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (N_q N_1 H_q H_1 : Γ₁ → ℂ)
+    (hH_q : ∀ g₁ ∈ F₁, H_q g₁ = ∑ g₂ ∈ Γ_q g₁,
+      if h3Dist (h3Act g₂ h3Basepoint) h3Basepoint ≤ R₂ then w_q g₁ g₂ else 0)
+    (hH_1 : ∀ g₁ ∈ F₁, H_1 g₁ = ∑ g₂ ∈ Γ_1 g₁,
+      if h3Dist (h3Act g₂ h3Basepoint) h3Basepoint ≤ R₂ then w_1 g₁ g₂ else 0)
+    (hN_q : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 → N_q g₁ = ∑ g₂ ∈ Γ_q g₁,
+      if h3Dist (h3Act (g_q g₁ η * g₂) h3Basepoint) h3Basepoint ≤ R₂ then w_q g₁ g₂ else 0)
+    (hN_1 : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 → N_1 g₁ = ∑ g₂ ∈ Γ_1 g₁,
+      if h3Dist (h3Act (g_1 g₁ η * g₂) h3Basepoint) h3Basepoint ≤ R₂ then w_1 g₁ g₂ else 0)
+    (hmix : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ‖H_q g₁ - (1 / (I_q : ℂ)) * H_1 g₁‖ ≤
+        C₂ * (Real.exp R₂) ^ (δ - (δ - Θ₀)) * η ^ (-(10 : ℝ))) :
+    let T₂ : ℝ := Real.exp R₂
+    let ε : ℝ := δ - Θ₀
+    let C_bdry : ℝ := C_main * (Real.exp 2 + 1) * δ + 2 * C_err * Real.exp 2
+    ‖∑ g₁ ∈ F₁, N_q g₁ - (1 / (I_q : ℂ)) * ∑ g₁ ∈ F₁, N_1 g₁‖ ≤
+      C₀ * (4 * C_bdry + C₂) * K ^ (10 / 11 : ℝ) * T₁ ^ δ * T₂ ^ (δ - ε / 11) := by
+  intro T₂ ε C_bdry
+  have hT₂ : 1 ≤ T₂ := Real.one_le_exp (by linarith)
+  have hε : 0 < ε := sub_pos.mpr hΘδ
+  have hC_bdry : 0 ≤ C_bdry := by positivity
+  have hΘ_eq : Θ₀ = δ - ε := by dsimp only [ε]; ring
+  refine lemma_4_4_spec1_opt F₁ N_q H_q N_1 H_1 I_q T₁ T₂ K δ ε C₀ C_bdry C₂
+    hIq hT₂ hK hε hK_ge hC_bdry hC₂ hF₁ ?_ ?_ hmix
+  · intro g₁ hg₁ η hη0 hη1
+    rw [hN_q g₁ hg₁ η hη0 hη1, hH_q g₁ hg₁]
+    have hshift := h3Ball_shift_threeRange_error (Γ_q g₁) (g_q g₁ η) R₂ η 1
+      (hg_q g₁ hg₁ η hη0 hη1) (w_q g₁) (hw_q g₁ hg₁) zero_le_one
+    have hann := h3Annulus_card_le_of_ballCounting (Γ_q g₁) R₂ η δ Θ₀ C_main C_err
+      hR₂ hη0 hη1 hδ0 hδ2 hΘ0 hΘδ.le hC_main hC_err (hcount_q g₁ hg₁)
+    dsimp only at hshift hann
+    rw [mul_one] at hshift
+    have hbd : C_main * (Real.exp 2 + 1) * δ * (η * T₂ ^ δ) + 2 * C_err * Real.exp 2 * T₂ ^ Θ₀ ≤
+        C_bdry * (η * K * T₂ ^ δ + T₂ ^ (δ - ε)) := by
+      have h1 : 0 ≤ C_main * (Real.exp 2 + 1) * δ := by positivity
+      have h2 : 0 ≤ 2 * C_err * Real.exp 2 := by positivity
+      have h3 : 0 ≤ η * T₂ ^ δ := by positivity
+      have h4 : η * T₂ ^ δ ≤ η * K * T₂ ^ δ := by nlinarith
+      rw [← hΘ_eq]
+      have h5 : 0 ≤ T₂ ^ Θ₀ := by positivity
+      dsimp only [C_bdry]
+      nlinarith
+    exact hshift.trans (hann.trans hbd)
+  · intro g₁ hg₁ η hη0 hη1
+    rw [hN_1 g₁ hg₁ η hη0 hη1, hH_1 g₁ hg₁]
+    have hshift := h3Ball_shift_threeRange_error (Γ_1 g₁) (g_1 g₁ η) R₂ η 1
+      (hg_1 g₁ hg₁ η hη0 hη1) (w_1 g₁) (hw_1 g₁ hg₁) zero_le_one
+    have hann := h3Annulus_card_le_of_ballCounting (Γ_1 g₁) R₂ η δ Θ₀ C_main C_err
+      hR₂ hη0 hη1 hδ0 hδ2 hΘ0 hΘδ.le hC_main hC_err (hcount_1 g₁ hg₁)
+    dsimp only at hshift hann
+    rw [mul_one] at hshift
+    have hbd : C_main * (Real.exp 2 + 1) * δ * (η * T₂ ^ δ) + 2 * C_err * Real.exp 2 * T₂ ^ Θ₀ ≤
+        C_bdry * (η * K * T₂ ^ δ + T₂ ^ (δ - ε)) := by
+      have h1 : 0 ≤ C_main * (Real.exp 2 + 1) * δ := by positivity
+      have h2 : 0 ≤ 2 * C_err * Real.exp 2 := by positivity
+      have h3 : 0 ≤ η * T₂ ^ δ := by positivity
+      have h4 : η * T₂ ^ δ ≤ η * K * T₂ ^ δ := by nlinarith
+      rw [← hΘ_eq]
+      have h5 : 0 ≤ T₂ ^ Θ₀ := by positivity
+      dsimp only [C_bdry]
+      nlinarith
+    exact hshift.trans (hann.trans hbd)
+
 end Papers.arxiv_1205_4416
