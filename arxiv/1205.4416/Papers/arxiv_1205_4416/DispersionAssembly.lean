@@ -808,4 +808,192 @@ theorem thm_9_1_diag_from_prop_5_14 {ι : Type*} (S : Finset (ι × ℕ × ℕ �
   rw [mul_comm (S.card : ℝ)]
   exact mul_le_mul_of_nonneg_left h514 hpre
 
+/-- **Section 7 `I_{Q_0}` Bound from Proposition 7.2 (`thm_7_1_IQ0_from_prop_7_2`)**:
+Sums `prop_7_2_hatRfu_bound` over `u ∈ U_set q ⊆ [1, U_nat]` and `f ∈ F_set` with
+`|F_set| ≤ C_F * T * Tdelta1`, feeding both the `|β|⁻¹` tail and the `β = 0` bound
+directly into `thm_7_1_IQ0_from_decay`. -/
+theorem thm_7_1_IQ0_from_prop_7_2 {ι : Type*} (Q₀ U_nat : ℕ)
+    (R : ℕ → ℕ → ℝ → ℂ) (B : ℕ → ℝ)
+    (U_set : ℕ → Finset ℕ) (F_set : Finset ι)
+    (Rhat_fu : ℕ → ℕ → ℕ → ι → ℝ → ℂ)
+    (C_box C_J C_S C_F N K₀ T Tdelta1 : ℝ)
+    (hC_box : 0 ≤ C_box) (hC_J : 0 ≤ C_J) (hC_S : 0 ≤ C_S) (hC_F : 0 ≤ C_F)
+    (hN : 0 < N) (hK₀ : 0 < K₀) (hT : 0 < T) (hTdelta : 0 ≤ Tdelta1)
+    (hB : ∀ q ∈ Finset.Ico 1 Q₀, K₀ / N ≤ B q)
+    (hU_sub : ∀ q ∈ Finset.Ico 1 Q₀, U_set q ⊆ Finset.Ico 1 (U_nat + 1))
+    (hF_card : (F_set.card : ℝ) ≤ C_F * T * Tdelta1)
+    (hR_eq : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ∀ β ∈ Set.Icc (-B q) (B q),
+        R q r β = ∑ u ∈ U_set q, ∑ f ∈ F_set, Rhat_fu q r u f β)
+    (hR_int_in : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      IntervalIntegrable (fun β ↦ ‖R q r β‖ ^ 2) MeasureTheory.volume (-K₀ / N) (K₀ / N))
+    (hR_int_pos : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      IntervalIntegrable (fun β ↦ ‖R q r β‖ ^ 2) MeasureTheory.volume (K₀ / N) (B q))
+    (hR_int_neg : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      IntervalIntegrable (fun β ↦ ‖R q r β‖ ^ 2) MeasureTheory.volume (-B q) (-K₀ / N))
+    (hfu : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ∀ u ∈ U_set q, ∃ q₀ u₀ : ℕ, 1 ≤ q₀ ∧ 1 ≤ u₀ ∧ u ^ 2 * q₀ = u₀ * q ∧
+        ∀ f ∈ F_set, ∀ β ∈ Set.Icc (-B q) (B q),
+          ∃ (nm_box : Finset (ℤ × ℤ)) (cJ cS : ℤ × ℤ → ℂ),
+            ‖Rhat_fu q r u f β‖ ≤
+              (1 / (u : ℝ) ^ 2) * ∑ nm ∈ nm_box, ‖cJ nm‖ * ‖cS nm‖ ∧
+            (nm_box.card : ℝ) ≤ C_box * (u : ℝ) ^ 2 ∧
+            (∀ nm ∈ nm_box, ‖cS nm‖ ≤ C_S / Real.sqrt (q₀ : ℝ)) ∧
+            (∀ nm ∈ nm_box, ‖cJ nm‖ ≤ C_J * (N / K₀) / T) ∧
+            (β ≠ 0 → ∀ nm ∈ nm_box, ‖cJ nm‖ ≤ C_J / (|β| * T))) :
+    (∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (-K₀ / N)..(K₀ / N), ‖R q r β‖ ^ 2) +
+    (∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (K₀ / N)..(B q), ‖R q r β‖ ^ 2) +
+    (∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (-B q)..(-K₀ / N), ‖R q r β‖ ^ 2) ≤
+      4 * (C_box * C_J * C_S * C_F) ^ 2 * (Q₀ : ℝ) * (U_nat : ℝ) ^ 4 *
+        (N / K₀) * Tdelta1 ^ 2 := by
+  have hC : 0 ≤ C_box * C_J * C_S * C_F := by positivity
+  refine thm_7_1_IQ0_from_decay Q₀ R B (C_box * C_J * C_S * C_F) (U_nat : ℝ) N K₀ Tdelta1
+    hC hTdelta hN hK₀ hB hR_int_in hR_int_pos hR_int_neg ?_ ?_
+  · intro q hq r hr β hβ hβ0
+    have hq1 : 1 ≤ q := (Finset.mem_Ico.mp hq).1
+    have hq_pos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr hq1
+    have hU_sum : ∑ u ∈ U_set q, (u : ℝ) ≤ (U_nat : ℝ) ^ 2 := by
+      calc ∑ u ∈ U_set q, (u : ℝ)
+          ≤ ∑ u ∈ Finset.Ico 1 (U_nat + 1), (u : ℝ) :=
+            Finset.sum_le_sum_of_subset_of_nonneg (hU_sub q hq) (fun _ _ _ ↦ by positivity)
+        _ ≤ ∑ _u ∈ Finset.Ico 1 (U_nat + 1), (U_nat : ℝ) := by
+            refine Finset.sum_le_sum (fun u hu ↦ ?_)
+            exact_mod_cast Nat.le_of_lt_succ (Finset.mem_Ico.mp hu).2
+        _ = (U_nat : ℝ) ^ 2 := by
+            rw [Finset.sum_const, Nat.card_Ico, Nat.add_sub_cancel, nsmul_eq_mul]
+            ring
+    have hterm_le : ∀ u ∈ U_set q, ∀ f ∈ F_set,
+        ‖Rhat_fu q r u f β‖ ≤
+          C_box * C_J * C_S * (u : ℝ) / Real.sqrt (q : ℝ) / T *
+            min (N / K₀) (1 / |β|) := by
+      intro u hu f hf
+      have hu1 : 1 ≤ u := (Finset.mem_Ico.mp (hU_sub q hq hu)).1
+      obtain ⟨q₀, u₀, hq₀, hu₀, hrel, hbox_fn⟩ := hfu q hq r hr u hu
+      obtain ⟨nm_box, cJ, cS, hrepr, hbox, hcS, hcJ_small, hcJ_dec⟩ := hbox_fn f hf β hβ
+      have hsmall : ‖Rhat_fu q r u f β‖ ≤
+          C_box * C_J * C_S * (u : ℝ) / (Real.sqrt (q : ℝ) * (K₀ / N) * T) := by
+        simpa [abs_of_pos (div_pos hK₀ hN)] using
+          prop_7_2_hatRfu_bound hq1 hu1 hq₀ hu₀ hrel nm_box cJ cS
+            (Rhat_fu q r u f β) C_box C_J C_S (K₀ / N) T
+            hC_box hC_J hC_S (div_pos hK₀ hN).ne' hT hrepr hbox
+            (fun nm hnm ↦ by
+              rw [abs_of_pos (div_pos hK₀ hN)]
+              calc ‖cJ nm‖ ≤ C_J * (N / K₀) / T := hcJ_small nm hnm
+                _ = C_J / (K₀ / N * T) := by field_simp)
+            hcS
+      have hdec : ‖Rhat_fu q r u f β‖ ≤
+          C_box * C_J * C_S * (u : ℝ) / (Real.sqrt (q : ℝ) * |β| * T) :=
+        prop_7_2_hatRfu_bound hq1 hu1 hq₀ hu₀ hrel nm_box cJ cS
+          (Rhat_fu q r u f β) C_box C_J C_S β T
+          hC_box hC_J hC_S hβ0 hT hrepr hbox (hcJ_dec hβ0) hcS
+      rcases le_total (N / K₀) (1 / |β|) with hle | hle
+      · rw [min_eq_left hle]
+        calc ‖Rhat_fu q r u f β‖
+            ≤ C_box * C_J * C_S * (u : ℝ) / (Real.sqrt (q : ℝ) * (K₀ / N) * T) := hsmall
+          _ = C_box * C_J * C_S * (u : ℝ) / Real.sqrt (q : ℝ) / T * (N / K₀) := by field_simp
+      · rw [min_eq_right hle]
+        calc ‖Rhat_fu q r u f β‖
+            ≤ C_box * C_J * C_S * (u : ℝ) / (Real.sqrt (q : ℝ) * |β| * T) := hdec
+          _ = C_box * C_J * C_S * (u : ℝ) / Real.sqrt (q : ℝ) / T * (1 / |β|) := by field_simp
+    have hnorm : ‖R q r β‖ ≤ ∑ u ∈ U_set q, ∑ f ∈ F_set, ‖Rhat_fu q r u f β‖ := by
+      rw [hR_eq q hq r hr β hβ]
+      exact (norm_sum_le _ _).trans (Finset.sum_le_sum (fun _ _ ↦ norm_sum_le _ _))
+    have hsum1 : ∑ u ∈ U_set q, ∑ f ∈ F_set, ‖Rhat_fu q r u f β‖ ≤
+        ∑ u ∈ U_set q, (F_set.card : ℝ) *
+          (C_box * C_J * C_S * (u : ℝ) / Real.sqrt (q : ℝ) / T * min (N / K₀) (1 / |β|)) := by
+      refine Finset.sum_le_sum (fun u hu ↦ ?_)
+      calc ∑ f ∈ F_set, ‖Rhat_fu q r u f β‖
+          ≤ ∑ _f ∈ F_set, (C_box * C_J * C_S * (u : ℝ) / Real.sqrt (q : ℝ) / T *
+              min (N / K₀) (1 / |β|)) := Finset.sum_le_sum (fun f hf ↦ hterm_le u hu f hf)
+        _ = (F_set.card : ℝ) * (C_box * C_J * C_S * (u : ℝ) / Real.sqrt (q : ℝ) / T *
+              min (N / K₀) (1 / |β|)) := by rw [Finset.sum_const, nsmul_eq_mul]
+    have hsum2 : (∑ u ∈ U_set q, (F_set.card : ℝ) *
+          (C_box * C_J * C_S * (u : ℝ) / Real.sqrt (q : ℝ) / T * min (N / K₀) (1 / |β|))) =
+        ((F_set.card : ℝ) * (C_box * C_J * C_S / Real.sqrt (q : ℝ) / T *
+          min (N / K₀) (1 / |β|))) * ∑ u ∈ U_set q, (u : ℝ) := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl (fun u _ ↦ ?_)
+      ring
+    have hpre_nn : 0 ≤ (F_set.card : ℝ) * (C_box * C_J * C_S / Real.sqrt (q : ℝ) / T *
+        min (N / K₀) (1 / |β|)) := by positivity
+    have hmin_nn : 0 ≤ min (N / K₀) (1 / |β|) := by positivity
+    calc ‖R q r β‖
+        ≤ ((F_set.card : ℝ) * (C_box * C_J * C_S / Real.sqrt (q : ℝ) / T *
+            min (N / K₀) (1 / |β|))) * ∑ u ∈ U_set q, (u : ℝ) := hnorm.trans (hsum1.trans_eq hsum2)
+      _ ≤ ((C_F * T * Tdelta1) * (C_box * C_J * C_S / Real.sqrt (q : ℝ) / T *
+            min (N / K₀) (1 / |β|))) * (U_nat : ℝ) ^ 2 := by
+          gcongr
+      _ = (C_box * C_J * C_S * C_F) * (U_nat : ℝ) ^ 2 * Tdelta1 / Real.sqrt (q : ℝ) *
+            min (N / K₀) (1 / |β|) := by
+          field_simp [hT.ne']
+  · intro q hq r hr
+    have hq1 : 1 ≤ q := (Finset.mem_Ico.mp hq).1
+    have h0_mem : (0 : ℝ) ∈ Set.Icc (-B q) (B q) := by
+      have hBq := hB q hq
+      have hKN : 0 ≤ K₀ / N := (div_pos hK₀ hN).le
+      exact ⟨by linarith, by linarith⟩
+    have hU_sum : ∑ u ∈ U_set q, (u : ℝ) ≤ (U_nat : ℝ) ^ 2 := by
+      calc ∑ u ∈ U_set q, (u : ℝ)
+          ≤ ∑ u ∈ Finset.Ico 1 (U_nat + 1), (u : ℝ) :=
+            Finset.sum_le_sum_of_subset_of_nonneg (hU_sub q hq) (fun _ _ _ ↦ by positivity)
+        _ ≤ ∑ _u ∈ Finset.Ico 1 (U_nat + 1), (U_nat : ℝ) := by
+            refine Finset.sum_le_sum (fun u hu ↦ ?_)
+            exact_mod_cast Nat.le_of_lt_succ (Finset.mem_Ico.mp hu).2
+        _ = (U_nat : ℝ) ^ 2 := by
+            rw [Finset.sum_const, Nat.card_Ico, Nat.add_sub_cancel, nsmul_eq_mul]
+            ring
+    have hterm_le : ∀ u ∈ U_set q, ∀ f ∈ F_set,
+        ‖Rhat_fu q r u f 0‖ ≤
+          C_box * C_J * C_S * (u : ℝ) / (Real.sqrt (q : ℝ) * (K₀ / N) * T) := by
+      intro u hu f hf
+      have hu1 : 1 ≤ u := (Finset.mem_Ico.mp (hU_sub q hq hu)).1
+      obtain ⟨q₀, u₀, hq₀, hu₀, hrel, hbox_fn⟩ := hfu q hq r hr u hu
+      obtain ⟨nm_box, cJ, cS, hrepr, hbox, hcS, hcJ_small, _⟩ := hbox_fn f hf 0 h0_mem
+      simpa [abs_of_pos (div_pos hK₀ hN)] using
+        prop_7_2_hatRfu_bound hq1 hu1 hq₀ hu₀ hrel nm_box cJ cS
+          (Rhat_fu q r u f 0) C_box C_J C_S (K₀ / N) T
+          hC_box hC_J hC_S (div_pos hK₀ hN).ne' hT hrepr hbox
+          (fun nm hnm ↦ by
+            rw [abs_of_pos (div_pos hK₀ hN)]
+            calc ‖cJ nm‖ ≤ C_J * (N / K₀) / T := hcJ_small nm hnm
+              _ = C_J / (K₀ / N * T) := by field_simp)
+          hcS
+    have hnorm : ‖R q r 0‖ ≤ ∑ u ∈ U_set q, ∑ f ∈ F_set, ‖Rhat_fu q r u f 0‖ := by
+      rw [hR_eq q hq r hr 0 h0_mem]
+      exact (norm_sum_le _ _).trans (Finset.sum_le_sum (fun _ _ ↦ norm_sum_le _ _))
+    have hsum1 : ∑ u ∈ U_set q, ∑ f ∈ F_set, ‖Rhat_fu q r u f 0‖ ≤
+        ∑ u ∈ U_set q, (F_set.card : ℝ) *
+          (C_box * C_J * C_S * (u : ℝ) / (Real.sqrt (q : ℝ) * (K₀ / N) * T)) := by
+      refine Finset.sum_le_sum (fun u hu ↦ ?_)
+      calc ∑ f ∈ F_set, ‖Rhat_fu q r u f 0‖
+          ≤ ∑ _f ∈ F_set, (C_box * C_J * C_S * (u : ℝ) / (Real.sqrt (q : ℝ) * (K₀ / N) * T)) :=
+            Finset.sum_le_sum (fun f hf ↦ hterm_le u hu f hf)
+        _ = (F_set.card : ℝ) *
+              (C_box * C_J * C_S * (u : ℝ) / (Real.sqrt (q : ℝ) * (K₀ / N) * T)) := by
+            rw [Finset.sum_const, nsmul_eq_mul]
+    have hsum2 : (∑ u ∈ U_set q, (F_set.card : ℝ) *
+          (C_box * C_J * C_S * (u : ℝ) / (Real.sqrt (q : ℝ) * (K₀ / N) * T))) =
+        ((F_set.card : ℝ) * (C_box * C_J * C_S / (Real.sqrt (q : ℝ) * (K₀ / N) * T))) *
+          ∑ u ∈ U_set q, (u : ℝ) := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl (fun u _ ↦ ?_)
+      ring
+    have hpre_nn : 0 ≤ (F_set.card : ℝ) *
+        (C_box * C_J * C_S / (Real.sqrt (q : ℝ) * (K₀ / N) * T)) := by positivity
+    calc ‖R q r 0‖
+        ≤ ((F_set.card : ℝ) * (C_box * C_J * C_S / (Real.sqrt (q : ℝ) * (K₀ / N) * T))) *
+            ∑ u ∈ U_set q, (u : ℝ) := hnorm.trans (hsum1.trans_eq hsum2)
+      _ ≤ ((C_F * T * Tdelta1) * (C_box * C_J * C_S / (Real.sqrt (q : ℝ) * (K₀ / N) * T))) *
+            (U_nat : ℝ) ^ 2 := by
+          gcongr
+      _ = (C_box * C_J * C_S * C_F) * (N / K₀) * (U_nat : ℝ) ^ 2 * Tdelta1 /
+            Real.sqrt (q : ℝ) := by
+          field_simp [hT.ne', hK₀.ne', hN.ne']
+
 end Papers.arxiv_1205_4416
