@@ -292,4 +292,9 @@ example : ramanujanSum (5 ^ 2) 15 =
 example : ‖ramanujanSum 12 18‖ ≤ (Nat.gcd 12 (18 : ℤ).natAbs : ℝ) :=
   ramanujanSum_norm_le_gcd 12 (by decide) 18
 
+-- Witness for Appendix A Full Generation (Lemma A.4 / lm_generation)
+example : inVarjuAk 24 (72 + 768 ^ 8) (varjuG1 24) :=
+  lemma_A_4_generation 24 (by decide) (varjuG1 24)
+    (Subgroup.subset_closure (Or.inl rfl))
+
 end Papers.arxiv_1205_4416
