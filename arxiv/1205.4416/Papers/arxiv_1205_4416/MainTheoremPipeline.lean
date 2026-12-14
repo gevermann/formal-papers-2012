@@ -8,6 +8,7 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 module
 
 public import Papers.arxiv_1205_4416.CircleMethodReduction
+public import Papers.arxiv_1205_4416.DispersionAssembly
 public import Papers.arxiv_1205_4416.FourierCircleMethod
 public import Papers.arxiv_1205_4416.InfiniteVolumeCounting
 public import Papers.arxiv_1205_4416.MinorArcDispersion
@@ -579,5 +580,72 @@ theorem fourier_circle_method_to_MainTheorem (v₀ : Fin 4 → ℤ)
     refine Finset.sum_congr rfl fun n hn ↦ ?_
     have hlt : n ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hn)
     simp [R_N_U, hlt]
+
+/-- **Three-Regime Minor-Arc + Major-Arc Bridge to `MainTheoremStatement`**:
+Composes `minorArc_three_regime_L2_bound` (the Sections 7–9 $Q < Q_0$, $Q_0 \le Q < X$,
+$X \le Q < M$ minor-arc decomposition) with `fourier_circle_method_to_MainTheorem` to derive
+`MainTheoremStatement v₀`. -/
+theorem three_regime_circle_method_to_MainTheorem {J_mid J_hi : Type*} (v₀ : Fin 4 → ℤ)
+    (α β δ η ε c₁ c₂ C₂ C₃ : ℝ)
+    (hη1 : η < 1)
+    (hε0 : 0 < ε) (hε1 : ε < η / 4) (hε2 : ε < (β - 2 * α) / 2)
+    (hc₁ : 0 < c₁) (hc₂ : 0 < c₂) (hC₂ : 0 < C₂) (hC₃ : 0 ≤ C₃)
+    (hdata : descartesForm v₀ = 0 →
+      Int.gcd (v₀ 0) (Int.gcd (v₀ 1) (Int.gcd (v₀ 2) (v₀ 3))) = 1 →
+      ∀ N : ℕ, 1 ≤ N →
+        ∃ (T_arc Rhat : ℝ → ℂ) (R_N M_N singSeries : ℕ → ℝ)
+          (S_mid : Finset J_mid) (S_hi : Finset J_hi)
+          (I_Q0 : ℝ) (I_mid : J_mid → ℝ) (I_hi : J_hi → ℝ)
+          (B_Q0 : ℝ) (B_mid : J_mid → ℝ) (B_hi : J_hi → ℝ),
+          (∀ n : ℕ, R_N n ≠ 0 → (n : ℤ) ∈ gasketCurvatures v₀) ∧
+          (∀ n : ℕ, n < N + 1 →
+            IntervalIntegrable (fun θ ↦ T_arc θ * Rhat θ *
+              Complex.exp (-2 * Real.pi * Complex.I * (n : ℤ) * θ))
+              MeasureTheory.volume 0 1) ∧
+          (∀ n : ℕ, n < N + 1 →
+            IntervalIntegrable (fun θ ↦ (1 - T_arc θ) * Rhat θ *
+              Complex.exp (-2 * Real.pi * Complex.I * (n : ℤ) * θ))
+              MeasureTheory.volume 0 1) ∧
+          IntervalIntegrable (fun θ ↦ ‖(1 - T_arc θ) * Rhat θ‖ ^ 2)
+            MeasureTheory.volume 0 1 ∧
+          (∀ n : ℕ, n ∈ Finset.Ioc (N / 2) N → (n : ℤ) ∈ admissibleCurvatures v₀ →
+            c₂ * ((N + 1 : ℕ) : ℝ) ^ (-ε) ≤ singSeries n) ∧
+          (∀ n : ℕ, n ∈ Finset.Ioc (N / 2) N → (n : ℤ) ∈ admissibleCurvatures v₀ →
+            2 * c₁ * singSeries n * (N : ℝ) ^ (δ - 1) ≤ M_N n) ∧
+          (open scoped Classical in
+          ∑ n ∈ (Finset.Ioc (N / 2) N).filter (fun n : ℕ ↦ (n : ℤ) ∈ admissibleCurvatures v₀),
+            |M_N n - (majorArcTerm T_arc Rhat n).re| ≤
+              C₂ * (N : ℝ) ^ δ * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β) ∧
+          (∫ θ in (0 : ℝ)..1, ‖1 - T_arc θ‖ ^ 2 * ‖Rhat θ‖ ^ 2 ≤
+            I_Q0 + ∑ j ∈ S_mid, I_mid j + ∑ j ∈ S_hi, I_hi j) ∧
+          (I_Q0 ≤ B_Q0) ∧
+          (∀ j ∈ S_mid, I_mid j ≤ B_mid j) ∧
+          (∀ j ∈ S_hi, I_hi j ≤ B_hi j) ∧
+          (B_Q0 + ∑ j ∈ S_mid, B_mid j + ∑ j ∈ S_hi, B_hi j ≤
+            C₃ * ((N + 1 : ℕ) : ℝ) * (N : ℝ) ^ (2 * (δ - 1)) * ((N + 1 : ℕ) : ℝ) ^ (-η)) ∧
+          (∑ n ∈ Finset.range (N + 1), |R_N n - (fourierCoeffUnit Rhat n).re| ≤
+            C₂ * (N : ℝ) ^ δ * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β)) :
+    MainTheoremStatement v₀ := by
+  refine fourier_circle_method_to_MainTheorem v₀ α β δ η ε c₁ c₂ C₂ C₃
+    hη1 hε0 hε1 hε2 hc₁ hc₂ hC₂ hC₃ fun hdesc hprim N hN ↦ ?_
+  obtain ⟨T_arc, Rhat, R_N, M_N, singSeries, S_mid, S_hi, I_Q0, I_mid, I_hi,
+    B_Q0, B_mid, B_hi, hGasket, hM_int, hE_int, hE_sq, hsing, hM_lb, hM_l1,
+    hL2_split, h0, hmid, hhi, htot, hRN_l1⟩ := hdata hdesc hprim N hN
+  refine ⟨T_arc, Rhat, R_N, M_N, singSeries,
+    hGasket, hM_int, hE_int, hE_sq, hsing, hM_lb, hM_l1, ?_, hRN_l1⟩
+  have hbound := minorArc_three_regime_L2_bound S_mid S_hi I_Q0 I_mid I_hi B_Q0 B_mid B_hi
+    (N : ℝ) ((N : ℝ) ^ (δ - 1)) η C₃ h0 hmid hhi ?_
+  · have hpow : ((N : ℝ) ^ (δ - 1)) ^ 2 = (N : ℝ) ^ (2 * (δ - 1)) := by
+      have hN_nn : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
+      rw [← Real.rpow_natCast ((N : ℝ) ^ (δ - 1)) 2, ← Real.rpow_mul hN_nn]
+      congr 1; ring
+    rw [hpow] at hbound
+    simpa [Nat.cast_add, Nat.cast_one] using hL2_split.trans hbound
+  · have hpow : ((N : ℝ) ^ (δ - 1)) ^ 2 = (N : ℝ) ^ (2 * (δ - 1)) := by
+      have hN_nn : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
+      rw [← Real.rpow_natCast ((N : ℝ) ^ (δ - 1)) 2, ← Real.rpow_mul hN_nn]
+      congr 1; ring
+    rw [hpow]
+    simpa [Nat.cast_add, Nat.cast_one] using htot
 
 end Papers.arxiv_1205_4416
