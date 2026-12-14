@@ -568,4 +568,89 @@ theorem h3Annulus_card_le_of_ballCounting
     _ = C_main * (Real.exp 2 + 1) * δ * (η * Y ^ δ) + 2 * C_err * Real.exp 2 * Y ^ Θ₀ := by
         ring
 
+/-- **Section 4 `lem:spec0` from Effective Hyperbolic Ball Counting**:
+Combines `h3Ball_shift_threeRange_error`, `h3Annulus_card_le_of_ballCounting`, and
+`lemma_4_1_spec0_opt` to bound the shifted congruence-vs-unrestricted hyperbolic ball discrepancy
+by $(4 C_{\mathrm{bdry}} + C_{\mathrm{mix}}) Y^{\delta - \varepsilon / 11}$ where $Y = e^R$,
+$\varepsilon = \delta - \Theta_0$, and
+$C_{\mathrm{bdry}} = C_{\mathrm{main}} (e^2 + 1) \delta + 2 C_{\mathrm{err}} e^2$. -/
+theorem lemma_4_1_spec0_from_h3Ball
+    (Γ_q Γ_1 : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (g_q g_1 : ℝ → Matrix.SpecialLinearGroup (Fin 2) ℂ)
+    (w_q w_1 : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℂ)
+    (I_q R δ Θ₀ C_main C_err C_mix : ℝ)
+    (hIq : 1 ≤ I_q) (hR : 1 ≤ R)
+    (hδ0 : 0 ≤ δ) (hδ2 : δ ≤ 2) (hΘ0 : 0 ≤ Θ₀) (hΘδ : Θ₀ < δ)
+    (hC_main : 0 ≤ C_main) (hC_err : 0 ≤ C_err)
+    (hw_q : ∀ g ∈ Γ_q, ‖w_q g‖ ≤ 1)
+    (hw_1 : ∀ g ∈ Γ_1, ‖w_1 g‖ ≤ 1)
+    (hg_q : ∀ η : ℝ, 0 < η → η ≤ 1 →
+      h3Dist (h3Act (g_q η) h3Basepoint) h3Basepoint ≤ η)
+    (hg_1 : ∀ η : ℝ, 0 < η → η ≤ 1 →
+      h3Dist (h3Act (g_1 η) h3Basepoint) h3Basepoint ≤ η)
+    (hcount_q : ∀ r : ℝ, 0 ≤ r →
+      |((Γ_q.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (hcount_1 : ∀ r : ℝ, 0 ≤ r →
+      |((Γ_1.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (N_q N_1 H_q H_1 : ℂ)
+    (hH_q : H_q = ∑ g ∈ Γ_q,
+      if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R then w_q g else 0)
+    (hH_1 : H_1 = ∑ g ∈ Γ_1,
+      if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R then w_1 g else 0)
+    (hN_q : ∀ η : ℝ, 0 < η → η ≤ 1 → N_q = ∑ g ∈ Γ_q,
+      if h3Dist (h3Act (g_q η * g) h3Basepoint) h3Basepoint ≤ R then w_q g else 0)
+    (hN_1 : ∀ η : ℝ, 0 < η → η ≤ 1 → N_1 = ∑ g ∈ Γ_1,
+      if h3Dist (h3Act (g_1 η * g) h3Basepoint) h3Basepoint ≤ R then w_1 g else 0)
+    (hmix : ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ‖H_q - (1 / (I_q : ℂ)) * H_1‖ ≤
+        C_mix * (Real.exp R) ^ (δ - (δ - Θ₀)) * η ^ (-(10 : ℝ))) :
+    let Y : ℝ := Real.exp R
+    let ε : ℝ := δ - Θ₀
+    let C_bdry : ℝ := C_main * (Real.exp 2 + 1) * δ + 2 * C_err * Real.exp 2
+    ‖N_q - (1 / (I_q : ℂ)) * N_1‖ ≤ (4 * C_bdry + C_mix) * Y ^ (δ - ε / 11) := by
+  intro Y ε C_bdry
+  have hY : 1 ≤ Y := Real.one_le_exp (by linarith)
+  have hε : 0 < ε := sub_pos.mpr hΘδ
+  have hC_bdry : 0 ≤ C_bdry := by positivity
+  have hΘ_eq : Θ₀ = δ - ε := by dsimp only [ε]; ring
+  refine lemma_4_1_spec0_opt N_q H_q N_1 H_1 I_q Y δ ε C_bdry C_mix hIq hY hε hC_bdry ?_ ?_ hmix
+  · intro η hη0 hη1
+    rw [hN_q η hη0 hη1, hH_q]
+    have hshift := h3Ball_shift_threeRange_error Γ_q (g_q η) R η 1 (hg_q η hη0 hη1)
+      w_q hw_q zero_le_one
+    have hann := h3Annulus_card_le_of_ballCounting Γ_q R η δ Θ₀ C_main C_err
+      hR hη0 hη1 hδ0 hδ2 hΘ0 hΘδ.le hC_main hC_err hcount_q
+    dsimp only at hshift hann
+    rw [mul_one] at hshift
+    have hbd : C_main * (Real.exp 2 + 1) * δ * (η * Y ^ δ) + 2 * C_err * Real.exp 2 * Y ^ Θ₀ ≤
+        C_bdry * (η * Y ^ δ + Y ^ (δ - ε)) := by
+      have h1 : 0 ≤ C_main * (Real.exp 2 + 1) * δ := by positivity
+      have h2 : 0 ≤ 2 * C_err * Real.exp 2 := by positivity
+      have h3 : 0 ≤ η * Y ^ δ := by positivity
+      rw [← hΘ_eq]
+      have h4 : 0 ≤ Y ^ Θ₀ := by positivity
+      dsimp only [C_bdry]
+      nlinarith
+    exact hshift.trans (hann.trans hbd)
+  · intro η hη0 hη1
+    rw [hN_1 η hη0 hη1, hH_1]
+    have hshift := h3Ball_shift_threeRange_error Γ_1 (g_1 η) R η 1 (hg_1 η hη0 hη1)
+      w_1 hw_1 zero_le_one
+    have hann := h3Annulus_card_le_of_ballCounting Γ_1 R η δ Θ₀ C_main C_err
+      hR hη0 hη1 hδ0 hδ2 hΘ0 hΘδ.le hC_main hC_err hcount_1
+    dsimp only at hshift hann
+    rw [mul_one] at hshift
+    have hbd : C_main * (Real.exp 2 + 1) * δ * (η * Y ^ δ) + 2 * C_err * Real.exp 2 * Y ^ Θ₀ ≤
+        C_bdry * (η * Y ^ δ + Y ^ (δ - ε)) := by
+      have h1 : 0 ≤ C_main * (Real.exp 2 + 1) * δ := by positivity
+      have h2 : 0 ≤ 2 * C_err * Real.exp 2 := by positivity
+      have h3 : 0 ≤ η * Y ^ δ := by positivity
+      rw [← hΘ_eq]
+      have h4 : 0 ≤ Y ^ Θ₀ := by positivity
+      dsimp only [C_bdry]
+      nlinarith
+    exact hshift.trans (hann.trans hbd)
+
 end Papers.arxiv_1205_4416
