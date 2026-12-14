@@ -267,4 +267,56 @@ theorem lemma_4_4_spec1_opt {Γ₁ : Type*} (F₁ : Finset Γ₁)
         gcongr
     _ = C₀ * (4 * C₁ + C₂) * K ^ (10 / 11 : ℝ) * T₁ ^ δ * T₂ ^ (δ - ε / 11) := by ring
 
+/-- **Combined Lemma 4.1 (`lem:spec0` from Three-Range Partition + Spectral Mixing)**:
+Combines `threeRange_smoothing_error` (with $|f(\gamma) - h(\gamma)| \le 2$ on the boundary
+annulus $S_{\mathrm{bdry}}(\eta)$ of size
+$\le C_{\mathrm{bdry}} (\eta Y^\delta + Y^{\delta - \varepsilon})$)
+with `lemma_4_1_spec0_opt` to obtain
+$$
+\left|\mathcal{N}_q - \frac{1}{I_q} \mathcal{N}_1\right| \le
+  (8 C_{\mathrm{bdry}} + C_{\mathrm{mix}}) Y^{\delta - \varepsilon/11}.
+$$ -/
+theorem lemma_4_1_spec0_from_threeRange {Γ : Type*} [DecidableEq Γ]
+    (S_q S_1 : Finset Γ) (f_q f_1 : Γ → ℂ)
+    (h_q h_1 : ℝ → Γ → ℂ)
+    (S_out_q S_in_q S_bdry_q S_out_1 S_in_1 S_bdry_1 : ℝ → Finset Γ)
+    (I_q Y δ ε C_bdry C_mix : ℝ)
+    (hIq : 1 ≤ I_q) (hY : 1 ≤ Y) (hε : 0 < ε)
+    (hC_bdry : 0 ≤ C_bdry)
+    (hcover_q : ∀ η : ℝ, 0 < η → η ≤ 1 → S_q ⊆ S_out_q η ∪ S_in_q η ∪ S_bdry_q η)
+    (hout_q : ∀ η : ℝ, 0 < η → η ≤ 1 → ∀ g ∈ S_out_q η, f_q g = 0 ∧ h_q η g = 0)
+    (hin_q : ∀ η : ℝ, 0 < η → η ≤ 1 → ∀ g ∈ S_in_q η, f_q g = h_q η g)
+    (hbdry_q : ∀ η : ℝ, 0 < η → η ≤ 1 → ∀ g ∈ S_bdry_q η, ‖f_q g - h_q η g‖ ≤ 2)
+    (hcard_q : ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ((S_bdry_q η).card : ℝ) ≤ C_bdry * (η * Y ^ δ + Y ^ (δ - ε)))
+    (hcover_1 : ∀ η : ℝ, 0 < η → η ≤ 1 → S_1 ⊆ S_out_1 η ∪ S_in_1 η ∪ S_bdry_1 η)
+    (hout_1 : ∀ η : ℝ, 0 < η → η ≤ 1 → ∀ g ∈ S_out_1 η, f_1 g = 0 ∧ h_1 η g = 0)
+    (hin_1 : ∀ η : ℝ, 0 < η → η ≤ 1 → ∀ g ∈ S_in_1 η, f_1 g = h_1 η g)
+    (hbdry_1 : ∀ η : ℝ, 0 < η → η ≤ 1 → ∀ g ∈ S_bdry_1 η, ‖f_1 g - h_1 η g‖ ≤ 2)
+    (hcard_1 : ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ((S_bdry_1 η).card : ℝ) ≤ C_bdry * (η * Y ^ δ + Y ^ (δ - ε)))
+    (H_q_const H_1_const : ℂ)
+    (hH_q : ∀ η : ℝ, 0 < η → η ≤ 1 → H_q_const = ∑ g ∈ S_q, h_q η g)
+    (hH_1 : ∀ η : ℝ, 0 < η → η ≤ 1 → H_1_const = ∑ g ∈ S_1, h_1 η g)
+    (hmix : ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ‖H_q_const - (1 / (I_q : ℂ)) * H_1_const‖ ≤ C_mix * Y ^ (δ - ε) * η ^ (-(10 : ℝ))) :
+    ‖∑ g ∈ S_q, f_q g - (1 / (I_q : ℂ)) * ∑ g ∈ S_1, f_1 g‖ ≤
+      (4 * (2 * C_bdry) + C_mix) * Y ^ (δ - ε / 11) := by
+  refine lemma_4_1_spec0_opt (∑ g ∈ S_q, f_q g) H_q_const (∑ g ∈ S_1, f_1 g) H_1_const
+    I_q Y δ ε (2 * C_bdry) C_mix hIq hY hε (by positivity) ?_ ?_ hmix
+  · intro η hη0 hη1
+    rw [hH_q η hη0 hη1]
+    have herr := threeRange_smoothing_error S_q (S_out_q η) (S_in_q η) (S_bdry_q η)
+      f_q (h_q η) 2 (hcover_q η hη0 hη1) (hout_q η hη0 hη1) (hin_q η hη0 hη1)
+      (hbdry_q η hη0 hη1)
+    have hc := hcard_q η hη0 hη1
+    linarith
+  · intro η hη0 hη1
+    rw [hH_1 η hη0 hη1]
+    have herr := threeRange_smoothing_error S_1 (S_out_1 η) (S_in_1 η) (S_bdry_1 η)
+      f_1 (h_1 η) 2 (hcover_1 η hη0 hη1) (hout_1 η hη0 hη1) (hin_1 η hη0 hη1)
+      (hbdry_1 η hη0 hη1)
+    have hc := hcard_1 η hη0 hη1
+    linarith
+
 end Papers.arxiv_1205_4416
