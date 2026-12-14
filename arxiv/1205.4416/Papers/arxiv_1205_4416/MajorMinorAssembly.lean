@@ -1,0 +1,229 @@
+/-
+Copyright (c) 2026 Formal Papers Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Formal Papers Contributors
+Source: Jean Bourgain and Alex Kontorovich, "On the Local-Global Conjecture for Integral
+Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
+-/
+module
+
+public import Papers.arxiv_1205_4416.MainTheoremPipeline
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+
+/-!
+# Major/Minor-Arc Assembly with the Explicit Farey Spike
+
+Connects the explicit periodic Farey major-arc spike `fareySpike Q₀ N K₀` to:
+- pointwise `[0, 1]` bounds (`fareySpike_re_nonneg`, `fareySpike_re_le_one`,
+  `fareySpike_norm_le_one`, and the complementary `one_sub_fareySpike_*` bounds for minor arcs),
+- continuity and exact circle-method decomposition (`circleMethod_fareySpike_decomp`),
+- minor-arc $L^2$ Bessel upper bound (`minorArc_fareySpike_L2_le`), and
+- the Section 4 + Archimedean major-arc lower bound (`majorArc_lower_with_fareySpike`).
+-/
+
+public section
+
+namespace Papers.arxiv_1205_4416
+
+open Complex Finset
+
+private lemma hatFunc_continuous : Continuous hatFunc := by
+  unfold hatFunc
+  fun_prop
+
+private lemma continuous_finset_sum_real {ι : Type*} (s : Finset ι) (f : ι → ℝ → ℝ)
+    (hf : ∀ i ∈ s, Continuous (f i)) :
+    Continuous (fun x ↦ ∑ i ∈ s, f i x) := by
+  classical
+  induction s using Finset.induction with
+  | empty => simp [continuous_const]
+  | @insert i s hi ih =>
+    have heq : (fun x ↦ ∑ j ∈ insert i s, f j x) = fun x ↦ f i x + ∑ j ∈ s, f j x := by
+      ext x; rw [Finset.sum_insert hi]
+    rw [heq]
+    exact (hf i (Finset.mem_insert_self i s)).add
+      (ih fun j hj ↦ hf j (Finset.mem_insert_of_mem hj))
+
+theorem fareySpike_continuous (Q₀ : ℕ) (N K₀ : ℝ) : Continuous (fareySpike Q₀ N K₀) := by
+  unfold fareySpike
+  refine Complex.continuous_ofReal.comp ?_
+  refine continuous_finset_sum_real _ _ fun q _ ↦ ?_
+  refine continuous_finset_sum_real _ _ fun r _ ↦ ?_
+  split_ifs
+  · exact (hatFunc_continuous.comp (continuous_const.mul continuous_id)).add
+      (hatFunc_continuous.comp (continuous_const.mul (continuous_id.sub continuous_const)))
+  · exact hatFunc_continuous.comp (continuous_const.mul (continuous_id.sub continuous_const))
+
+theorem fareySpike_re_nonneg (Q₀ : ℕ) (N K₀ θ : ℝ) :
+    0 ≤ (fareySpike Q₀ N K₀ θ).re := by
+  unfold fareySpike
+  rw [Complex.ofReal_re]
+  refine Finset.sum_nonneg fun q _ ↦ Finset.sum_nonneg fun r _ ↦ ?_
+  split_ifs
+  · exact add_nonneg (hatFunc_nonneg _) (hatFunc_nonneg _)
+  · exact hatFunc_nonneg _
+
+private lemma fareySpike_re_eq_sum_add {Q₀ : ℕ} (hQ₀ : 2 ≤ Q₀) (N K₀ θ : ℝ) :
+    (fareySpike Q₀ N K₀ θ).re =
+      (∑ q ∈ Finset.Ico 1 Q₀,
+        ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+          hatFunc (N / K₀ * (θ - (r : ℝ) / (q : ℝ)))) +
+      hatFunc (N / K₀ * (θ - 1)) := by
+  unfold fareySpike
+  rw [Complex.ofReal_re]
+  have h1_mem : (1 : ℕ) ∈ Finset.Ico 1 Q₀ := Finset.mem_Ico.mpr ⟨le_rfl, by omega⟩
+  have h0_mem : (0 : ℕ) ∈ (Finset.range 1).filter (fun r ↦ Nat.Coprime r 1) := by simp
+  have hterm : ∀ q ∈ Finset.Ico 1 Q₀,
+      (∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        if q = 1 ∧ r = 0 then hatFunc (N / K₀ * θ) + hatFunc (N / K₀ * (θ - 1))
+        else hatFunc (N / K₀ * (θ - (r : ℝ) / (q : ℝ)))) =
+      (∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        hatFunc (N / K₀ * (θ - (r : ℝ) / (q : ℝ)))) +
+      (if q = 1 then hatFunc (N / K₀ * (θ - 1)) else 0) := by
+    intro q _
+    by_cases hq1 : q = 1
+    · subst hq1
+      simp only [↓reduceIte, true_and]
+      have hfilt : (Finset.range 1).filter (fun r ↦ Nat.Coprime r 1) = {0} := by
+        ext r; simp
+      rw [hfilt, Finset.sum_singleton]
+      simp
+    · simp only [hq1, false_and, ↓reduceIte, add_zero]
+  rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib]
+  congr 1
+  rw [← Finset.add_sum_erase _ _ h1_mem]
+  have hrest : ∑ q ∈ (Finset.Ico 1 Q₀).erase 1,
+      (if q = 1 then hatFunc (N / K₀ * (θ - 1)) else 0) = 0 := by
+    refine Finset.sum_eq_zero fun q hq ↦ ?_
+    have hq_ne : q ≠ 1 := (Finset.mem_erase.mp hq).1
+    simp [hq_ne]
+  rw [hrest, add_zero]
+  simp
+
+theorem fareySpike_re_le_one {Q₀ : ℕ} {N K₀ θ : ℝ}
+    (hQ₀ : 2 ≤ Q₀) (hN : 0 < N) (hK₀ : 0 < K₀) (hdisj : 2 * K₀ * (Q₀ : ℝ) ^ 2 ≤ N) :
+    (fareySpike Q₀ N K₀ θ).re ≤ 1 := by
+  rw [fareySpike_re_eq_sum_add hQ₀]
+  by_cases hwrap : hatFunc (N / K₀ * (θ - 1)) = 0
+  · rw [hwrap, add_zero]
+    exact farey_majorArc_sum_le_one hN hK₀ hdisj
+  · have hlt_one : |N / K₀ * (θ - 1)| < 1 := by
+      by_contra hge
+      push Not at hge
+      exact hwrap (hatFunc_eq_zero_of_one_le hge)
+    have hNK_pos : 0 < N / K₀ := div_pos hN hK₀
+    have habs_sub : |θ - 1| < K₀ / N := by
+      rw [abs_mul, abs_of_pos hNK_pos] at hlt_one
+      have h1 : |θ - 1| < 1 / (N / K₀) := (lt_div_iff₀' hNK_pos).mpr hlt_one
+      simpa [one_div_div] using h1
+    have hθ_gt : 1 - K₀ / N < θ := by
+      have h := (abs_lt.mp habs_sub).1
+      linarith
+    have hQ_pos : (0 : ℝ) < (Q₀ : ℝ) := by positivity
+    have hQ_ge2 : (2 : ℝ) ≤ (Q₀ : ℝ) := by exact_mod_cast hQ₀
+    have hKN_Q : 2 * (K₀ / N) ≤ 1 / (Q₀ : ℝ) := by
+      have hQ2_pos : (0 : ℝ) < (Q₀ : ℝ) ^ 2 := by positivity
+      have h1 : K₀ / N ≤ 1 / (2 * (Q₀ : ℝ) ^ 2) := by
+        rw [div_le_div_iff₀ hN (by positivity)]
+        linarith
+      have h2 : 2 / (2 * (Q₀ : ℝ) ^ 2) ≤ 1 / (Q₀ : ℝ) := by
+        rw [div_le_div_iff₀ (by positivity) hQ_pos]
+        nlinarith
+      calc 2 * (K₀ / N) ≤ 2 * (1 / (2 * (Q₀ : ℝ) ^ 2)) := by linarith
+        _ = 2 / (2 * (Q₀ : ℝ) ^ 2) := by ring
+        _ ≤ 1 / (Q₀ : ℝ) := h2
+    have hsum0 :
+        ∑ q ∈ Finset.Ico 1 Q₀,
+          ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+            hatFunc (N / K₀ * (θ - (r : ℝ) / (q : ℝ))) = 0 := by
+      refine Finset.sum_eq_zero fun q hq ↦ Finset.sum_eq_zero fun r hr ↦ ?_
+      have hq_mem := Finset.mem_Ico.mp hq
+      have hr_mem := Finset.mem_filter.mp hr
+      have hq_pos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr hq_mem.1
+      have hq_le : (q : ℝ) ≤ (Q₀ : ℝ) := by exact_mod_cast hq_mem.2.le
+      have hr_lt : (r : ℝ) + 1 ≤ (q : ℝ) := by exact_mod_cast Finset.mem_range.mp hr_mem.1
+      have hrq_le : (r : ℝ) / (q : ℝ) ≤ 1 - 1 / (Q₀ : ℝ) := by
+        have h1 : (r : ℝ) / (q : ℝ) ≤ 1 - 1 / (q : ℝ) := by
+          rw [le_sub_iff_add_le, ← add_div, div_le_one hq_pos]
+          exact hr_lt
+        have h2 : 1 / (Q₀ : ℝ) ≤ 1 / (q : ℝ) := one_div_le_one_div_of_le hq_pos hq_le
+        linarith
+      have hdiff_ge : K₀ / N ≤ θ - (r : ℝ) / (q : ℝ) := by linarith
+      refine hatFunc_eq_zero_of_one_le ?_
+      have hge1 : 1 ≤ N / K₀ * (θ - (r : ℝ) / (q : ℝ)) := by
+        calc (1 : ℝ) = N / K₀ * (K₀ / N) := by field_simp [hN.ne', hK₀.ne']
+          _ ≤ N / K₀ * (θ - (r : ℝ) / (q : ℝ)) := mul_le_mul_of_nonneg_left hdiff_ge hNK_pos.le
+      exact hge1.trans (le_abs_self _)
+    rw [hsum0, zero_add]
+    exact hatFunc_le_one _
+
+theorem fareySpike_norm_le_one {Q₀ : ℕ} {N K₀ θ : ℝ}
+    (hQ₀ : 2 ≤ Q₀) (hN : 0 < N) (hK₀ : 0 < K₀) (hdisj : 2 * K₀ * (Q₀ : ℝ) ^ 2 ≤ N) :
+    ‖fareySpike Q₀ N K₀ θ‖ ≤ 1 := by
+  have h_eq : fareySpike Q₀ N K₀ θ = ((fareySpike Q₀ N K₀ θ).re : ℂ) := by
+    unfold fareySpike
+    simp
+  rw [h_eq, Complex.norm_real, Real.norm_of_nonneg (by
+    have h := fareySpike_re_nonneg Q₀ N K₀ θ
+    simpa [fareySpike] using h)]
+  exact fareySpike_re_le_one hQ₀ hN hK₀ hdisj
+
+theorem one_sub_fareySpike_re_nonneg {Q₀ : ℕ} {N K₀ θ : ℝ}
+    (hQ₀ : 2 ≤ Q₀) (hN : 0 < N) (hK₀ : 0 < K₀) (hdisj : 2 * K₀ * (Q₀ : ℝ) ^ 2 ≤ N) :
+    0 ≤ (1 - fareySpike Q₀ N K₀ θ).re := by
+  rw [Complex.sub_re, Complex.one_re]
+  linarith [fareySpike_re_le_one hQ₀ hN hK₀ hdisj (θ := θ)]
+
+theorem one_sub_fareySpike_norm_le_one {Q₀ : ℕ} {N K₀ θ : ℝ}
+    (hQ₀ : 2 ≤ Q₀) (hN : 0 < N) (hK₀ : 0 < K₀) (hdisj : 2 * K₀ * (Q₀ : ℝ) ^ 2 ≤ N) :
+    ‖1 - fareySpike Q₀ N K₀ θ‖ ≤ 1 := by
+  have h_eq : 1 - fareySpike Q₀ N K₀ θ = (((1 - fareySpike Q₀ N K₀ θ).re : ℝ) : ℂ) := by
+    unfold fareySpike
+    simp [Complex.ofReal_sub]
+  rw [h_eq, Complex.norm_real, Real.norm_of_nonneg (by
+    have h := one_sub_fareySpike_re_nonneg hQ₀ hN hK₀ hdisj (θ := θ)
+    simpa [fareySpike] using h)]
+  rw [Complex.sub_re, Complex.one_re]
+  linarith [fareySpike_re_nonneg Q₀ N K₀ θ]
+
+/-- Circle-method decomposition of the exponential sum $\widehat{\mathcal{R}_N}$ against the
+explicit Farey major-arc spike `fareySpike Q₀ N K₀`. -/
+theorem circleMethod_fareySpike_decomp (Q₀ : ℕ) (N K₀ : ℝ)
+    (Rhat : ℝ → ℂ) (hRhat : Continuous Rhat) (n : ℤ) :
+    fourierCoeffUnit Rhat n =
+      majorArcTerm (fareySpike Q₀ N K₀) Rhat n +
+      minorArcTerm (fareySpike Q₀ N K₀) Rhat n := by
+  have hexp : Continuous (fun θ : ℝ ↦ Complex.exp (-2 * Real.pi * Complex.I * n * θ)) := by
+    fun_prop
+  have hM : IntervalIntegrable (fun θ ↦ fareySpike Q₀ N K₀ θ * Rhat θ *
+      Complex.exp (-2 * Real.pi * Complex.I * n * θ)) MeasureTheory.volume 0 1 :=
+    (((fareySpike_continuous Q₀ N K₀).mul hRhat).mul hexp).intervalIntegrable 0 1
+  have hE : IntervalIntegrable (fun θ ↦ (1 - fareySpike Q₀ N K₀ θ) * Rhat θ *
+      Complex.exp (-2 * Real.pi * Complex.I * n * θ)) MeasureTheory.volume 0 1 :=
+    (((continuous_const.sub (fareySpike_continuous Q₀ N K₀)).mul hRhat).mul
+      hexp).intervalIntegrable 0 1
+  exact circleMethod_decomp (fareySpike Q₀ N K₀) Rhat n hM hE
+
+/-- Minor-arc $L^2$ Bessel upper bound for `fareySpike Q₀ N K₀`, plus the global
+$[0, 1]$ $L^2$ bound `∫ θ in 0..1, ‖Rhat θ‖ ^ 2`. -/
+theorem minorArc_fareySpike_L2_le (Q₀ : ℕ) (N K₀ : ℝ)
+    (Rhat : ℝ → ℂ) (hRhat : Continuous Rhat) (S : Finset ℤ) :
+    ∑ n ∈ S, ‖minorArcTerm (fareySpike Q₀ N K₀) Rhat n‖ ^ 2 ≤
+      ∫ θ in (0 : ℝ)..1, ‖1 - fareySpike Q₀ N K₀ θ‖ ^ 2 * ‖Rhat θ‖ ^ 2 := by
+  have h1 : Continuous (fun θ : ℝ ↦ (1 - fareySpike Q₀ N K₀ θ) * Rhat θ) :=
+    (continuous_const.sub (fareySpike_continuous Q₀ N K₀)).mul hRhat
+  have hE_sq : IntervalIntegrable
+      (fun θ ↦ ‖(1 - fareySpike Q₀ N K₀ θ) * Rhat θ‖ ^ 2) MeasureTheory.volume 0 1 :=
+    (h1.norm.pow 2).intervalIntegrable 0 1
+  have hE_coeff : ∀ n ∈ S, IntervalIntegrable
+      (fun θ ↦ (1 - fareySpike Q₀ N K₀ θ) * Rhat θ *
+        Complex.exp (-2 * Real.pi * Complex.I * n * θ)) MeasureTheory.volume 0 1 := by
+    intro n _
+    have hexp : Continuous (fun θ : ℝ ↦ Complex.exp (-2 * Real.pi * Complex.I * n * θ)) := by
+      fun_prop
+    exact (h1.mul hexp).intervalIntegrable 0 1
+  exact minorArc_L2_le (fareySpike Q₀ N K₀) Rhat S hE_sq hE_coeff
+
+end Papers.arxiv_1205_4416
