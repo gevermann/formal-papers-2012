@@ -867,4 +867,34 @@ theorem prod_one_sub_inv_ge_rpow (ε : ℝ) (hε : 0 < ε) :
       ((by positivity : 0 ≤ (1 / 2 : ℝ) ^ M).trans hS₁_prod))
   exact h2.trans h3
 
+/-- **Section 6.1 Explicit $n^{-\varepsilon}$ Singular-Series Lower Bound (`thm:cMNis`)**:
+Composes `singularSeries_euler_lower` with `prod_one_sub_inv_ge_rpow` to obtain a uniform
+constant $c_2 > 0$ (depending only on $c_0, |P_0|, \varepsilon$) such that for all $n \ge 1$
+and any Euler product $\prod_{p \in P} f(p)$ whose local factors satisfy $f(p) \ge c_0$ on
+$P \cap P_0$, $f(p) \ge 1 - 1/p$ for $p \mid n$ ($p \notin P_0$), and $f(p) \ge 1 - 1/p^2$
+for $p \nmid n$ ($p \notin P_0$),
+$$c_2 \, n^{-\varepsilon} \le \prod_{p \in P} f(p).$$ -/
+theorem singularSeries_euler_rpow_lower (P₀ : Finset ℕ) (c₀ ε : ℝ)
+    (hc₀_pos : 0 < c₀) (hc₀_le : c₀ ≤ 1) (hε : 0 < ε) :
+    ∃ c₂ : ℝ, 0 < c₂ ∧ ∀ (n : ℕ) (P : Finset ℕ) (f : ℕ → ℝ),
+      1 ≤ n → (∀ p ∈ P, 2 ≤ p) →
+      (∀ p ∈ P ∩ P₀, c₀ ≤ f p) →
+      (∀ p ∈ P \ P₀, p ∈ n.primeFactors → 1 - 1 / (p : ℝ) ≤ f p) →
+      (∀ p ∈ P \ P₀, p ∉ n.primeFactors → 1 - 1 / ((p : ℝ) ^ 2) ≤ f p) →
+      c₂ * (n : ℝ) ^ (-ε) ≤ ∏ p ∈ P, f p := by
+  obtain ⟨c, hc_pos, hprod⟩ := prod_one_sub_inv_ge_rpow ε hε
+  refine ⟨(1 / 2 : ℝ) * c₀ ^ P₀.card * c, by positivity,
+    fun n P f hn hP hsmall hdiv hgood ↦ ?_⟩
+  have hD : ∀ p ∈ n.primeFactors, 2 ≤ p := fun p hp ↦
+    (Nat.prime_of_mem_primeFactors hp).two_le
+  have heuler := singularSeries_euler_lower P P₀ n.primeFactors f c₀ hP hD
+    hc₀_pos hc₀_le hsmall hdiv hgood
+  have h1 := hprod n hn
+  have hcoeff_nn : 0 ≤ (1 / 2 : ℝ) * c₀ ^ P₀.card := by positivity
+  calc (1 / 2 : ℝ) * c₀ ^ P₀.card * c * (n : ℝ) ^ (-ε)
+      = ((1 / 2 : ℝ) * c₀ ^ P₀.card) * (c * (n : ℝ) ^ (-ε)) := by ring
+    _ ≤ ((1 / 2 : ℝ) * c₀ ^ P₀.card) * ∏ p ∈ n.primeFactors, (1 - 1 / (p : ℝ)) :=
+        mul_le_mul_of_nonneg_left h1 hcoeff_nn
+    _ ≤ ∏ p ∈ P, f p := heuler
+
 end Papers.arxiv_1205_4416
