@@ -8,6 +8,7 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 module
 
 public import Papers.arxiv_1205_4416.CircleMethodReduction
+public import Papers.arxiv_1205_4416.FourierCircleMethod
 public import Papers.arxiv_1205_4416.InfiniteVolumeCounting
 public import Papers.arxiv_1205_4416.MinorArcDispersion
 public import Papers.arxiv_1205_4416.SingularSeries
@@ -483,5 +484,100 @@ theorem dyadic_circle_method_power_saving (v₀ : Fin 4 → ℤ)
           (4 * C₃ / (c₁ * c₂) ^ 2) * ((2 : ℝ) ^ (1 - η + 2 * ε) * (N : ℝ) ^ (1 - η₀)) := by
           gcongr
     _ = C_tot * (N : ℝ) ^ (1 - η₀) := by dsimp [C_tot]; ring
+
+/-- **Fourier-Analytic Circle-Method Bridge to `MainTheoremStatement`**:
+Specializes `dyadic_circle_method_power_saving` to the concrete Fourier decomposition
+`R_N_U n = Re(fourierCoeffUnit Rhat n)`, `M_N_U n = Re(majorArcTerm T_arc Rhat n)`,
+`E_N_U n = Re(minorArcTerm T_arc Rhat n)` via `circleMethod_decomp` and the Bessel
+minor-arc bound `minorArc_L2_le`. -/
+theorem fourier_circle_method_to_MainTheorem (v₀ : Fin 4 → ℤ)
+    (α β δ η ε c₁ c₂ C₂ C₃ : ℝ)
+    (hη1 : η < 1)
+    (hε0 : 0 < ε) (hε1 : ε < η / 4) (hε2 : ε < (β - 2 * α) / 2)
+    (hc₁ : 0 < c₁) (hc₂ : 0 < c₂) (hC₂ : 0 < C₂) (hC₃ : 0 ≤ C₃)
+    (hdata : descartesForm v₀ = 0 →
+      Int.gcd (v₀ 0) (Int.gcd (v₀ 1) (Int.gcd (v₀ 2) (v₀ 3))) = 1 →
+      ∀ N : ℕ, 1 ≤ N →
+        ∃ (T_arc Rhat : ℝ → ℂ) (R_N M_N singSeries : ℕ → ℝ),
+          (∀ n : ℕ, R_N n ≠ 0 → (n : ℤ) ∈ gasketCurvatures v₀) ∧
+          (∀ n : ℕ, n < N + 1 →
+            IntervalIntegrable (fun θ ↦ T_arc θ * Rhat θ *
+              Complex.exp (-2 * Real.pi * Complex.I * (n : ℤ) * θ))
+              MeasureTheory.volume 0 1) ∧
+          (∀ n : ℕ, n < N + 1 →
+            IntervalIntegrable (fun θ ↦ (1 - T_arc θ) * Rhat θ *
+              Complex.exp (-2 * Real.pi * Complex.I * (n : ℤ) * θ))
+              MeasureTheory.volume 0 1) ∧
+          IntervalIntegrable (fun θ ↦ ‖(1 - T_arc θ) * Rhat θ‖ ^ 2)
+            MeasureTheory.volume 0 1 ∧
+          (∀ n : ℕ, n ∈ Finset.Ioc (N / 2) N → (n : ℤ) ∈ admissibleCurvatures v₀ →
+            c₂ * ((N + 1 : ℕ) : ℝ) ^ (-ε) ≤ singSeries n) ∧
+          (∀ n : ℕ, n ∈ Finset.Ioc (N / 2) N → (n : ℤ) ∈ admissibleCurvatures v₀ →
+            2 * c₁ * singSeries n * (N : ℝ) ^ (δ - 1) ≤ M_N n) ∧
+          (open scoped Classical in
+          ∑ n ∈ (Finset.Ioc (N / 2) N).filter (fun n : ℕ ↦ (n : ℤ) ∈ admissibleCurvatures v₀),
+            |M_N n - (majorArcTerm T_arc Rhat n).re| ≤
+              C₂ * (N : ℝ) ^ δ * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β) ∧
+          (∫ θ in (0 : ℝ)..1, ‖1 - T_arc θ‖ ^ 2 * ‖Rhat θ‖ ^ 2 ≤
+            C₃ * ((N + 1 : ℕ) : ℝ) * (N : ℝ) ^ (2 * (δ - 1)) * ((N + 1 : ℕ) : ℝ) ^ (-η)) ∧
+          (∑ n ∈ Finset.range (N + 1), |R_N n - (fourierCoeffUnit Rhat n).re| ≤
+            C₂ * (N : ℝ) ^ δ * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β)) :
+    MainTheoremStatement v₀ := by
+  refine dyadic_circle_method_power_saving v₀ α β δ η ε c₁ c₂ C₂ C₃
+    hη1 hε0 hε1 hε2 hc₁ hc₂ hC₂ hC₃ fun hdesc hprim N hN ↦ ?_
+  obtain ⟨T_arc, Rhat, R_N, M_N, singSeries,
+    hGasket, hM_int, hE_int, hE_sq, hsing, hM_lb, hM_l1, hL2_int, hRN_l1⟩ :=
+    hdata hdesc hprim N hN
+  let R_N_U : ℕ → ℝ := fun n ↦ if n < N + 1 then (fourierCoeffUnit Rhat n).re else 0
+  let M_N_U : ℕ → ℝ := fun n ↦ if n < N + 1 then (majorArcTerm T_arc Rhat n).re else 0
+  let E_N_U : ℕ → ℝ := fun n ↦ if n < N + 1 then (minorArcTerm T_arc Rhat n).re else 0
+  refine ⟨R_N, R_N_U, M_N, M_N_U, E_N_U, singSeries,
+    hGasket, ?_, hsing, hM_lb, ?_, ?_, ?_⟩
+  · intro n
+    dsimp only [R_N_U, M_N_U, E_N_U]
+    split_ifs with hn
+    · have hc := circleMethod_decomp T_arc Rhat n (hM_int n hn) (hE_int n hn)
+      rw [hc, Complex.add_re]
+    · ring
+  · classical
+    refine le_trans (le_of_eq ?_) hM_l1
+    refine Finset.sum_congr rfl fun n hn ↦ ?_
+    have hlt : n ≤ N := by
+      have hmem := (Finset.mem_Ioc.mp (Finset.mem_filter.mp hn).1).2
+      exact hmem
+    simp [M_N_U, hlt]
+  · let S_Z : Finset ℤ := (Finset.range (N + 1)).image (fun n : ℕ ↦ (n : ℤ))
+    have hE_coeff : ∀ k ∈ S_Z, IntervalIntegrable
+        (fun θ ↦ (1 - T_arc θ) * Rhat θ * Complex.exp (-2 * Real.pi * Complex.I * k * θ))
+        MeasureTheory.volume 0 1 := by
+      intro k hk
+      rcases Finset.mem_image.mp hk with ⟨n, hn, rfl⟩
+      exact hE_int n (Finset.mem_range.mp hn)
+    have hbes := minorArc_L2_le T_arc Rhat S_Z hE_sq hE_coeff
+    have hsum_re : ∑ n ∈ Finset.range (N + 1), (E_N_U n) ^ 2 ≤
+        ∑ k ∈ S_Z, ‖minorArcTerm T_arc Rhat k‖ ^ 2 := by
+      have hinj : ∀ a ∈ Finset.range (N + 1), ∀ b ∈ Finset.range (N + 1),
+          (a : ℤ) = (b : ℤ) → a = b := fun a _ b _ h ↦ Int.ofNat.inj h
+      calc ∑ n ∈ Finset.range (N + 1), (E_N_U n) ^ 2
+          = ∑ n ∈ Finset.range (N + 1), ((minorArcTerm T_arc Rhat n).re) ^ 2 := by
+              refine Finset.sum_congr rfl fun n hn ↦ ?_
+              have hlt : n ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hn)
+              simp [E_N_U, hlt]
+        _ ≤ ∑ n ∈ Finset.range (N + 1), ‖minorArcTerm T_arc Rhat n‖ ^ 2 := by
+              refine Finset.sum_le_sum fun n _ ↦ ?_
+              have hre : |(minorArcTerm T_arc Rhat n).re| ≤ ‖minorArcTerm T_arc Rhat n‖ :=
+                Complex.abs_re_le_norm _
+              calc ((minorArcTerm T_arc Rhat n).re) ^ 2
+                  = |(minorArcTerm T_arc Rhat n).re| ^ 2 := (sq_abs _).symm
+                _ ≤ ‖minorArcTerm T_arc Rhat n‖ ^ 2 :=
+                    pow_le_pow_left₀ (abs_nonneg _) hre 2
+        _ = ∑ k ∈ S_Z, ‖minorArcTerm T_arc Rhat k‖ ^ 2 := by
+              dsimp only [S_Z]
+              rw [Finset.sum_image hinj]
+    exact hsum_re.trans (hbes.trans hL2_int)
+  · refine le_trans (le_of_eq ?_) hRN_l1
+    refine Finset.sum_congr rfl fun n hn ↦ ?_
+    have hlt : n ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hn)
+    simp [R_N_U, hlt]
 
 end Papers.arxiv_1205_4416
