@@ -864,4 +864,10 @@ example : ∫ θ in (0 : ℝ)..1,
   majorArc_interior_integral_eq (q := 2) (r := 1) (N := 10) (K₀ := 1) (fun _ ↦ 1)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) continuous_const
 
+example : ∫ θ in (0 : ℝ)..1,
+      ((hatFunc (10 / 1 * θ) + hatFunc (10 / 1 * (θ - 1)) : ℝ) : ℂ) * (1 : ℂ) =
+    ∫ β in (-1 / 10)..(1 / 10), (hatFunc (10 / 1 * β) : ℂ) * (1 : ℂ) :=
+  majorArc_origin_integral_eq (N := 10) (K₀ := 1) (fun _ ↦ 1)
+    (by norm_num) (by norm_num) (by norm_num) continuous_const (fun _ ↦ rfl)
+
 end Papers.arxiv_1205_4416
