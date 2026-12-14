@@ -9,6 +9,7 @@ module
 
 public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Papers.arxiv_1205_4416.HyperbolicSpace
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -384,5 +385,67 @@ theorem lemma_4_4_spec1_from_threeRange {Γ₁ Γ₂ : Type*} [DecidableEq Γ₂
       (hout_1 g₁ hg₁ η hη0 hη1) (hin_1 g₁ hg₁ η hη0 hη1) (hbdry_1 g₁ hg₁ η hη0 hη1)
     have hc := hcard_1 g₁ hg₁ η hη0 hη1
     linarith
+
+/-- **Hyperbolic Ball Three-Range Smoothing Bound (`Apoll19.tex:1740-1782`)**:
+If $g_1 \in \mathrm{SL}_2(\mathbb{C})$ has orbital displacement $d(g_1 \cdot j, j) \le \eta$,
+and $w : \mathrm{SL}_2(\mathbb{C}) \to \mathbb{C}$ satisfies $|w(g)| \le W_{\max}$, then the
+difference between the $R$-ball sum of $w(g)$ and its $g_1$-shifted $R$-ball sum is bounded by
+$W_{\max}$ times the cardinality of the hyperbolic annulus
+$R - \eta < d(g \cdot j, j) \le R + \eta$. -/
+theorem h3Ball_shift_threeRange_error (S : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (g₁ : Matrix.SpecialLinearGroup (Fin 2) ℂ) (R η W_max : ℝ)
+    (hη_g1 : h3Dist (h3Act g₁ h3Basepoint) h3Basepoint ≤ η)
+    (w : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℂ)
+    (hw : ∀ g ∈ S, ‖w g‖ ≤ W_max) (hW : 0 ≤ W_max) :
+    let d : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℝ :=
+      fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint
+    let f : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℂ :=
+      fun g ↦ if d (g₁ * g) ≤ R then w g else 0
+    let h : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℂ :=
+      fun g ↦ if d g ≤ R then w g else 0
+    ‖∑ g ∈ S, f g - ∑ g ∈ S, h g‖ ≤
+      ((S.filter (fun g ↦ R - η < d g ∧ d g ≤ R + η)).card : ℝ) * W_max := by
+  intro d f h
+  let S_out := S.filter (fun g ↦ R + η < d g)
+  let S_in := S.filter (fun g ↦ d g ≤ R - η)
+  let S_bdry := S.filter (fun g ↦ R - η < d g ∧ d g ≤ R + η)
+  refine threeRange_smoothing_error S S_out S_in S_bdry f h W_max ?_ ?_ ?_ ?_
+  · intro g hg
+    by_cases h1 : R + η < d g
+    · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hg, h1⟩))
+    · by_cases h2 : d g ≤ R - η
+      · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hg, h2⟩))
+      · refine Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hg, ?_, ?_⟩)
+        · linarith
+        · linarith
+  · intro g hg
+    have hg_gt : R + η < d g := (Finset.mem_filter.mp hg).2
+    have hη_nn : 0 ≤ η := (h3Dist_nonneg _ _).trans hη_g1
+    have hdiff : |d (g₁ * g) - d g| ≤ η :=
+      (abs_h3Dist_basepoint_mul_sub_le g₁ g).trans hη_g1
+    have hdg1 : R < d (g₁ * g) := by
+      have := (abs_sub_le_iff.mp hdiff).2
+      linarith
+    have hdg : R < d g := by linarith
+    simp [f, h, not_le.mpr hdg1, not_le.mpr hdg]
+  · intro g hg
+    have hg_le : d g ≤ R - η := (Finset.mem_filter.mp hg).2
+    have hη_nn : 0 ≤ η := (h3Dist_nonneg _ _).trans hη_g1
+    have hdiff : |d (g₁ * g) - d g| ≤ η :=
+      (abs_h3Dist_basepoint_mul_sub_le g₁ g).trans hη_g1
+    have hdg1 : d (g₁ * g) ≤ R := by
+      have := (abs_sub_le_iff.mp hdiff).1
+      linarith
+    have hdg : d g ≤ R := by linarith
+    simp [f, h, hdg1, hdg]
+  · intro g hg
+    have hgS : g ∈ S := (Finset.mem_filter.mp hg).1
+    have hwg : ‖w g‖ ≤ W_max := hw g hgS
+    dsimp only [f, h]
+    split_ifs with h1 h2
+    · simp [hW]
+    · simpa using hwg
+    · simpa using hwg
+    · simp [hW]
 
 end Papers.arxiv_1205_4416
