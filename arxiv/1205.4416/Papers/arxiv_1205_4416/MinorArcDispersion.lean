@@ -1283,4 +1283,73 @@ theorem norm_pairExpSum_mul_coprime_le {q₀ u₀ : ℕ} (hq₀ : 1 ≤ q₀) (h
   have h2 := ramanujanSum_norm_le_gcd u₀ hu₀ (a' - a)
   exact mul_le_mul h1 h2 (norm_nonneg _) (Nat.cast_nonneg _)
 
+/-- **Divisor-Weighted GCD Average Bound (`Apoll19.tex`, Sections 8–9)**:
+For any $u_0 \ge 1$ and $L \in \mathbb{N}$,
+$$\sum_{k = 1}^{L} \gcd(u_0, k) \le d(u_0) \cdot L,$$
+giving the $u_0 / d(u_0)$ off-diagonal Ramanujan-sum saving over the trivial bound $u_0 L$. -/
+theorem sum_gcd_Icc_le_divisors_mul {u₀ : ℕ} (hu₀ : 1 ≤ u₀) (L : ℕ) :
+    ∑ k ∈ Finset.Icc 1 L, Nat.gcd u₀ k ≤ u₀.divisors.card * L := by
+  have hpart :
+      ∑ k ∈ Finset.Icc 1 L, Nat.gcd u₀ k =
+        ∑ d ∈ u₀.divisors, d * ((Finset.Icc 1 L).filter (fun k ↦ Nat.gcd u₀ k = d)).card := by
+    have hbij : Finset.Icc 1 L = u₀.divisors.biUnion (fun d ↦
+        (Finset.Icc 1 L).filter (fun k ↦ Nat.gcd u₀ k = d)) := by
+      ext k
+      simp only [Finset.mem_biUnion, Nat.mem_divisors, Finset.mem_filter, Finset.mem_Icc]
+      constructor
+      · intro hk
+        exact ⟨Nat.gcd u₀ k, ⟨Nat.gcd_dvd_left u₀ k, by omega⟩, hk, rfl⟩
+      · rintro ⟨_, _, hk, _⟩
+        exact hk
+    have hdisj : Set.PairwiseDisjoint (u₀.divisors : Set ℕ)
+        (fun d ↦ (Finset.Icc 1 L).filter (fun k ↦ Nat.gcd u₀ k = d)) := by
+      intro d₁ _ d₂ _ hne
+      dsimp only [Function.onFun]
+      rw [Finset.disjoint_left]
+      intro k hk1 hk2
+      rw [Finset.mem_filter] at hk1 hk2
+      exact hne (hk1.2.symm.trans hk2.2)
+    calc ∑ k ∈ Finset.Icc 1 L, Nat.gcd u₀ k
+        = ∑ k ∈ u₀.divisors.biUnion (fun d ↦
+            (Finset.Icc 1 L).filter (fun k ↦ Nat.gcd u₀ k = d)), Nat.gcd u₀ k := by
+          conv_lhs => rw [hbij]
+      _ = ∑ d ∈ u₀.divisors,
+            ∑ k ∈ (Finset.Icc 1 L).filter (fun k ↦ Nat.gcd u₀ k = d), Nat.gcd u₀ k :=
+          Finset.sum_biUnion hdisj
+      _ = ∑ d ∈ u₀.divisors,
+            ∑ _k ∈ (Finset.Icc 1 L).filter (fun k ↦ Nat.gcd u₀ k = d), d := by
+          refine Finset.sum_congr rfl fun d _ ↦ Finset.sum_congr rfl fun k hk ↦ ?_
+          exact (Finset.mem_filter.mp hk).2
+      _ = ∑ d ∈ u₀.divisors, d * ((Finset.Icc 1 L).filter (fun k ↦ Nat.gcd u₀ k = d)).card := by
+          refine Finset.sum_congr rfl fun d _ ↦ ?_
+          rw [Finset.sum_const, smul_eq_mul, mul_comm]
+  rw [hpart]
+  have hterm : ∀ d ∈ u₀.divisors,
+      d * ((Finset.Icc 1 L).filter (fun k ↦ Nat.gcd u₀ k = d)).card ≤ L := by
+    intro d hd
+    have hd_pos : 0 < d := Nat.pos_of_mem_divisors hd
+    let S_d := (Finset.Icc 1 L).filter (fun k ↦ Nat.gcd u₀ k = d)
+    have hsub : S_d ⊆ (Finset.Icc 1 (L / d)).image (fun m ↦ d * m) := by
+      intro k hk
+      have hk' := Finset.mem_filter.mp hk
+      have hk_range := Finset.mem_Icc.mp hk'.1
+      have hd_dvd_k : d ∣ k := hk'.2 ▸ Nat.gcd_dvd_right u₀ k
+      rcases hd_dvd_k with ⟨m, rfl⟩
+      refine Finset.mem_image.mpr ⟨m, Finset.mem_Icc.mpr ⟨?_, ?_⟩, rfl⟩
+      · by_contra hm0
+        have : m = 0 := by omega
+        subst this
+        omega
+      · exact (Nat.le_div_iff_mul_le hd_pos).mpr (by rw [mul_comm]; exact hk_range.2)
+    have hcard : S_d.card ≤ L / d := by
+      calc S_d.card ≤ ((Finset.Icc 1 (L / d)).image (fun m ↦ d * m)).card :=
+            Finset.card_le_card hsub
+        _ ≤ (Finset.Icc 1 (L / d)).card := Finset.card_image_le
+        _ = L / d := by simp
+    calc d * S_d.card ≤ d * (L / d) := Nat.mul_le_mul_left d hcard
+      _ ≤ L := Nat.mul_div_le L d
+  calc ∑ d ∈ u₀.divisors, d * ((Finset.Icc 1 L).filter (fun k ↦ Nat.gcd u₀ k = d)).card
+      ≤ ∑ _d ∈ u₀.divisors, L := Finset.sum_le_sum hterm
+    _ = u₀.divisors.card * L := by rw [Finset.sum_const, smul_eq_mul]
+
 end Papers.arxiv_1205_4416
