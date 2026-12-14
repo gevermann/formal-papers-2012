@@ -131,6 +131,15 @@ status:
     - declaration: "Papers.arxiv_1205_4416.lemma_A_4_p3_ker"
       file: "Papers/arxiv_1205_4416/AppendixALocalP3.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.inVarjuAk_crt"
+      file: "Papers/arxiv_1205_4416/AppendixACRT.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_A_4_coprime_six"
+      file: "Papers/arxiv_1205_4416/AppendixACRT.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_A_4_full_ker"
+      file: "Papers/arxiv_1205_4416/AppendixACRT.lean"
+      sorry_count: 0
 
 review:
   status: "agent-reviewed"

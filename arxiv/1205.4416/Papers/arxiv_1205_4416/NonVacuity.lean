@@ -7,8 +7,11 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 -/
 module
 
+public import Papers.arxiv_1205_4416.AppendixACRT
 public import Papers.arxiv_1205_4416.AppendixALocal
+public import Papers.arxiv_1205_4416.AppendixACRT
 public import Papers.arxiv_1205_4416.AppendixALocalP3
+public import Papers.arxiv_1205_4416.AppendixACRT
 public import Papers.arxiv_1205_4416.AppendixALocalSmallPrimes
 public import Papers.arxiv_1205_4416.CircleMethodReduction
 public import Papers.arxiv_1205_4416.ExponentialSums
@@ -261,5 +264,13 @@ example : ∃ fM : ℂ, ‖fM - singularSeriesTrunc 2 (fun _ ↦ Fin 1) (fun _ _
       have h0 : γ₀ = 0 := Subsingleton.elim γ₀ 0
       subst h0
       simp)⟩
+
+-- Witnesses for Appendix A CRT Assembly (lemma_A_4_coprime_six and lemma_A_4_full_ker / lm_local)
+example : inVarjuAk (5 * 7) 72 (1 : SpecialLinearGroup (Fin 2) (ZiMod (5 * 7))) :=
+  lemma_A_4_coprime_six (5 * 7) (by decide) (by decide) 1
+
+example : inVarjuAk (2 ^ 8 * 3 * 5) 72
+    (1 : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 8 * 3 * 5))) :=
+  lemma_A_4_full_ker (2 ^ 8 * 3 * 5) (by decide) 1 (map_one _)
 
 end Papers.arxiv_1205_4416
