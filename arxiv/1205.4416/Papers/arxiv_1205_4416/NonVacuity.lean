@@ -870,4 +870,17 @@ example : ∫ θ in (0 : ℝ)..1,
   majorArc_origin_integral_eq (N := 10) (K₀ := 1) (fun _ ↦ 1)
     (by norm_num) (by norm_num) (by norm_num) continuous_const (fun _ ↦ rfl)
 
+example : majorArcTerm (fareySpike 2 10 1)
+      (fun θ ↦ ∑ _γ ∈ (∅ : Finset Unit), Complex.exp (2 * Real.pi * Complex.I * θ * ((0 : ℤ) : ℝ)))
+      0 =
+    ∑ q ∈ Finset.Ico 1 2,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∑ _γ ∈ (∅ : Finset Unit),
+          Complex.exp (2 * Real.pi * Complex.I * (((r : ℤ) * (0 - 0) : ℤ) : ℝ) / (q : ℝ)) *
+          ∫ β in (-1 / 10)..(1 / 10),
+            (hatFunc (10 / 1 * β) : ℂ) *
+              Complex.exp (2 * Real.pi * Complex.I * β * ((0 - 0 : ℤ) : ℝ)) :=
+  majorArcTerm_eq_local_sum (∅ : Finset Unit) (fun _ ↦ 0) 0 2 10 1
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+
 end Papers.arxiv_1205_4416
