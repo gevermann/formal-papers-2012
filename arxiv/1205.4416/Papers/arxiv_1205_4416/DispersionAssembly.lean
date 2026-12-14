@@ -8,6 +8,7 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 module
 
 public import Papers.arxiv_1205_4416.MinorArcDispersion
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
@@ -131,5 +132,64 @@ theorem dispersion_diag_offdiag_bound {ι : Type*} (F : Finset ι)
     _ = W_max ^ 2 * (F.card : ℝ) * (M_a : ℝ) * (q₀ : ℝ) *
           ((u₀ : ℝ) + 2 * (u₀.divisors.card : ℝ) * (L : ℝ)) := by
         dsimp only [D_bound, O_bound]; ring
+
+/-- **Sections 8–9 Integrated Dyadic Pair-Sum Dispersion Bound (`thm:IQX`, `thm:IQM`)**:
+Integrates `dispersion_diag_offdiag_bound` over $\beta \in [-B(q_0, u_0), B(q_0, u_0)]$ and sums
+over coprime modulus factorizations $(q_0, u_0) \in Q_{\mathrm{pairs}}$. -/
+theorem dispersion_dyadic_integral_bound {ι : Type*} (Q_pairs : Finset (ℕ × ℕ)) (F : Finset ι)
+    (A B_f C_f a n m : ι → ℤ) (w : ℕ → ℕ → ι → ℝ → ℂ)
+    (B W_max : ℕ → ℕ → ℝ) (L M_a : ℕ)
+    (hQ : ∀ p ∈ Q_pairs, 1 ≤ p.1 ∧ 1 ≤ p.2 ∧ Nat.Coprime p.1 p.2)
+    (hB : ∀ p ∈ Q_pairs, 0 ≤ B p.1 p.2)
+    (hW_nn : ∀ p ∈ Q_pairs, 0 ≤ W_max p.1 p.2)
+    (hW : ∀ p ∈ Q_pairs, ∀ β ∈ Set.Icc (-B p.1 p.2) (B p.1 p.2),
+      ∀ f ∈ F, ‖w p.1 p.2 f β‖ ≤ W_max p.1 p.2)
+    (hdiff : ∀ f ∈ F, ∀ f' ∈ F, (a f' - a f).natAbs ≤ L)
+    (hmult : ∀ a₀ : ℤ, (F.filter (fun f ↦ a f = a₀)).card ≤ M_a)
+    (hint : ∀ p ∈ Q_pairs,
+      IntervalIntegrable
+        (fun β ↦ ∑ r ∈ (Finset.range (p.1 * p.2)).filter (fun r ↦ Nat.Coprime r (p.1 * p.2)),
+          ‖∑ f ∈ F, w p.1 p.2 f β *
+            expSumQuad (A f) (B_f f) (C_f f) p.1 ((r : ℤ) * (p.2 : ℤ)) (n f) (m f) *
+            addCharMod (p.1 * p.2) (-(r : ℤ) * a f)‖ ^ 2)
+        MeasureTheory.volume (-B p.1 p.2) (B p.1 p.2)) :
+    ∑ p ∈ Q_pairs,
+      ∫ β in (-B p.1 p.2)..(B p.1 p.2),
+        ∑ r ∈ (Finset.range (p.1 * p.2)).filter (fun r ↦ Nat.Coprime r (p.1 * p.2)),
+          ‖∑ f ∈ F, w p.1 p.2 f β *
+            expSumQuad (A f) (B_f f) (C_f f) p.1 ((r : ℤ) * (p.2 : ℤ)) (n f) (m f) *
+            addCharMod (p.1 * p.2) (-(r : ℤ) * a f)‖ ^ 2 ≤
+      ∑ p ∈ Q_pairs,
+        2 * B p.1 p.2 * W_max p.1 p.2 ^ 2 * (F.card : ℝ) * (M_a : ℝ) * (p.1 : ℝ) *
+          ((p.2 : ℝ) + 2 * (p.2.divisors.card : ℝ) * (L : ℝ)) := by
+  refine Finset.sum_le_sum fun p hp ↦ ?_
+  rcases hQ p hp with ⟨hq₀, hu₀, hcop⟩
+  have hBp : 0 ≤ B p.1 p.2 := hB p hp
+  have hle_on : ∀ β ∈ Set.Icc (-B p.1 p.2) (B p.1 p.2),
+      (∑ r ∈ (Finset.range (p.1 * p.2)).filter (fun r ↦ Nat.Coprime r (p.1 * p.2)),
+        ‖∑ f ∈ F, w p.1 p.2 f β *
+          expSumQuad (A f) (B_f f) (C_f f) p.1 ((r : ℤ) * (p.2 : ℤ)) (n f) (m f) *
+          addCharMod (p.1 * p.2) (-(r : ℤ) * a f)‖ ^ 2) ≤
+      W_max p.1 p.2 ^ 2 * (F.card : ℝ) * (M_a : ℝ) * (p.1 : ℝ) *
+        ((p.2 : ℝ) + 2 * (p.2.divisors.card : ℝ) * (L : ℝ)) := by
+    intro β hβ
+    exact dispersion_diag_offdiag_bound F hq₀ hu₀ hcop A B_f C_f a n m
+      (fun f ↦ w p.1 p.2 f β) (W_max p.1 p.2) L M_a (hW_nn p hp) (hW p hp β hβ) hdiff hmult
+  calc ∫ β in (-B p.1 p.2)..(B p.1 p.2),
+          ∑ r ∈ (Finset.range (p.1 * p.2)).filter (fun r ↦ Nat.Coprime r (p.1 * p.2)),
+            ‖∑ f ∈ F, w p.1 p.2 f β *
+              expSumQuad (A f) (B_f f) (C_f f) p.1 ((r : ℤ) * (p.2 : ℤ)) (n f) (m f) *
+              addCharMod (p.1 * p.2) (-(r : ℤ) * a f)‖ ^ 2
+      ≤ ∫ _β in (-B p.1 p.2)..(B p.1 p.2),
+          W_max p.1 p.2 ^ 2 * (F.card : ℝ) * (M_a : ℝ) * (p.1 : ℝ) *
+            ((p.2 : ℝ) + 2 * (p.2.divisors.card : ℝ) * (L : ℝ)) :=
+          intervalIntegral.integral_mono_on (by linarith) (hint p hp)
+            intervalIntegrable_const hle_on
+    _ = (B p.1 p.2 - (-B p.1 p.2)) *
+          (W_max p.1 p.2 ^ 2 * (F.card : ℝ) * (M_a : ℝ) * (p.1 : ℝ) *
+            ((p.2 : ℝ) + 2 * (p.2.divisors.card : ℝ) * (L : ℝ))) := by
+          rw [intervalIntegral.integral_const, smul_eq_mul]
+    _ = 2 * B p.1 p.2 * W_max p.1 p.2 ^ 2 * (F.card : ℝ) * (M_a : ℝ) * (p.1 : ℝ) *
+          ((p.2 : ℝ) + 2 * (p.2.divisors.card : ℝ) * (L : ℝ)) := by ring
 
 end Papers.arxiv_1205_4416
