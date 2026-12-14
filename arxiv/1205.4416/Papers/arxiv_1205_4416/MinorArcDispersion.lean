@@ -1062,4 +1062,39 @@ theorem incomplete_sum_dispersion {ι ν : Type*} (U_set : Finset ν) (F : Finse
             u₀ (pairBound u) (D_bound u) (O_bound u)
             (hpair u hu) (hdiag u hu) (hoff u hu)
 
+/-- At $q_0 = 1$, the complete quadratic exponential sum $\mathcal{S}_f(1, r; n, m)$ equals $1$. -/
+theorem expSumQuad_one (A B C r n m : ℤ) :
+    expSumQuad A B C 1 r n m = 1 := by
+  unfold expSumQuad
+  simp only [Nat.cast_one, div_one, Finset.range_one, Finset.sum_singleton,
+    CharP.cast_eq_zero, sq, mul_zero, add_zero, one_mul]
+  have h1 : addCharMod 1 0 = 1 := by
+    unfold addCharMod
+    simp
+  exact h1
+
+/-- When $q_0 = 1$, the pair exponential sum $\mathcal{S}(q, 1, f, f'; u_0)$ reduces exactly
+to the Ramanujan sum $c_q(a' - a)$. -/
+theorem pairExpSum_q0_one_eq_ramanujanSum (q : ℕ)
+    (A B C a A' B' C' a' n m n' m' u₀ : ℤ) :
+    pairExpSum q 1 A B C a A' B' C' a' n m n' m' u₀ = ramanujanSum q (a' - a) := by
+  unfold pairExpSum ramanujanSum addCharMod
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  have hq1 : expSumQuad A B C 1 ((r : ℤ) * u₀) n m = 1 := expSumQuad_one _ _ _ _ _ _
+  have hq2 : expSumQuad A' B' C' 1 ((r : ℤ) * u₀) n' m' = 1 := expSumQuad_one _ _ _ _ _ _
+  change expSumQuad A B C 1 ((r : ℤ) * u₀) n m *
+      starRingEnd ℂ (expSumQuad A' B' C' 1 ((r : ℤ) * u₀) n' m') *
+      Complex.exp (2 * Real.pi * Complex.I * (((r : ℤ) * (a' - a) : ℤ) : ℝ) / (q : ℝ)) =
+    Complex.exp (2 * Real.pi * Complex.I * (((r : ℤ) * (a' - a) : ℤ) : ℝ) / (q : ℝ))
+  rw [hq1, hq2, map_one, one_mul, one_mul]
+
+/-- Off-diagonal Ramanujan-sum GCD bound at $q_0 = 1$:
+$|\mathcal{S}(q, 1, f, f'; u_0)| \le \gcd(q, |a' - a|)$ for all $q \ge 1$. -/
+theorem norm_pairExpSum_q0_one_le_gcd {q : ℕ} (hq : 1 ≤ q)
+    (A B C a A' B' C' a' n m n' m' u₀ : ℤ) :
+    ‖pairExpSum q 1 A B C a A' B' C' a' n m n' m' u₀‖ ≤
+      (Nat.gcd q (a' - a).natAbs : ℝ) := by
+  rw [pairExpSum_q0_one_eq_ramanujanSum]
+  exact ramanujanSum_norm_le_gcd q hq (a' - a)
+
 end Papers.arxiv_1205_4416
