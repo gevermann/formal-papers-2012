@@ -668,4 +668,16 @@ example : ‖∑ g ∈ ({1} : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)),
   h3Ball_shift_threeRange_error ({1} : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
     1 1 0 1 (by simp [h3Act_one, h3Dist_self]) (fun _ ↦ 1) (fun _ _ ↦ by norm_num) (by norm_num)
 
+example : 4 * ((0 : ℤ) : ℝ) ^ 2 + 2 * ((0 : ℤ) : ℝ) * ((1 : ℤ) : ℝ) + ((1 : ℤ) : ℝ) ^ 2 ≤
+    3 * Real.exp (h3Dist (h3Act ⟨!![(((1 : ℤ) : ℝ) : ℂ), ((2 * ((0 : ℤ) : ℝ) : ℝ) : ℂ);
+      (((0 : ℤ) : ℝ) : ℂ), (((1 : ℤ) : ℝ) : ℂ)], by norm_num⟩ h3Basepoint) h3Basepoint) :=
+  xiMat_quadForm_le_exp_h3Dist 1 0 0 1 (by norm_num)
+
+example : ‖(0 : ℂ)‖ ≤ (1 : ℝ) * 1 * 1 * (1 : ℕ) / (Real.sqrt (1 : ℕ) * |(1 : ℝ)| * 1) :=
+  prop_7_2_hatRfu_bound (q := 1) (u := 1) (q₀ := 1) (u₀ := 1)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    ({(0, 0)} : Finset (ℤ × ℤ)) (fun _ ↦ 0) (fun _ ↦ 0) (0 : ℂ) 1 1 1 1 1
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by simp) (by norm_num) (fun _ _ ↦ by simp) (fun _ _ ↦ by simp)
+
 end Papers.arxiv_1205_4416
