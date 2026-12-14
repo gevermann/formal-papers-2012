@@ -7,6 +7,7 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 -/
 module
 
+public import Papers.arxiv_1205_4416.FourierCircleMethod
 public import Papers.arxiv_1205_4416.MinorArcDispersion
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Tactic.Positivity
@@ -602,5 +603,90 @@ theorem minorArc_three_regime_L2_bound {J_mid J_hi : Type*}
   have h1 := minorArc_dyadic_assembly S_mid I_Q0 I_mid B_Q0 B_mid h0 hmid
   have h2 := Finset.sum_le_sum hhi
   linarith
+
+/-- Square-root decay of the Fejér kernel:
+$(N/K_0)\sqrt{\hat{\mathfrak{t}}((N/K_0)\beta)} \le \min(N/K_0, 1/|\beta|)$ for $\beta \neq 0$
+and $N, K_0 > 0$. -/
+theorem hatFuncFT_sqrt_min_bound {N K₀ β : ℝ} (hN : 0 < N) (hK₀ : 0 < K₀) (hβ : β ≠ 0) :
+    (N / K₀) * Real.sqrt (hatFuncFT (N / K₀ * β)) ≤ min (N / K₀) (1 / |β|) := by
+  have hNK_pos : 0 < N / K₀ := div_pos hN hK₀
+  have hsqrt_le_one : Real.sqrt (hatFuncFT (N / K₀ * β)) ≤ 1 := by
+    rw [← Real.sqrt_one]
+    exact Real.sqrt_le_sqrt (hatFuncFT_le_one _)
+  have h1 : (N / K₀) * Real.sqrt (hatFuncFT (N / K₀ * β)) ≤ N / K₀ :=
+    mul_le_of_le_one_right hNK_pos.le hsqrt_le_one
+  have harg_ne : N / K₀ * β ≠ 0 := mul_ne_zero hNK_pos.ne' hβ
+  have hdec := hatFuncFT_decay harg_ne
+  have hsqrt_dec : Real.sqrt (hatFuncFT (N / K₀ * β)) ≤ 1 / (Real.pi * (N / K₀ * |β|)) := by
+    have hpi_pos : 0 < Real.pi * (N / K₀ * |β|) := by positivity
+    have hsq : 1 / (Real.pi * (N / K₀ * β)) ^ 2 = (1 / (Real.pi * (N / K₀ * |β|))) ^ 2 := by
+      rw [div_pow, one_pow]
+      congr 1
+      have habs : |Real.pi * (N / K₀ * β)| = Real.pi * (N / K₀ * |β|) := by
+        rw [abs_mul, abs_of_pos Real.pi_pos, abs_mul, abs_of_pos hNK_pos]
+      rw [← sq_abs (Real.pi * (N / K₀ * β)), habs]
+    calc Real.sqrt (hatFuncFT (N / K₀ * β))
+        ≤ Real.sqrt (1 / (Real.pi * (N / K₀ * β)) ^ 2) := Real.sqrt_le_sqrt hdec
+      _ = Real.sqrt ((1 / (Real.pi * (N / K₀ * |β|))) ^ 2) := by rw [hsq]
+      _ = 1 / (Real.pi * (N / K₀ * |β|)) := Real.sqrt_sq (by positivity)
+  have h2 : (N / K₀) * Real.sqrt (hatFuncFT (N / K₀ * β)) ≤ 1 / |β| := by
+    have hpi1 : 1 ≤ Real.pi := by linarith [Real.two_le_pi]
+    calc (N / K₀) * Real.sqrt (hatFuncFT (N / K₀ * β))
+        ≤ (N / K₀) * (1 / (Real.pi * (N / K₀ * |β|))) :=
+          mul_le_mul_of_nonneg_left hsqrt_dec hNK_pos.le
+      _ = 1 / (Real.pi * |β|) := by
+          field_simp [hNK_pos.ne', hβ]
+      _ ≤ 1 / (1 * |β|) := by
+          gcongr
+      _ = 1 / |β| := by rw [one_mul]
+  exact le_min h1 h2
+
+/-- **Section 7 Small-$q$ $L^2$ Bound from $\hat{\mathfrak{t}}$ Decay (`thm:IQ0`)**:
+Derives `thm_7_1_IQ0_from_decay` when the pointwise remainder bound is controlled by
+$\frac{C U^2 T^{\delta - 1}}{\sqrt{q}} \frac{N}{K_0} \sqrt{\hat{\mathfrak{t}}((N/K_0)\beta)}$.
+-/
+theorem thm_7_1_IQ0_from_hatFuncFT (Q₀ : ℕ) (R : ℕ → ℕ → ℝ → ℂ) (B : ℕ → ℝ)
+    (C U N K₀ Tdelta1 : ℝ)
+    (hC : 0 ≤ C) (hT : 0 ≤ Tdelta1)
+    (hN : 0 < N) (hK₀ : 0 < K₀)
+    (hB : ∀ q ∈ Finset.Ico 1 Q₀, K₀ / N ≤ B q)
+    (hR_int_in : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      IntervalIntegrable (fun β ↦ ‖R q r β‖ ^ 2) MeasureTheory.volume (-K₀ / N) (K₀ / N))
+    (hR_int_pos : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      IntervalIntegrable (fun β ↦ ‖R q r β‖ ^ 2) MeasureTheory.volume (K₀ / N) (B q))
+    (hR_int_neg : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      IntervalIntegrable (fun β ↦ ‖R q r β‖ ^ 2) MeasureTheory.volume (-B q) (-K₀ / N))
+    (hhat : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ∀ β ∈ Set.Icc (-B q) (B q),
+        ‖R q r β‖ ≤
+          C * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ) *
+            ((N / K₀) * Real.sqrt (hatFuncFT (N / K₀ * β)))) :
+    (∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (-K₀ / N)..(K₀ / N), ‖R q r β‖ ^ 2) +
+    (∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (K₀ / N)..(B q), ‖R q r β‖ ^ 2) +
+    (∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (-B q)..(-K₀ / N), ‖R q r β‖ ^ 2) ≤
+      4 * C ^ 2 * (Q₀ : ℝ) * U ^ 4 * (N / K₀) * Tdelta1 ^ 2 := by
+  refine thm_7_1_IQ0_from_decay Q₀ R B C U N K₀ Tdelta1 hC hT hN hK₀ hB
+    hR_int_in hR_int_pos hR_int_neg ?_ ?_
+  · intro q hq r hr β hβ hβ0
+    have hpre : 0 ≤ C * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ) := by positivity
+    exact (hhat q hq r hr β hβ).trans
+      (mul_le_mul_of_nonneg_left (hatFuncFT_sqrt_min_bound hN hK₀ hβ0) hpre)
+  · intro q hq r hr
+    have h0_mem : (0 : ℝ) ∈ Set.Icc (-B q) (B q) := by
+      have hBq := hB q hq
+      have hKN : 0 ≤ K₀ / N := (div_pos hK₀ hN).le
+      exact ⟨by linarith, by linarith⟩
+    have h0 := hhat q hq r hr 0 h0_mem
+    have hft0 : hatFuncFT (N / K₀ * 0) = 1 := by
+      simp [hatFuncFT]
+    rw [hft0, Real.sqrt_one, mul_one] at h0
+    calc ‖R q r 0‖ ≤ C * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ) * (N / K₀) := h0
+      _ = C * (N / K₀) * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ) := by ring
 
 end Papers.arxiv_1205_4416
