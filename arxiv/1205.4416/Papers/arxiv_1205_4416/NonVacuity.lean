@@ -367,4 +367,13 @@ example :
     (by simp only [sub_self, abs_zero, Finset.sum_const_zero, one_mul, one_pow,
       Real.rpow_one, div_one]; norm_num)
 
+example :
+    (((Finset.Icc 1 10).filter (fun _ ↦ False)).card : ℝ) ≤
+      (1 / (1 - (1 / 2 : ℝ) ^ (1 - (1 / 2 : ℝ)))) * (10 : ℝ) ^ (1 - (1 / 2 : ℝ)) :=
+  dyadic_Icc_bound (fun _ ↦ False) 1 (1 / 2) (by norm_num) (by norm_num)
+    (fun M _ ↦ by
+      simp only [Finset.filter_false, Finset.card_empty, CharP.cast_eq_zero, one_mul]
+      positivity)
+    10 (by decide)
+
 end Papers.arxiv_1205_4416

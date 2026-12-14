@@ -171,4 +171,102 @@ theorem thm_1_2_circle_method_pipeline
     exact_mod_cast hle
   linarith [h_1_2, h_card_union, h_exc1', h_exc2]
 
+/-- Dyadic interval summation: if a predicate $P$ holds on at most $C M^{1-\eta}$ elements of
+$(M/2, M]$ for every $M \ge 1$ (with $0 < \eta < 1$), then it holds on at most
+$\frac{C}{1 - 2^{-(1-\eta)}} N^{1-\eta}$ elements of $[1, N]$ for all $N \ge 1$. -/
+theorem dyadic_Icc_bound (P : ℕ → Prop) [DecidablePred P] (C η : ℝ)
+    (hC : 0 < C) (hη1 : η < 1)
+    (hdy : ∀ M : ℕ, 1 ≤ M →
+      (((Finset.Ioc (M / 2) M).filter P).card : ℝ) ≤ C * (M : ℝ) ^ (1 - η)) :
+    ∀ N : ℕ, 1 ≤ N →
+      (((Finset.Icc 1 N).filter P).card : ℝ) ≤
+        (C / (1 - (1 / 2 : ℝ) ^ (1 - η))) * (N : ℝ) ^ (1 - η) := by
+  have hexp_pos : 0 < 1 - η := sub_pos.mpr hη1
+  have hr_lt : (1 / 2 : ℝ) ^ (1 - η) < 1 :=
+    Real.rpow_lt_one (by norm_num) (by norm_num) hexp_pos
+  have hdenom_pos : 0 < 1 - (1 / 2 : ℝ) ^ (1 - η) := sub_pos.mpr hr_lt
+  let C' : ℝ := C / (1 - (1 / 2 : ℝ) ^ (1 - η))
+  have hC'_pos : 0 < C' := div_pos hC hdenom_pos
+  intro N hN
+  induction N using Nat.strong_induction_on with
+  | ind N ih =>
+    by_cases hN1 : N / 2 = 0
+    · have hN_eq : N = 1 := by omega
+      subst hN_eq
+      have hsub : Finset.Icc 1 1 = Finset.Ioc (1 / 2) 1 := by ext x; simp
+      rw [hsub]
+      have h1 := hdy 1 (by omega)
+      have hC_le : C ≤ C' := by
+        dsimp [C']
+        rw [le_div_iff₀ hdenom_pos]
+        have hr_nonneg : 0 ≤ (1 / 2 : ℝ) ^ (1 - η) := by positivity
+        nlinarith
+      calc (((Finset.Ioc (1 / 2) 1).filter P).card : ℝ)
+          ≤ C * ((1 : ℕ) : ℝ) ^ (1 - η) := h1
+        _ ≤ C' * ((1 : ℕ) : ℝ) ^ (1 - η) := by gcongr
+    · have hhalf_ge : 1 ≤ N / 2 := Nat.pos_of_ne_zero hN1
+      have hhalf_lt : N / 2 < N := Nat.div_lt_self hN (by decide)
+      have hsplit : Finset.Icc 1 N = Finset.Icc 1 (N / 2) ∪ Finset.Ioc (N / 2) N := by
+        ext x
+        simp only [Finset.mem_Icc, Finset.mem_union, Finset.mem_Ioc]
+        omega
+      have hcard_split :
+          (((Finset.Icc 1 N).filter P).card : ℝ) ≤
+            (((Finset.Icc 1 (N / 2)).filter P).card : ℝ) +
+              (((Finset.Ioc (N / 2) N).filter P).card : ℝ) := by
+        rw [hsplit, Finset.filter_union]
+        exact_mod_cast Finset.card_union_le _ _
+      have ih_half := ih (N / 2) hhalf_lt hhalf_ge
+      have hdy_N := hdy N hN
+      have hhalf_le_real : ((N / 2 : ℕ) : ℝ) ≤ (1 / 2 : ℝ) * (N : ℝ) := by
+        have hnat : (2 : ℝ) * ((N / 2 : ℕ) : ℝ) ≤ (N : ℝ) := by
+          exact_mod_cast Nat.mul_div_le N 2
+        linarith
+      have hpow_half : ((N / 2 : ℕ) : ℝ) ^ (1 - η) ≤
+          (1 / 2 : ℝ) ^ (1 - η) * (N : ℝ) ^ (1 - η) := by
+        calc ((N / 2 : ℕ) : ℝ) ^ (1 - η)
+            ≤ ((1 / 2 : ℝ) * (N : ℝ)) ^ (1 - η) :=
+              Real.rpow_le_rpow (Nat.cast_nonneg _) hhalf_le_real hexp_pos.le
+          _ = (1 / 2 : ℝ) ^ (1 - η) * (N : ℝ) ^ (1 - η) :=
+              Real.mul_rpow (by norm_num) (Nat.cast_nonneg _)
+      have hC'_eq : C' * (1 / 2 : ℝ) ^ (1 - η) + C = C' := by
+        dsimp [C']
+        field_simp [hdenom_pos.ne']
+        ring
+      calc (((Finset.Icc 1 N).filter P).card : ℝ)
+          ≤ (((Finset.Icc 1 (N / 2)).filter P).card : ℝ) +
+              (((Finset.Ioc (N / 2) N).filter P).card : ℝ) := hcard_split
+        _ ≤ C' * ((N / 2 : ℕ) : ℝ) ^ (1 - η) + C * (N : ℝ) ^ (1 - η) :=
+            add_le_add ih_half hdy_N
+        _ ≤ C' * ((1 / 2 : ℝ) ^ (1 - η) * (N : ℝ) ^ (1 - η)) + C * (N : ℝ) ^ (1 - η) := by
+            gcongr
+        _ = (C' * (1 / 2 : ℝ) ^ (1 - η) + C) * (N : ℝ) ^ (1 - η) := by ring
+        _ = C' * (N : ℝ) ^ (1 - η) := by rw [hC'_eq]
+
+/-- **Bridge from the Dyadic Circle-Method Pipeline to `MainTheoremStatement`**:
+If for a primitive integral Apollonian gasket $v_0$, each dyadic range $(N/2, N]$ admits a
+circle-method representation count $\mathcal{R}_N$ (`R_N n ≠ 0 → (n : ℤ) ∈ gasketCurvatures v₀`)
+satisfying the dyadic bound $\le C N^{1-\eta}$ ($0 < \eta < 1$), then
+`MainTheoremStatement v₀` holds unconditionally. -/
+theorem mainTheorem_of_dyadic_circle_method (v₀ : Fin 4 → ℤ)
+    (hMain : descartesForm v₀ = 0 →
+      Int.gcd (v₀ 0) (Int.gcd (v₀ 1) (Int.gcd (v₀ 2) (v₀ 3))) = 1 →
+      ∃ (η C : ℝ), 0 < η ∧ η < 1 ∧ 0 < C ∧
+        ∀ N : ℕ, 1 ≤ N →
+          open scoped Classical in
+          (((Finset.Ioc (N / 2) N).filter (fun n : ℕ ↦
+            (n : ℤ) ∈ admissibleCurvatures v₀ ∧ (n : ℤ) ∉ gasketCurvatures v₀)).card : ℝ) ≤
+            C * (N : ℝ) ^ (1 - η)) :
+    MainTheoremStatement v₀ := by
+  intro hdesc hprim
+  obtain ⟨η, C, hη0, hη1, hC, hdy⟩ := hMain hdesc hprim
+  have hr_lt : (1 / 2 : ℝ) ^ (1 - η) < 1 :=
+    Real.rpow_lt_one (by norm_num) (by norm_num) (sub_pos.mpr hη1)
+  refine ⟨η, C / (1 - (1 / 2 : ℝ) ^ (1 - η)), hη0, div_pos hC (sub_pos.mpr hr_lt), ?_⟩
+  intro N hN
+  classical
+  exact dyadic_Icc_bound
+    (fun n : ℕ ↦ (n : ℤ) ∈ admissibleCurvatures v₀ ∧ (n : ℤ) ∉ gasketCurvatures v₀)
+    C η hC hη1 hdy N hN
+
 end Papers.arxiv_1205_4416
