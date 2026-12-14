@@ -704,4 +704,16 @@ example : ‖(0 : ℂ) - (1 / (1 : ℂ)) * 0‖ ≤
     0 0 0 0 (by simp) (by simp) (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp)
     (fun _ _ _ ↦ by simp)
 
+example : ∑ x ∈ (∅ : Finset (ℕ × ℕ × ℕ × ℕ × ℕ)), (1 : ℝ) *
+      ‖pairExpSum (1 * 1) 1 1 0 1 1 1 0 1 1
+        (x.2.1 : ℤ) (x.2.2.1 : ℤ) (x.2.2.2.1 : ℤ) (x.2.2.2.2 : ℤ) ((1 : ℕ) : ℤ)‖ ≤
+    (1 : ℝ) * ((1 * 1 : ℕ) : ℝ) *
+      (0 * ((4 * 1 ^ 2 : ℕ).divisors.card : ℝ) *
+        (2 * ((1 : ℕ) : ℝ) ^ 2 + 6 * ((1 : ℕ) : ℝ) * ((1 : ℕ) : ℝ))) :=
+  thm_9_1_diag_from_prop_5_14 ∅ (q₀ := 1) (u₀ := 1) (by norm_num) 1 0 1 1 1
+    (by norm_num) (by norm_num) (by decide) (by norm_num)
+    (fun _ ↦ 1) (fun _ ↦ 0) (fun _ ↦ 1) (fun _ ↦ 1) 1 (fun _ ↦ 1) 1 0
+    (by norm_num) (by norm_num) (fun _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ h ↦ absurd h (Finset.notMem_empty _)) (fun _ _ _ _ ↦ by simp)
+
 end Papers.arxiv_1205_4416
