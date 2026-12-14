@@ -655,4 +655,17 @@ example : (∑ q ∈ Finset.Ico 1 2,
       simp only [norm_zero]
       positivity)
 
+example : (1 / 1 : ℝ) * Real.sqrt (hatFuncFT (1 / 1 * 1)) ≤ min (1 / 1 : ℝ) (1 / |(1 : ℝ)|) :=
+  hatFuncFT_sqrt_min_bound (N := 1) (K₀ := 1) (β := 1) (by norm_num) (by norm_num) (by norm_num)
+
+example : ‖∑ g ∈ ({1} : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)),
+      (if h3Dist (h3Act (1 * g) h3Basepoint) h3Basepoint ≤ 1 then (1 : ℂ) else 0) -
+    ∑ g ∈ ({1} : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)),
+      (if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ 1 then (1 : ℂ) else 0)‖ ≤
+    ((({1} : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)).filter
+      (fun g ↦ 1 - 0 < h3Dist (h3Act g h3Basepoint) h3Basepoint ∧
+        h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ 1 + 0)).card : ℝ) * 1 :=
+  h3Ball_shift_threeRange_error ({1} : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    1 1 0 1 (by simp [h3Act_one, h3Dist_self]) (fun _ ↦ 1) (fun _ _ ↦ by norm_num) (by norm_num)
+
 end Papers.arxiv_1205_4416
