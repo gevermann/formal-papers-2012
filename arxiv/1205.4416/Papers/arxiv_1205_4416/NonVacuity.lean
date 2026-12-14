@@ -13,6 +13,7 @@ public import Papers.arxiv_1205_4416.AppendixALocalP3
 public import Papers.arxiv_1205_4416.AppendixALocalSmallPrimes
 public import Papers.arxiv_1205_4416.AppendixASpectralGap
 public import Papers.arxiv_1205_4416.CircleMethodReduction
+public import Papers.arxiv_1205_4416.DispersionAssembly
 public import Papers.arxiv_1205_4416.ExponentialSums
 public import Papers.arxiv_1205_4416.ExponentialSumsLemma59
 public import Papers.arxiv_1205_4416.ExponentialSumsSection5
@@ -606,5 +607,16 @@ example : ‖pairExpSum (2 * 3) 2 1 0 1 0 1 0 1 1 0 0 0 0 3‖ ≤
     (2 : ℝ) * (Nat.gcd 3 (1 - 0 : ℤ).natAbs : ℝ) :=
   norm_pairExpSum_mul_coprime_le (q₀ := 2) (u₀ := 3) (by norm_num) (by norm_num)
     (by decide) 1 0 1 0 1 0 1 1 0 0 0 0
+
+example : ∑ r ∈ (Finset.range (2 * 3)).filter (fun r ↦ Nat.Coprime r (2 * 3)),
+      ‖∑ _f ∈ ({0} : Finset ℕ), (1 : ℂ) * expSumQuad 1 0 1 2 ((r : ℤ) * (3 : ℕ)) 0 0 *
+        addCharMod (2 * 3) (-(r : ℤ) * 0)‖ ^ 2 ≤
+      (1 : ℝ) ^ 2 * (({0} : Finset ℕ).card : ℝ) * ((1 : ℕ) : ℝ) * ((2 : ℕ) : ℝ) *
+        (((3 : ℕ) : ℝ) + 2 * ((3 : ℕ).divisors.card : ℝ) * ((0 : ℕ) : ℝ)) :=
+  dispersion_diag_offdiag_bound ({0} : Finset ℕ) (q₀ := 2) (u₀ := 3)
+    (by norm_num) (by norm_num) (by decide)
+    (fun _ ↦ 1) (fun _ ↦ 0) (fun _ ↦ 1) (fun _ ↦ 0) (fun _ ↦ 0) (fun _ ↦ 0)
+    (fun _ ↦ 1) 1 0 1 (by norm_num) (fun _ _ ↦ by norm_num) (fun _ _ _ _ ↦ by norm_num)
+    (fun a₀ ↦ (Finset.card_filter_le _ _).trans (by simp))
 
 end Papers.arxiv_1205_4416
