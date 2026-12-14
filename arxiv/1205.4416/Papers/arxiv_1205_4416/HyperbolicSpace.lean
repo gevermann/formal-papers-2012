@@ -532,4 +532,52 @@ theorem sl2NormSq_mul_le (g h : SpecialLinearGroup (Fin 2) ℂ) :
   have h11 := hcs (g.1 1 0) (g.1 1 1) (h.1 0 1) (h.1 1 1)
   linarith
 
+/-- In $\mathrm{SL}_2(\mathbb{C})$, $\|g^{-1}\|^2 = \|g\|^2$. -/
+theorem sl2NormSq_inv (g : SpecialLinearGroup (Fin 2) ℂ) :
+    sl2NormSq g⁻¹ = sl2NormSq g := by
+  have hdet : g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 := by
+    rw [← Matrix.det_fin_two, g.2]
+  have hinv : g⁻¹.1 = !![g.1 1 1, -g.1 0 1; -g.1 1 0, g.1 0 0] := by
+    have hmul : g.1 * !![g.1 1 1, -g.1 0 1; -g.1 1 0, g.1 0 0] = 1 := by
+      ext i j
+      fin_cases i <;> fin_cases j
+      · simpa [Matrix.mul_apply, Fin.sum_univ_two, sub_eq_add_neg] using hdet
+      · simpa [Matrix.mul_apply, Fin.sum_univ_two] using
+          (show g.1 0 0 * (-g.1 0 1) + g.1 0 1 * g.1 0 0 = 0 by ring)
+      · simpa [Matrix.mul_apply, Fin.sum_univ_two] using
+          (show g.1 1 0 * g.1 1 1 + g.1 1 1 * (-g.1 1 0) = 0 by ring)
+      · simpa [Matrix.mul_apply, Fin.sum_univ_two, mul_comm, sub_eq_add_neg, add_comm] using hdet
+    have h1 : g⁻¹.1 * g.1 = 1 := by
+      change (g⁻¹ * g).1 = (1 : SpecialLinearGroup (Fin 2) ℂ).1
+      rw [inv_mul_cancel]
+    calc g⁻¹.1 = g⁻¹.1 * 1 := (Matrix.mul_one _).symm
+      _ = g⁻¹.1 * (g.1 * !![g.1 1 1, -g.1 0 1; -g.1 1 0, g.1 0 0]) := by rw [hmul]
+      _ = (g⁻¹.1 * g.1) * !![g.1 1 1, -g.1 0 1; -g.1 1 0, g.1 0 0] := (Matrix.mul_assoc _ _ _).symm
+      _ = !![g.1 1 1, -g.1 0 1; -g.1 1 0, g.1 0 0] := by rw [h1, Matrix.one_mul]
+  dsimp only [sl2NormSq]
+  rw [hinv]
+  simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val',
+    Matrix.cons_val_fin_one, Complex.normSq_neg]
+  ring
+
+/-- Sandwich norm bound $\|g \gamma h\|^2 \le \|g\|^2 \|h\|^2 \|\gamma\|^2$
+(Section 4 smoothing range estimates `eq:reg1Lem`, `eq:reg2Lem`). -/
+theorem sl2NormSq_sandwich_le (g γ h : SpecialLinearGroup (Fin 2) ℂ) :
+    sl2NormSq (g * γ * h) ≤ sl2NormSq g * sl2NormSq h * sl2NormSq γ := by
+  have h1 := sl2NormSq_mul_le (g * γ) h
+  have h2 := sl2NormSq_mul_le g γ
+  have h_nn : 0 ≤ sl2NormSq h := sl2NormSq_nonneg h
+  calc sl2NormSq (g * γ * h)
+      ≤ sl2NormSq (g * γ) * sl2NormSq h := h1
+    _ ≤ (sl2NormSq g * sl2NormSq γ) * sl2NormSq h := by gcongr
+    _ = sl2NormSq g * sl2NormSq h * sl2NormSq γ := by ring
+
+/-- Reverse sandwich norm bound $\|\gamma\|^2 \le \|g\|^2 \|h\|^2 \|g \gamma h\|^2$. -/
+theorem sl2NormSq_sandwich_ge (g γ h : SpecialLinearGroup (Fin 2) ℂ) :
+    sl2NormSq γ ≤ sl2NormSq g * sl2NormSq h * sl2NormSq (g * γ * h) := by
+  have h1 : g⁻¹ * (g * γ * h) * h⁻¹ = γ := by group
+  have hle := sl2NormSq_sandwich_le g⁻¹ (g * γ * h) h⁻¹
+  rw [h1, sl2NormSq_inv, sl2NormSq_inv] at hle
+  exact hle
+
 end Papers.arxiv_1205_4416

@@ -590,4 +590,9 @@ example : h3CoshDist (h3Act 1 h3Basepoint) h3Basepoint = sl2NormSq 1 / 2 ∧
     2 ≤ sl2NormSq (1 : SpecialLinearGroup (Fin 2) ℂ) :=
   ⟨h3CoshDist_basepoint 1, sl2NormSq_ge_two 1⟩
 
+example : sl2NormSq (1 : SpecialLinearGroup (Fin 2) ℂ)⁻¹ = sl2NormSq 1 ∧
+    sl2NormSq ((1 : SpecialLinearGroup (Fin 2) ℂ) * 1 * 1) ≤
+      sl2NormSq 1 * sl2NormSq 1 * sl2NormSq (1 : SpecialLinearGroup (Fin 2) ℂ) :=
+  ⟨sl2NormSq_inv 1, sl2NormSq_sandwich_le 1 1 1⟩
+
 end Papers.arxiv_1205_4416
