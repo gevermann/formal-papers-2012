@@ -107,6 +107,15 @@ status:
     - declaration: "Papers.arxiv_1205_4416.kloosterman_prime_bound"
       file: "Papers/arxiv_1205_4416/ExponentialSums.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.expSumQuad_prime_nondeg"
+      file: "Papers/arxiv_1205_4416/ExponentialSumsSection5.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.expSumQuad_prime_deg"
+      file: "Papers/arxiv_1205_4416/ExponentialSumsSection5.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_5_7_prime"
+      file: "Papers/arxiv_1205_4416/ExponentialSumsSection5.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.lemma_5_10"
       file: "Papers/arxiv_1205_4416/LocalAnalysis.lean"
       sorry_count: 0

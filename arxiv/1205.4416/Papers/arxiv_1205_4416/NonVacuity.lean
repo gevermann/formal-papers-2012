@@ -14,6 +14,7 @@ public import Papers.arxiv_1205_4416.AppendixALocalSmallPrimes
 public import Papers.arxiv_1205_4416.AppendixASpectralGap
 public import Papers.arxiv_1205_4416.CircleMethodReduction
 public import Papers.arxiv_1205_4416.ExponentialSums
+public import Papers.arxiv_1205_4416.ExponentialSumsSection5
 public import Papers.arxiv_1205_4416.FourierCircleMethod
 public import Papers.arxiv_1205_4416.HyperbolicSpace
 public import Papers.arxiv_1205_4416.InfiniteVolumeCounting
@@ -299,5 +300,16 @@ example : inVarjuAk 24 (72 + 768 ^ 8) (varjuG1 24) :=
 -- Witness for Appendix A Spectral Gap (th_sg) Cayley set
 example : (varjuCayleySet 24).Nonempty ∧ (varjuCayleySet 24).card ≤ 6 :=
   ⟨varjuCayleySet_nonempty 24, varjuCayleySet_card_le 24⟩
+
+-- Witness for Section 5.2 Pair Exponential Sum Bound (Lemma 5.7, prime modulus)
+example :
+    ‖pairExpSum 5 5 1 0 2 2 1 0 1 1 1 0 1 0 1‖ ≤
+      2 * ((Nat.gcd (2 ^ 2 : ℤ).natAbs 5 * Nat.gcd (1 ^ 2 : ℤ).natAbs 5 : ℝ) ^ (1 / 2 : ℝ)) *
+        (5 : ℝ) ^ (-(5 / 4 : ℝ)) :=
+  lemma_5_7_prime (p := 5) (hp := ⟨by decide⟩) (by decide)
+    1 0 2 2 1 0 1 1 1 0 1 0 1
+    (by decide) (by decide) (by decide) (by decide)
+    (by constructor <;> intro h <;> cases h)
+    (by constructor <;> intro h <;> cases h)
 
 end Papers.arxiv_1205_4416
