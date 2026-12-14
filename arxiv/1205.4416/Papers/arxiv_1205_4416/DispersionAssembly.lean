@@ -1059,4 +1059,80 @@ theorem farey_majorArc_sum_le_one {Q₀ : ℕ} {N K₀ θ : ℝ}
       (Finset.mem_range.mp hr_mem.1) hr_mem.2 hdisj hsupp]
     exact hatFunc_le_one _
 
+/-- **Interior Major-Arc Integral Identity**: On any interior arc $r/q$ ($1 \le r < q$,
+$K_0 / N \le 1 / q$), the unit-interval integral against the rescaled hat spike equals the
+local $\beta \in [-K_0/N, K_0/N]$ integral. -/
+theorem majorArc_interior_integral_eq {q r : ℕ} {N K₀ : ℝ} (f : ℝ → ℂ)
+    (hN : 0 < N) (hK₀ : 0 < K₀) (hr1 : 1 ≤ r) (hrq : r < q)
+    (hKN_le : K₀ / N ≤ 1 / (q : ℝ)) (hf : Continuous f) :
+    ∫ θ in (0 : ℝ)..1,
+      (hatFunc (N / K₀ * (θ - (r : ℝ) / (q : ℝ))) : ℂ) * f θ =
+    ∫ β in (-K₀ / N)..(K₀ / N),
+      (hatFunc (N / K₀ * β) : ℂ) * f ((r : ℝ) / (q : ℝ) + β) := by
+  have hq_pos : (0 : ℝ) < (q : ℝ) := by
+    exact_mod_cast lt_trans Nat.zero_lt_one (lt_of_le_of_lt hr1 hrq)
+  let c : ℝ := (r : ℝ) / (q : ℝ)
+  let g : ℝ → ℂ := fun β ↦ (hatFunc (N / K₀ * β) : ℂ) * f (c + β)
+  have hg_cont : Continuous g := by
+    refine Continuous.mul (Complex.continuous_ofReal.comp ?_)
+      (hf.comp (continuous_const.add continuous_id))
+    unfold hatFunc
+    fun_prop
+  have hg_int : ∀ a b : ℝ, IntervalIntegrable g MeasureTheory.volume a b :=
+    fun a b ↦ hg_cont.intervalIntegrable a b
+  have hshift :
+      ∫ θ in (0 : ℝ)..1, (hatFunc (N / K₀ * (θ - c)) : ℂ) * f θ =
+      ∫ β in (0 - c)..(1 - c), g β := by
+    have heq : (fun θ : ℝ ↦ (hatFunc (N / K₀ * (θ - c)) : ℂ) * f θ) =
+        fun θ ↦ g (θ - c) := by
+      ext θ
+      simp [g, c]
+    rw [heq]
+    exact intervalIntegral.integral_comp_sub_right g c
+  have hc_ge : K₀ / N ≤ c := by
+    have h1 : (1 : ℝ) ≤ (r : ℝ) := by exact_mod_cast hr1
+    exact hKN_le.trans (div_le_div_of_nonneg_right h1 hq_pos.le)
+  have hc_le : c ≤ 1 - K₀ / N := by
+    have hr_le : (r : ℝ) + 1 ≤ (q : ℝ) := by exact_mod_cast hrq
+    have h1 : c + 1 / (q : ℝ) ≤ 1 := by
+      dsimp only [c]
+      rw [← add_div, div_le_one hq_pos]
+      exact hr_le
+    linarith
+  have hleft : ∫ β in (0 - c)..(-K₀ / N), g β = 0 := by
+    rw [intervalIntegral.integral_congr (fun β hβ ↦ ?_), intervalIntegral.integral_zero]
+    rw [neg_div] at hβ
+    rw [Set.uIcc_of_le (by linarith)] at hβ
+    have hle : β ≤ -(K₀ / N) := hβ.2
+    have hhat0 : hatFunc (N / K₀ * β) = 0 := by
+      refine hatFunc_eq_zero_of_one_le ?_
+      have hNK_pos : 0 < N / K₀ := div_pos hN hK₀
+      rw [abs_mul, abs_of_pos hNK_pos]
+      have habs : K₀ / N ≤ |β| := by
+        have hneg : K₀ / N ≤ -β := by linarith
+        exact hneg.trans (neg_le_abs β)
+      calc (1 : ℝ) = N / K₀ * (K₀ / N) := by field_simp [hN.ne', hK₀.ne']
+        _ ≤ N / K₀ * |β| := mul_le_mul_of_nonneg_left habs hNK_pos.le
+    simp [g, hhat0]
+  have hright : ∫ β in (K₀ / N)..(1 - c), g β = 0 := by
+    rw [intervalIntegral.integral_congr (fun β hβ ↦ ?_), intervalIntegral.integral_zero]
+    rw [Set.uIcc_of_le (by linarith)] at hβ
+    have hge : K₀ / N ≤ β := hβ.1
+    have hhat0 : hatFunc (N / K₀ * β) = 0 := by
+      refine hatFunc_eq_zero_of_one_le ?_
+      have hNK_pos : 0 < N / K₀ := div_pos hN hK₀
+      rw [abs_mul, abs_of_pos hNK_pos]
+      have habs : K₀ / N ≤ |β| := hge.trans (le_abs_self β)
+      calc (1 : ℝ) = N / K₀ * (K₀ / N) := by field_simp [hN.ne', hK₀.ne']
+        _ ≤ N / K₀ * |β| := mul_le_mul_of_nonneg_left habs hNK_pos.le
+    simp [g, hhat0]
+  rw [hshift]
+  have h1 := intervalIntegral.integral_add_adjacent_intervals
+    (hg_int (0 - c) (-K₀ / N)) (hg_int (-K₀ / N) (K₀ / N))
+  have h2 := intervalIntegral.integral_add_adjacent_intervals
+    (hg_int (0 - c) (K₀ / N)) (hg_int (K₀ / N) (1 - c))
+  rw [hleft, zero_add] at h1
+  rw [← h1, hright, add_zero] at h2
+  exact h2.symm
+
 end Papers.arxiv_1205_4416
