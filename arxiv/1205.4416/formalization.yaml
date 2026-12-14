@@ -92,6 +92,18 @@ status:
     - declaration: "Papers.arxiv_1205_4416.ramanujanSum_norm_le_gcd"
       file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.localModularDensity_prime_factor"
+      file: "Papers/arxiv_1205_4416/SingularSeries.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.localModularDensity_prime_pow_telescope"
+      file: "Papers/arxiv_1205_4416/SingularSeries.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.thm_6_1_major_arc_lower"
+      file: "Papers/arxiv_1205_4416/SingularSeries.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.thm_6_2_exceptional_set"
+      file: "Papers/arxiv_1205_4416/SingularSeries.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.h3Dist_h3Act"
       file: "Papers/arxiv_1205_4416/HyperbolicSpace.lean"
       sorry_count: 0

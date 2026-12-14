@@ -19,6 +19,7 @@ public import Papers.arxiv_1205_4416.FourierCircleMethod
 public import Papers.arxiv_1205_4416.HyperbolicSpace
 public import Papers.arxiv_1205_4416.InfiniteVolumeCounting
 public import Papers.arxiv_1205_4416.LocalAnalysis
+public import Papers.arxiv_1205_4416.SingularSeries
 public import Papers.arxiv_1205_4416.SpectralTransference
 
 /-!
@@ -311,5 +312,19 @@ example :
     (by decide) (by decide) (by decide) (by decide)
     (by constructor <;> intro h <;> cases h)
     (by constructor <;> intro h <;> cases h)
+
+-- Witnesses for Section 6 Singular Series & Exceptional Set (thm:cMNis, thm:cMNtoMNU)
+example :
+    1 + localModularDensity (fun _ ↦ ({0, 1, 2} : Finset ℤ)) (fun _ g ↦ g) 3 =
+      (3 : ℂ) * ((({0, 1, 2} : Finset ℤ).filter (fun g ↦ (3 : ℤ) ∣ g)).card : ℂ) /
+        (({0, 1, 2} : Finset ℤ).card : ℂ) :=
+  localModularDensity_prime_factor _ _ (by decide) ⟨0, by simp⟩
+
+example :
+    ((({1, 2, 3} : Finset ℕ).filter
+        (fun n ↦ (if n = 1 then (0 : ℝ) else 10) < (1 / 2 : ℝ) * 10)).card : ℝ) ≤
+      2 * 10 / 10 :=
+  thm_6_2_exceptional_set {1, 2, 3} (fun _ ↦ 10) (fun n ↦ if n = 1 then 0 else 10) 10 10
+    (by norm_num) (fun _ _ ↦ le_rfl) (by norm_num)
 
 end Papers.arxiv_1205_4416
