@@ -511,4 +511,25 @@ example :
       rcases hp with rfl | rfl <;> decide)
     (fun _ ↦ 1) rfl (fun _ _ _ ↦ by ring)
 
+example :
+    (1 / 2 : ℝ) * (1 / 2 : ℝ) ^ ({2} : Finset ℕ).card *
+        ∏ p ∈ ({3} : Finset ℕ), (1 - 1 / (p : ℝ)) ≤
+      ∏ p ∈ ({2, 3, 5} : Finset ℕ), (1 - 1 / ((p : ℝ) ^ 2)) :=
+  singularSeries_euler_lower ({2, 3, 5} : Finset ℕ) ({2} : Finset ℕ) ({3} : Finset ℕ)
+    (fun p ↦ 1 - 1 / ((p : ℝ) ^ 2)) (1 / 2)
+    (fun p hp ↦ by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hp
+      rcases hp with rfl | rfl | rfl <;> decide)
+    (fun p hp ↦ by simp only [Finset.mem_singleton] at hp; subst hp; decide)
+    (by norm_num) (by norm_num)
+    (fun p hp ↦ by
+      have hp2 : p = 2 := by
+        simp only [Finset.mem_inter, Finset.mem_singleton] at hp
+        exact hp.2
+      subst hp2; norm_num)
+    (fun p _ hpD ↦ by
+      have hp3 : p = 3 := by simpa using hpD
+      subst hp3; norm_num)
+    (fun _ _ _ ↦ le_rfl)
+
 end Papers.arxiv_1205_4416

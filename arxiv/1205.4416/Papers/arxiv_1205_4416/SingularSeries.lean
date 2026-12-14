@@ -609,4 +609,175 @@ theorem squarefree_euler_product (P : Finset ℕ) (hP : ∀ p ∈ P, Nat.Prime p
       rcases hS2 with ⟨T, _, rfl⟩
       exact ha (Finset.mem_powerset.mp hS1 (Finset.mem_insert_self a T))
 
+private lemma prod_le_prod_real {ι : Type*} (s : Finset ι) (f g : ι → ℝ)
+    (hf : ∀ i ∈ s, 0 ≤ f i) (hfg : ∀ i ∈ s, f i ≤ g i) :
+    ∏ i ∈ s, f i ≤ ∏ i ∈ s, g i := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert a s ha ih =>
+    rw [Finset.prod_insert ha, Finset.prod_insert ha]
+    exact mul_le_mul (hfg a (Finset.mem_insert_self a s))
+      (ih (fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
+        (fun i hi ↦ hfg i (Finset.mem_insert_of_mem hi)))
+      (Finset.prod_nonneg fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
+      ((hf a (Finset.mem_insert_self a s)).trans (hfg a (Finset.mem_insert_self a s)))
+
+private lemma prod_le_one_real {ι : Type*} (s : Finset ι) (f : ι → ℝ)
+    (h0 : ∀ i ∈ s, 0 ≤ f i) (h1 : ∀ i ∈ s, f i ≤ 1) :
+    ∏ i ∈ s, f i ≤ 1 := by
+  calc ∏ i ∈ s, f i ≤ ∏ _i ∈ s, (1 : ℝ) := prod_le_prod_real s f (fun _ ↦ 1) h0 h1
+    _ = 1 := Finset.prod_const_one
+
+/-- Exact telescoping product $\prod_{n=2}^{M} (1 - 1/n^2) = (M + 1) / (2 M)$ for $M \ge 2$. -/
+theorem prod_one_sub_inv_sq_Ico (M : ℕ) (hM : 2 ≤ M) :
+    ∏ n ∈ Finset.Ico 2 (M + 1), (1 - 1 / ((n : ℝ) ^ 2)) =
+      ((M : ℝ) + 1) / (2 * (M : ℝ)) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hM
+  clear hM
+  induction k with
+  | zero =>
+    have hIco : Finset.Ico 2 (2 + 1) = {2} := by decide
+    rw [hIco, Finset.prod_singleton]
+    norm_num
+  | succ k ih =>
+    have hIco : Finset.Ico 2 (2 + (k + 1) + 1) =
+        insert (2 + (k + 1)) (Finset.Ico 2 (2 + k + 1)) := by
+      ext x; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
+    have hnotmem : 2 + (k + 1) ∉ Finset.Ico 2 (2 + k + 1) := by
+      simp only [Finset.mem_Ico]; omega
+    rw [hIco, Finset.prod_insert hnotmem, ih]
+    have hk_pos : (0 : ℝ) < (2 + k : ℕ) := by positivity
+    have hk1_pos : (0 : ℝ) < (2 + (k + 1) : ℕ) := by positivity
+    push_cast
+    field_simp [hk_pos.ne', hk1_pos.ne']
+    ring
+
+/-- For any finite set $P$ of integers $\ge 2$, $\frac{1}{2} < \prod_{p \in P} (1 - 1/p^2)$. -/
+theorem prod_one_sub_inv_sq_ge_half (P : Finset ℕ) (hP : ∀ p ∈ P, 2 ≤ p) :
+    (1 / 2 : ℝ) < ∏ p ∈ P, (1 - 1 / ((p : ℝ) ^ 2)) := by
+  let M : ℕ := max 2 (P.sup id)
+  have hM2 : 2 ≤ M := le_max_left 2 _
+  have hsub : P ⊆ Finset.Ico 2 (M + 1) := by
+    intro p hp
+    rw [Finset.mem_Ico]
+    refine ⟨hP p hp, ?_⟩
+    have hle : p ≤ P.sup id := Finset.le_sup (f := id) hp
+    omega
+  have hle_prod : ∏ n ∈ Finset.Ico 2 (M + 1), (1 - 1 / ((n : ℝ) ^ 2)) ≤
+      ∏ p ∈ P, (1 - 1 / ((p : ℝ) ^ 2)) := by
+    rw [← Finset.prod_sdiff hsub]
+    have hrest_le1 : ∏ x ∈ Finset.Ico 2 (M + 1) \ P, (1 - 1 / ((x : ℝ) ^ 2)) ≤ 1 := by
+      refine prod_le_one_real _ _ (fun x hx ↦ ?_) (fun x _ ↦ ?_)
+      · have hx2 : 2 ≤ x := (Finset.mem_Ico.mp (Finset.mem_sdiff.mp hx).1).1
+        have hxR : (2 : ℝ) ≤ (x : ℝ) := by exact_mod_cast hx2
+        have hsq : (4 : ℝ) ≤ (x : ℝ) ^ 2 := by nlinarith
+        have : 1 / (x : ℝ) ^ 2 ≤ 1 := by rw [div_le_one (by positivity)]; linarith
+        linarith
+      · have : 0 ≤ 1 / (x : ℝ) ^ 2 := by positivity
+        linarith
+    have hP_nonneg : 0 ≤ ∏ p ∈ P, (1 - 1 / ((p : ℝ) ^ 2)) := by
+      refine Finset.prod_nonneg fun p hp ↦ ?_
+      have hpR : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hP p hp
+      have hsq : (4 : ℝ) ≤ (p : ℝ) ^ 2 := by nlinarith
+      have hinv : 1 / (p : ℝ) ^ 2 ≤ 1 := by rw [div_le_one (by positivity)]; linarith
+      linarith
+    calc (∏ x ∈ Finset.Ico 2 (M + 1) \ P, (1 - 1 / ((x : ℝ) ^ 2))) *
+            ∏ p ∈ P, (1 - 1 / ((p : ℝ) ^ 2))
+        ≤ 1 * ∏ p ∈ P, (1 - 1 / ((p : ℝ) ^ 2)) := by gcongr
+      _ = ∏ p ∈ P, (1 - 1 / ((p : ℝ) ^ 2)) := one_mul _
+  have hM_gt : (1 / 2 : ℝ) < ((M : ℝ) + 1) / (2 * (M : ℝ)) := by
+    have hM_pos : (0 : ℝ) < (M : ℝ) := by positivity
+    rw [div_lt_div_iff₀ (by norm_num) (by positivity)]
+    linarith
+  rw [← prod_one_sub_inv_sq_Ico M hM2] at hM_gt
+  exact hM_gt.trans_le hle_prod
+
+/-- **Section 6.1 Euler Product Lower Bound (`thm:cMNis`, `Apoll19.tex:3465-3495`)**:
+Given a finite set $P$ of primes ($p \ge 2$), a finite exceptional set $P_0$ of small primes
+with local factors $f(p) \ge c_0$ ($0 < c_0 \le 1$), and a finite set $D$ of primes where
+$f(p) \ge 1 - 1/p$ for $p \in D$ and $f(p) \ge 1 - 1/p^2$ for $p \notin D \cup P_0$,
+$$
+\frac{1}{2} c_0^{|P_0|} \prod_{p \in D} \left(1 - \frac{1}{p}\right) \le
+  \prod_{p \in P} f(p).
+$$ -/
+theorem singularSeries_euler_lower (P P₀ D : Finset ℕ) (f : ℕ → ℝ) (c₀ : ℝ)
+    (hP : ∀ p ∈ P, 2 ≤ p) (hD : ∀ p ∈ D, 2 ≤ p)
+    (hc₀_pos : 0 < c₀) (hc₀_le : c₀ ≤ 1)
+    (hsmall : ∀ p ∈ P ∩ P₀, c₀ ≤ f p)
+    (hdiv : ∀ p ∈ P \ P₀, p ∈ D → 1 - 1 / (p : ℝ) ≤ f p)
+    (hgood : ∀ p ∈ P \ P₀, p ∉ D → 1 - 1 / ((p : ℝ) ^ 2) ≤ f p) :
+    (1 / 2 : ℝ) * c₀ ^ P₀.card * ∏ p ∈ D, (1 - 1 / (p : ℝ)) ≤ ∏ p ∈ P, f p := by
+  classical
+  have hsplit : P = (P ∩ P₀) ∪ (P \ P₀) := by
+    ext p; simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff]; tauto
+  have hdisj : Disjoint (P ∩ P₀) (P \ P₀) := by
+    rw [Finset.disjoint_left]; intro p hp1 hp2
+    exact (Finset.mem_sdiff.mp hp2).2 (Finset.mem_inter.mp hp1).2
+  have hsmall_prod : c₀ ^ P₀.card ≤ ∏ p ∈ P ∩ P₀, f p := by
+    have h1 : c₀ ^ (P ∩ P₀).card ≤ ∏ p ∈ P ∩ P₀, f p := by
+      calc c₀ ^ (P ∩ P₀).card
+          = ∏ _p ∈ P ∩ P₀, c₀ := (Finset.prod_const _).symm
+        _ ≤ ∏ p ∈ P ∩ P₀, f p := prod_le_prod_real _ _ _ (fun _ _ ↦ hc₀_pos.le) hsmall
+    have h2 : c₀ ^ P₀.card ≤ c₀ ^ (P ∩ P₀).card :=
+      pow_le_pow_of_le_one hc₀_pos.le hc₀_le (Finset.card_le_card Finset.inter_subset_right)
+    exact h2.trans h1
+  let Q₁ := (P \ P₀).filter (· ∈ D)
+  let Q₂ := (P \ P₀).filter (· ∉ D)
+  have hQ_split : P \ P₀ = Q₁ ∪ Q₂ := (Finset.filter_union_filter_not_eq (· ∈ D) (P \ P₀)).symm
+  have hQ_disj : Disjoint Q₁ Q₂ := Finset.disjoint_filter_filter_not _ _ _
+  have hD_nn_elt : ∀ p ∈ D, 0 ≤ 1 - 1 / (p : ℝ) := by
+    intro p hp
+    have hpR : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hD p hp
+    have : 1 / (p : ℝ) ≤ 1 := by rw [div_le_one (by positivity)]; linarith
+    linarith
+  have hQ₁_prod : ∏ p ∈ D, (1 - 1 / (p : ℝ)) ≤ ∏ p ∈ Q₁, f p := by
+    have hsub : Q₁ ⊆ D := fun p hp ↦ (Finset.mem_filter.mp hp).2
+    have hprod_sub : ∏ p ∈ D, (1 - 1 / (p : ℝ)) ≤ ∏ p ∈ Q₁, (1 - 1 / (p : ℝ)) := by
+      rw [← Finset.prod_sdiff hsub]
+      have hrest : ∏ p ∈ D \ Q₁, (1 - 1 / (p : ℝ)) ≤ 1 := by
+        refine prod_le_one_real _ _ (fun p hp ↦ hD_nn_elt p (Finset.mem_sdiff.mp hp).1)
+          (fun p _ ↦ ?_)
+        have : 0 ≤ 1 / (p : ℝ) := by positivity
+        linarith
+      have hQ₁_nn : 0 ≤ ∏ p ∈ Q₁, (1 - 1 / (p : ℝ)) :=
+        Finset.prod_nonneg fun p hp ↦ hD_nn_elt p (hsub hp)
+      calc (∏ p ∈ D \ Q₁, (1 - 1 / (p : ℝ))) * ∏ p ∈ Q₁, (1 - 1 / (p : ℝ))
+          ≤ 1 * ∏ p ∈ Q₁, (1 - 1 / (p : ℝ)) := by gcongr
+        _ = ∏ p ∈ Q₁, (1 - 1 / (p : ℝ)) := one_mul _
+    have hQ₁_le : ∏ p ∈ Q₁, (1 - 1 / (p : ℝ)) ≤ ∏ p ∈ Q₁, f p :=
+      prod_le_prod_real _ _ _ (fun p hp ↦ hD_nn_elt p (hsub hp))
+        (fun p hp ↦ hdiv p (Finset.mem_filter.mp hp).1 (Finset.mem_filter.mp hp).2)
+    exact hprod_sub.trans hQ₁_le
+  have hQ₂_prod : (1 / 2 : ℝ) ≤ ∏ p ∈ Q₂, f p := by
+    have hQ₂_P : ∀ p ∈ Q₂, 2 ≤ p := fun p hp ↦
+      hP p (Finset.mem_sdiff.mp (Finset.mem_filter.mp hp).1).1
+    have hhalf := (prod_one_sub_inv_sq_ge_half Q₂ hQ₂_P).le
+    have hle : ∏ p ∈ Q₂, (1 - 1 / ((p : ℝ) ^ 2)) ≤ ∏ p ∈ Q₂, f p := by
+      refine prod_le_prod_real _ _ _ (fun p hp ↦ ?_)
+        (fun p hp ↦ hgood p (Finset.mem_filter.mp hp).1 (Finset.mem_filter.mp hp).2)
+      have hpR : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hQ₂_P p hp
+      have hsq : (4 : ℝ) ≤ (p : ℝ) ^ 2 := by nlinarith
+      have : 1 / (p : ℝ) ^ 2 ≤ 1 := by rw [div_le_one (by positivity)]; linarith
+      linarith
+    exact hhalf.trans hle
+  have hD_nn : 0 ≤ ∏ p ∈ D, (1 - 1 / (p : ℝ)) :=
+    Finset.prod_nonneg fun p hp ↦ hD_nn_elt p hp
+  have hsmall_nn : 0 ≤ ∏ p ∈ P ∩ P₀, f p :=
+    (by positivity : 0 ≤ c₀ ^ P₀.card).trans hsmall_prod
+  have hQ₁_nn : 0 ≤ ∏ p ∈ Q₁, f p := hD_nn.trans hQ₁_prod
+  have hP_eq : ∏ p ∈ P, f p = (∏ p ∈ P ∩ P₀, f p) * ((∏ p ∈ Q₁, f p) * ∏ p ∈ Q₂, f p) := by
+    conv_lhs => rw [hsplit]
+    rw [Finset.prod_union hdisj, hQ_split, Finset.prod_union hQ_disj]
+  rw [hP_eq]
+  have h12 : c₀ ^ P₀.card * (1 / 2 : ℝ) ≤ (∏ p ∈ P ∩ P₀, f p) * ∏ p ∈ Q₂, f p :=
+    mul_le_mul hsmall_prod hQ₂_prod (by norm_num) hsmall_nn
+  have h123 : (c₀ ^ P₀.card * (1 / 2 : ℝ)) * ∏ p ∈ D, (1 - 1 / (p : ℝ)) ≤
+      ((∏ p ∈ P ∩ P₀, f p) * ∏ p ∈ Q₂, f p) * ∏ p ∈ Q₁, f p :=
+    mul_le_mul h12 hQ₁_prod hD_nn (mul_nonneg hsmall_nn (le_trans (by norm_num) hQ₂_prod))
+  linarith [h123, show (1 / 2 : ℝ) * c₀ ^ P₀.card * ∏ p ∈ D, (1 - 1 / (p : ℝ)) =
+      (c₀ ^ P₀.card * (1 / 2 : ℝ)) * ∏ p ∈ D, (1 - 1 / (p : ℝ)) by ring,
+    show (∏ p ∈ P ∩ P₀, f p) * ((∏ p ∈ Q₁, f p) * ∏ p ∈ Q₂, f p) =
+      ((∏ p ∈ P ∩ P₀, f p) * ∏ p ∈ Q₂, f p) * ∏ p ∈ Q₁, f p by ring]
+
 end Papers.arxiv_1205_4416
