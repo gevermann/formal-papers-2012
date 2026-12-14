@@ -202,4 +202,11 @@ example : inVarjuAk (5 ^ 1) 36
         decide
   exact lemma_A_4_unit_c_in_A36 (by decide) (by norm_num) 1 le_rfl _ hunit
 
+-- Witness for Proposition 5.14 divisor-sum step on (A, B, C, a, M) = (1, 0, 1, 1, 2)
+example : ∑ p ∈ Finset.range 2 ×ˢ Finset.range 2,
+      Real.sqrt (Nat.gcd (1 * (p.1 : ℤ) ^ 2 - 2 * 0 * (p.1 : ℤ) * (p.2 : ℤ) +
+        1 * (p.2 : ℤ) ^ 2).natAbs (4 * 1 ^ 2)) ≤
+      (((4 * 1 ^ 2 : ℕ).divisors.card : ℝ)) * (2 * (2 : ℝ) ^ 2 + 6 * (1 : ℝ) * (2 : ℝ)) := by
+  simpa using prop_5_14_divisor_sum 1 0 1 1 2 le_rfl (by norm_num) (by decide) (by norm_num)
+
 end Papers.arxiv_1205_4416

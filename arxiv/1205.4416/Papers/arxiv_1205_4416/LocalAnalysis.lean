@@ -1090,4 +1090,192 @@ theorem lemma_5_11_cong_count (z₁ k : ℕ) (hz : 0 < z₁) :
               (Real.sqrt (Nat.gcd (p ^ e) (k ^ 2)) * Real.sqrt (Nat.gcd q' (k ^ 2))) := by
             ring
 
+/-- **Proposition 5.14 (divisor-sum step)** (`Apoll19.tex:3297-3326`): for a primitive binary
+quadratic form $f(m, n) = A m^2 + 2 B m n + C n^2$ with $A C - B^2 = a^2$ ($a \ge 1$),
+$$\sum_{m, n < M} \sqrt{\gcd(|f(m, -n)|, 4 a^2)} \le \tau(4 a^2) (2 M^2 + 6 a M).$$ -/
+theorem prop_5_14_divisor_sum (A B C : ℤ) (a M : ℕ) (ha : 1 ≤ a) (hM : 1 ≤ M)
+    (hprim : Int.gcd A (Int.gcd B C) = 1) (hdisc : A * C - B ^ 2 = (a : ℤ) ^ 2) :
+    ∑ p ∈ Finset.range M ×ˢ Finset.range M,
+      Real.sqrt (Nat.gcd (A * (p.1 : ℤ) ^ 2 - 2 * B * (p.1 : ℤ) * (p.2 : ℤ) +
+        C * (p.2 : ℤ) ^ 2).natAbs (4 * a ^ 2)) ≤
+      ((4 * a ^ 2).divisors.card : ℝ) * (2 * (M : ℝ) ^ 2 + 6 * (a : ℝ) * (M : ℝ)) := by
+  let fval : ℕ × ℕ → ℤ := fun p ↦
+    A * (p.1 : ℤ) ^ 2 + 2 * (-B) * (p.1 : ℤ) * (p.2 : ℤ) + C * (p.2 : ℤ) ^ 2
+  have hprim' : Int.gcd A (Int.gcd (-B) C) = 1 := by simpa [Int.gcd_neg] using hprim
+  have hdisc' : A * C - (-B) ^ 2 = (a : ℤ) ^ 2 := by simpa using hdisc
+  have h4a_pos : 0 < 4 * a ^ 2 := by positivity
+  have hterm : ∀ p ∈ Finset.range M ×ˢ Finset.range M,
+      Real.sqrt (Nat.cast (Nat.gcd (fval p).natAbs (4 * a ^ 2))) ≤
+        ∑ d ∈ (4 * a ^ 2).divisors,
+          if Int.ofNat d ∣ fval p then Real.sqrt (Nat.cast d) else 0 := by
+    intro p _
+    let g := Nat.gcd (fval p).natAbs (4 * a ^ 2)
+    have hg_mem : g ∈ (4 * a ^ 2).divisors :=
+      Nat.mem_divisors.mpr ⟨Nat.gcd_dvd_right _ _, h4a_pos.ne'⟩
+    have hg_dvd : Int.ofNat g ∣ fval p :=
+      Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left _ _)
+    have hle := Finset.single_le_sum (f := fun (d : ℕ) ↦
+        if Int.ofNat d ∣ fval p then Real.sqrt (Nat.cast d) else 0)
+      (fun d _ ↦ by split_ifs <;> positivity) hg_mem
+    have hcond : (if Int.ofNat g ∣ fval p then Real.sqrt (Nat.cast g) else 0) =
+        Real.sqrt (Nat.cast g) := by
+      simp only [hg_dvd, ↓reduceIte]
+    exact hcond ▸ hle
+  have hsum_swap :
+      (∑ p ∈ Finset.range M ×ˢ Finset.range M,
+        ∑ d ∈ (4 * a ^ 2).divisors,
+          if Int.ofNat d ∣ fval p then Real.sqrt (Nat.cast d) else 0) =
+      ∑ d ∈ (4 * a ^ 2).divisors,
+        Real.sqrt (Nat.cast d) * (((Finset.range M ×ˢ Finset.range M).filter
+          (fun p ↦ Int.ofNat d ∣ fval p)).card : ℝ) := by
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun (d : ℕ) _ ↦ ?_
+    rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_comm]
+  have hd_bound : ∀ d : ℕ, d ∈ (4 * a ^ 2).divisors →
+      Real.sqrt (↑d : ℝ) * (((Finset.range M ×ˢ Finset.range M).filter
+        (fun p ↦ Int.ofNat d ∣ fval p)).card : ℝ) ≤
+      2 * (M : ℝ) ^ 2 + 6 * (a : ℝ) * (M : ℝ) := by
+    intro d hd
+    rw [Nat.mem_divisors] at hd
+    have hd_pos : 1 ≤ d := Nat.pos_of_ne_zero (fun h0 ↦ by subst h0; simp at hd)
+    have hd_le_4a2 : d ≤ 4 * a ^ 2 := Nat.le_of_dvd h4a_pos hd.1
+    let g4 := Nat.gcd d 4
+    have hg4_pos : 1 ≤ g4 := Nat.gcd_pos_of_pos_right _ (by norm_num)
+    have hg4_le : g4 ≤ 4 := Nat.le_of_dvd (by norm_num) (Nat.gcd_dvd_right d 4)
+    let d' := d / g4
+    have hd_eq : d' * g4 = d := Nat.div_mul_cancel (Nat.gcd_dvd_left d 4)
+    have hd'_pos : 1 ≤ d' := Nat.div_pos (Nat.le_of_dvd hd_pos (Nat.gcd_dvd_left d 4)) hg4_pos
+    have hd'_dvd_d : d' ∣ d := ⟨g4, hd_eq.symm⟩
+    have hcop_d'_4 : Nat.Coprime d' (4 / g4) := by
+      have h := Nat.coprime_div_gcd_div_gcd (by positivity : 0 < g4)
+      simpa [g4, d'] using h
+    have hd'_dvd_a2 : d' ∣ a ^ 2 := by
+      have hmul : d' * g4 ∣ (4 / g4 * g4) * a ^ 2 := by
+        rw [Nat.div_mul_cancel (Nat.gcd_dvd_right d 4), hd_eq]
+        exact hd.1
+      have hmul' : d' * g4 ∣ (4 / g4 * a ^ 2) * g4 := by
+        simpa [mul_assoc, mul_comm, mul_left_comm] using hmul
+      have hd'_dvd : d' ∣ 4 / g4 * a ^ 2 :=
+        (Nat.mul_dvd_mul_iff_right hg4_pos).mp hmul'
+      exact hcop_d'_4.dvd_of_dvd_mul_left hd'_dvd
+    have hd'_dvd_disc : (d' : ℤ) ∣ A * C - (-B) ^ 2 := by
+      rw [hdisc']
+      exact_mod_cast hd'_dvd_a2
+    have hsub_card :
+        ((Finset.range M ×ˢ Finset.range M).filter (fun p ↦ Int.ofNat d ∣ fval p)).card ≤
+        ((Finset.range M ×ˢ Finset.range M).filter (fun p ↦ (↑d' : ℤ) ∣ fval p)).card := by
+      refine Finset.card_le_card fun p hp_mem ↦ ?_
+      simp only [Finset.mem_filter] at hp_mem ⊢
+      exact ⟨hp_mem.1, dvd_trans (Int.ofNat_dvd.mpr hd'_dvd_d) hp_mem.2⟩
+    have h513 := lemma_5_13 A (-B) C d' M hd'_pos hM hprim' hd'_dvd_disc
+    have hcard_le : (((Finset.range M ×ˢ Finset.range M).filter
+        (fun p ↦ Int.ofNat d ∣ fval p)).card : ℝ) ≤
+        (M : ℝ) ^ 2 / Real.sqrt d' + 3 * (M : ℝ) :=
+      le_trans (by exact_mod_cast hsub_card) h513
+    have hsqrt_d'_pos : 0 < Real.sqrt d' := Real.sqrt_pos.mpr (by exact_mod_cast hd'_pos)
+    have hsqrt_div : Real.sqrt d / Real.sqrt d' ≤ 2 := by
+      rw [div_le_iff₀ hsqrt_d'_pos]
+      have hd_le_4d' : (d : ℝ) ≤ 4 * (d' : ℝ) := by
+        have hnat : d ≤ 4 * d' := by
+          calc d = d' * g4 := hd_eq.symm
+            _ ≤ d' * 4 := Nat.mul_le_mul_left d' hg4_le
+            _ = 4 * d' := mul_comm _ _
+        exact_mod_cast hnat
+      calc Real.sqrt d ≤ Real.sqrt (4 * (d' : ℝ)) := Real.sqrt_le_sqrt hd_le_4d'
+        _ = Real.sqrt 4 * Real.sqrt d' := Real.sqrt_mul (by norm_num) _
+        _ = 2 * Real.sqrt d' := by
+            rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+    have hsqrt_d_le : Real.sqrt d ≤ 2 * (a : ℝ) := by
+      have h4a2_eq : ((4 * a ^ 2 : ℕ) : ℝ) = (2 * (a : ℝ)) ^ 2 := by push_cast; ring
+      calc Real.sqrt d ≤ Real.sqrt ((4 * a ^ 2 : ℕ) : ℝ) :=
+            Real.sqrt_le_sqrt (by exact_mod_cast hd_le_4a2)
+        _ = Real.sqrt ((2 * (a : ℝ)) ^ 2) := by rw [h4a2_eq]
+        _ = 2 * (a : ℝ) := Real.sqrt_sq (by positivity)
+    calc Real.sqrt (↑d : ℝ) * (((Finset.range M ×ˢ Finset.range M).filter
+            (fun p ↦ Int.ofNat d ∣ fval p)).card : ℝ)
+        ≤ Real.sqrt (↑d : ℝ) * ((M : ℝ) ^ 2 / Real.sqrt d' + 3 * (M : ℝ)) :=
+          mul_le_mul_of_nonneg_left hcard_le (Real.sqrt_nonneg _)
+      _ = (Real.sqrt (↑d : ℝ) / Real.sqrt d') * (M : ℝ) ^ 2 +
+            3 * (M : ℝ) * Real.sqrt (↑d : ℝ) := by ring
+      _ ≤ 2 * (M : ℝ) ^ 2 + 3 * (M : ℝ) * (2 * (a : ℝ)) := by
+          refine add_le_add (mul_le_mul_of_nonneg_right hsqrt_div (by positivity)) ?_
+          exact mul_le_mul_of_nonneg_left hsqrt_d_le (by positivity)
+      _ = 2 * (M : ℝ) ^ 2 + 6 * (a : ℝ) * (M : ℝ) := by ring
+  calc ∑ p ∈ Finset.range M ×ˢ Finset.range M,
+        Real.sqrt (Nat.gcd (A * (p.1 : ℤ) ^ 2 - 2 * B * (p.1 : ℤ) * (p.2 : ℤ) +
+          C * (p.2 : ℤ) ^ 2).natAbs (4 * a ^ 2))
+      = ∑ p ∈ Finset.range M ×ˢ Finset.range M,
+          Real.sqrt (Nat.cast (Nat.gcd (fval p).natAbs (4 * a ^ 2))) := by
+        refine Finset.sum_congr rfl fun p _ ↦ ?_
+        congr 4; simp only [fval]; ring
+    _ ≤ ∑ p ∈ Finset.range M ×ˢ Finset.range M,
+          ∑ d ∈ (4 * a ^ 2).divisors,
+            if Int.ofNat d ∣ fval p then Real.sqrt (Nat.cast d) else 0 :=
+        Finset.sum_le_sum hterm
+    _ = ∑ d ∈ (4 * a ^ 2).divisors,
+          Real.sqrt (Nat.cast d) * (((Finset.range M ×ˢ Finset.range M).filter
+            (fun p ↦ Int.ofNat d ∣ fval p)).card : ℝ) := hsum_swap
+    _ ≤ ∑ _d ∈ (4 * a ^ 2).divisors, (2 * (M : ℝ) ^ 2 + 6 * (a : ℝ) * (M : ℝ)) :=
+        Finset.sum_le_sum (fun (d : ℕ) hd ↦ hd_bound d hd)
+    _ = ((4 * a ^ 2).divisors.card : ℝ) * (2 * (M : ℝ) ^ 2 + 6 * (a : ℝ) * (M : ℝ)) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+
+/-- **Proposition 5.14** (`eq:eqeq`): combining the per-value class/representation multiplicity
+bound with `prop_5_14_divisor_sum` bounds the number of collisions $f(m, -n) = f'(m', -n')$
+over $m, n, m', n' < M$ and $f' \in \mathfrak{F}$ with $a' = a$. -/
+theorem prop_5_14 {ι : Type*} (S : Finset (ι × ℕ × ℕ × ℕ × ℕ)) (A B C : ℤ)
+    (a M : ℕ) (ha : 1 ≤ a) (hM : 1 ≤ M) (hprim : Int.gcd A (Int.gcd B C) = 1)
+    (hdisc : A * C - B ^ 2 = (a : ℤ) ^ 2) (C_rep : ℝ) (hC : 0 ≤ C_rep)
+    (hS_sub : ∀ x ∈ S, x.2.1 < M ∧ x.2.2.1 < M)
+    (hfiber : ∀ m n : ℕ, m < M → n < M →
+      ((S.filter (fun x ↦ x.2.1 = m ∧ x.2.2.1 = n)).card : ℝ) ≤
+        C_rep * Real.sqrt (Nat.gcd (A * (m : ℤ) ^ 2 - 2 * B * (m : ℤ) * (n : ℤ) +
+          C * (n : ℤ) ^ 2).natAbs (4 * a ^ 2))) :
+    (S.card : ℝ) ≤
+      C_rep * ((4 * a ^ 2).divisors.card : ℝ) * (2 * (M : ℝ) ^ 2 + 6 * (a : ℝ) * (M : ℝ)) := by
+  have hpart : S.card = ∑ p ∈ Finset.range M ×ˢ Finset.range M,
+      (S.filter (fun x ↦ x.2.1 = p.1 ∧ x.2.2.1 = p.2)).card := by
+    classical
+    rw [← Finset.card_biUnion]
+    · congr 1
+      ext x
+      simp only [Finset.mem_biUnion, Finset.mem_product, Finset.mem_range, Finset.mem_filter]
+      constructor
+      · intro hx
+        rcases hS_sub x hx with ⟨hm, hn⟩
+        exact ⟨(x.2.1, x.2.2.1), ⟨hm, hn⟩, hx, rfl, rfl⟩
+      · rintro ⟨_, _, hx, _, _⟩
+        exact hx
+    · intro p _ q _ hpq
+      dsimp only [Function.onFun]
+      rw [Finset.disjoint_left]
+      intro x hx1 hx2
+      rw [Finset.mem_filter] at hx1 hx2
+      exact hpq (Prod.ext (hx1.2.1.symm.trans hx2.2.1) (hx1.2.2.symm.trans hx2.2.2))
+  have h1 : (S.card : ℝ) = ∑ p ∈ Finset.range M ×ˢ Finset.range M,
+      ((S.filter (fun x ↦ x.2.1 = p.1 ∧ x.2.2.1 = p.2)).card : ℝ) := by
+    rw [hpart, Nat.cast_sum]
+  have h2 : ∑ p ∈ Finset.range M ×ˢ Finset.range M,
+        ((S.filter (fun x ↦ x.2.1 = p.1 ∧ x.2.2.1 = p.2)).card : ℝ) ≤
+      ∑ p ∈ Finset.range M ×ˢ Finset.range M,
+        C_rep * Real.sqrt (Nat.gcd (A * (p.1 : ℤ) ^ 2 - 2 * B * (p.1 : ℤ) * (p.2 : ℤ) +
+          C * (p.2 : ℤ) ^ 2).natAbs (4 * a ^ 2)) := by
+    refine Finset.sum_le_sum fun p hp ↦ ?_
+    rw [Finset.mem_product, Finset.mem_range, Finset.mem_range] at hp
+    exact hfiber p.1 p.2 hp.1 hp.2
+  have h3 : ∑ p ∈ Finset.range M ×ˢ Finset.range M,
+        C_rep * Real.sqrt (Nat.gcd (A * (p.1 : ℤ) ^ 2 - 2 * B * (p.1 : ℤ) * (p.2 : ℤ) +
+          C * (p.2 : ℤ) ^ 2).natAbs (4 * a ^ 2)) =
+      C_rep * ∑ p ∈ Finset.range M ×ˢ Finset.range M,
+        Real.sqrt (Nat.gcd (A * (p.1 : ℤ) ^ 2 - 2 * B * (p.1 : ℤ) * (p.2 : ℤ) +
+          C * (p.2 : ℤ) ^ 2).natAbs (4 * a ^ 2)) := by
+    rw [← Finset.mul_sum]
+  have h4 : C_rep * ∑ p ∈ Finset.range M ×ˢ Finset.range M,
+        Real.sqrt (Nat.gcd (A * (p.1 : ℤ) ^ 2 - 2 * B * (p.1 : ℤ) * (p.2 : ℤ) +
+          C * (p.2 : ℤ) ^ 2).natAbs (4 * a ^ 2)) ≤
+      C_rep * (((4 * a ^ 2).divisors.card : ℝ) *
+        (2 * (M : ℝ) ^ 2 + 6 * (a : ℝ) * (M : ℝ))) :=
+    mul_le_mul_of_nonneg_left (prop_5_14_divisor_sum A B C a M ha hM hprim hdisc) hC
+  linarith
+
 end Papers.arxiv_1205_4416

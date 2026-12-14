@@ -95,6 +95,12 @@ status:
     - declaration: "Papers.arxiv_1205_4416.lemma_5_13"
       file: "Papers/arxiv_1205_4416/LocalAnalysis.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.prop_5_14_divisor_sum"
+      file: "Papers/arxiv_1205_4416/LocalAnalysis.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.prop_5_14"
+      file: "Papers/arxiv_1205_4416/LocalAnalysis.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.lemma_A_2_eigenvalue"
       file: "Papers/arxiv_1205_4416/SpectralTransference.lean"
       sorry_count: 0
