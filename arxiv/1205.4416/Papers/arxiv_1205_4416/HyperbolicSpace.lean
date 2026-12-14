@@ -739,4 +739,40 @@ theorem h3Dist_triangle (p q r : H3Point) :
   rw [← h3Dist_h3Act g⁻¹ p r, ← h3Dist_h3Act g⁻¹ p q, ← h3Dist_h3Act g⁻¹ q r, hq]
   exact h3Dist_triangle_basepoint (h3Act g⁻¹ p) (h3Act g⁻¹ r)
 
+/-- **Frobenius–Hyperbolic Ball Equivalence (`Apoll19.tex`, Section 4)**:
+For every $g \in \mathrm{SL}_2(\mathbb{C})$,
+$$\frac{1}{2} \|g\|^2 \le \exp(d(g \cdot j, j)) \le \|g\|^2.$$ -/
+theorem exp_h3Dist_basepoint_bounds (g : SpecialLinearGroup (Fin 2) ℂ) :
+    sl2NormSq g / 2 ≤ Real.exp (h3Dist (h3Act g h3Basepoint) h3Basepoint) ∧
+      Real.exp (h3Dist (h3Act g h3Basepoint) h3Basepoint) ≤ sl2NormSq g := by
+  have hx1 : 1 ≤ sl2NormSq g / 2 := by linarith [sl2NormSq_ge_two g]
+  have hsqrt_nn : 0 ≤ Real.sqrt ((sl2NormSq g / 2) ^ 2 - 1) := Real.sqrt_nonneg _
+  have hsqrt_le : Real.sqrt ((sl2NormSq g / 2) ^ 2 - 1) ≤ sl2NormSq g / 2 := by
+    calc Real.sqrt ((sl2NormSq g / 2) ^ 2 - 1)
+        ≤ Real.sqrt ((sl2NormSq g / 2) ^ 2) := Real.sqrt_le_sqrt (by linarith)
+      _ = sl2NormSq g / 2 := Real.sqrt_sq (by linarith)
+  have hpos : 0 < sl2NormSq g / 2 + Real.sqrt ((sl2NormSq g / 2) ^ 2 - 1) := by linarith
+  have hexp : Real.exp (h3Dist (h3Act g h3Basepoint) h3Basepoint) =
+      sl2NormSq g / 2 + Real.sqrt ((sl2NormSq g / 2) ^ 2 - 1) := by
+    dsimp only [h3Dist]
+    rw [h3CoshDist_basepoint, Real.arcosh, Real.exp_log hpos]
+  rw [hexp]
+  exact ⟨by linarith, by linarith⟩
+
+/-- If $\|g\|^2 \le e^R$ then $d(g \cdot j, j) \le R$. -/
+theorem h3Dist_basepoint_le_of_sl2NormSq_le (g : SpecialLinearGroup (Fin 2) ℂ) {R : ℝ}
+    (h : sl2NormSq g ≤ Real.exp R) :
+    h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R := by
+  have hexp : Real.exp (h3Dist (h3Act g h3Basepoint) h3Basepoint) ≤ Real.exp R :=
+    (exp_h3Dist_basepoint_bounds g).2.trans h
+  exact Real.exp_le_exp.mp hexp
+
+/-- If $d(g \cdot j, j) \le R$ then $\|g\|^2 \le 2 e^R$. -/
+theorem sl2NormSq_le_of_h3Dist_basepoint_le (g : SpecialLinearGroup (Fin 2) ℂ) {R : ℝ}
+    (h : h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R) :
+    sl2NormSq g ≤ 2 * Real.exp R := by
+  have hexp : sl2NormSq g / 2 ≤ Real.exp R :=
+    (exp_h3Dist_basepoint_bounds g).1.trans (Real.exp_le_exp.mpr h)
+  linarith
+
 end Papers.arxiv_1205_4416
