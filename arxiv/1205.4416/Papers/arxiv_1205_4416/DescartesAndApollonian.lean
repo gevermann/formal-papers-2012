@@ -8,6 +8,7 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 module
 
 public import PaperLib.Geometry.Euclidean.DescartesCircle.Basic
+public import Papers.arxiv_1205_4416.HyperbolicSpace
 
 /-!
 # Preliminaries I: The Descartes Form, Apollonian Group, and Unipotent Subgroups
@@ -576,5 +577,43 @@ theorem rootQuadrupleFig1_primitive :
     Int.gcd (rootQuadrupleFig1 0) (Int.gcd (rootQuadrupleFig1 1)
       (Int.gcd (rootQuadrupleFig1 2) (rootQuadrupleFig1 3))) = 1 := by
   decide
+
+/-- Bounds the quadratic form $4x^2 + 2xy + y^2$ of `xiMat a c x y` by $\frac{3}{2}$ times the
+Frobenius norm squared of its $\mathrm{SL}_2(\mathbb{C})$ preimage
+$\begin{pmatrix} a & 2x \\ c & y \end{pmatrix}$. -/
+theorem xiMat_quadForm_le_sl2NormSq (a c x y : ℤ) (hdet : a * y - 2 * x * c = 1) :
+    let g : Matrix.SpecialLinearGroup (Fin 2) ℂ :=
+      ⟨!![((a : ℝ) : ℂ), ((2 * x : ℝ) : ℂ); ((c : ℝ) : ℂ), ((y : ℝ) : ℂ)], by
+        simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero,
+          Matrix.cons_val_one, Matrix.cons_val', Matrix.cons_val_fin_one]
+        exact_mod_cast hdet⟩
+    4 * (x : ℝ) ^ 2 + 2 * (x : ℝ) * (y : ℝ) + (y : ℝ) ^ 2 ≤ (3 / 2 : ℝ) * sl2NormSq g := by
+  intro g
+  have hnorm : sl2NormSq g =
+      (a : ℝ) ^ 2 + (2 * (x : ℝ)) ^ 2 + (c : ℝ) ^ 2 + (y : ℝ) ^ 2 := by
+    simp only [sl2NormSq, g, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val', Matrix.cons_val_fin_one, Complex.normSq_ofReal]
+    ring
+  rw [hnorm]
+  have ha2 : 0 ≤ (a : ℝ) ^ 2 := sq_nonneg _
+  have hc2 : 0 ≤ (c : ℝ) ^ 2 := sq_nonneg _
+  have hxy : 0 ≤ ((x : ℝ) - (y : ℝ) / 2) ^ 2 := sq_nonneg _
+  linarith
+
+/-- Bounds the quadratic form $4x^2 + 2xy + y^2$ of `xiMat a c x y` by $3 \exp(d(g \cdot j, j))$
+for its $\mathrm{SL}_2(\mathbb{C})$ preimage $g = \begin{pmatrix} a & 2x \\ c & y \end{pmatrix}$. -/
+theorem xiMat_quadForm_le_exp_h3Dist (a c x y : ℤ) (hdet : a * y - 2 * x * c = 1) :
+    let g : Matrix.SpecialLinearGroup (Fin 2) ℂ :=
+      ⟨!![((a : ℝ) : ℂ), ((2 * x : ℝ) : ℂ); ((c : ℝ) : ℂ), ((y : ℝ) : ℂ)], by
+        simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero,
+          Matrix.cons_val_one, Matrix.cons_val', Matrix.cons_val_fin_one]
+        exact_mod_cast hdet⟩
+    4 * (x : ℝ) ^ 2 + 2 * (x : ℝ) * (y : ℝ) + (y : ℝ) ^ 2 ≤
+      3 * Real.exp (h3Dist (h3Act g h3Basepoint) h3Basepoint) := by
+  intro g
+  have h1 := xiMat_quadForm_le_sl2NormSq a c x y hdet
+  have h2 := (exp_h3Dist_basepoint_bounds g).1
+  dsimp only at h1
+  linarith
 
 end Papers.arxiv_1205_4416
