@@ -501,4 +501,243 @@ private lemma zmod_sl2_mem_closure_transvections (q : ℕ) [NeZero q]
   rw [hA_eq]
   exact H.mul_mem (H.inv_mem (hT12 _)) hB_mem
 
+private def ziModOfZModHom (q : ℕ) : ZMod q →+* ZiMod q where
+  toFun := ZiMod.ofZMod
+  map_one' := ZiMod.ofZMod_one q
+  map_mul' := ZiMod.ofZMod_mul
+  map_zero' := ZiMod.ofZMod_zero q
+  map_add' := ZiMod.ofZMod_add
+
+private def sl2OfZMod (q : ℕ) :
+    SpecialLinearGroup (Fin 2) (ZMod q) →* SpecialLinearGroup (Fin 2) (ZiMod q) :=
+  SpecialLinearGroup.map (ziModOfZModHom q)
+
+private lemma isGamma1_mem_varjuGamma1_of_odd {q : ℕ} [NeZero q] (hq_odd : Odd q)
+    {g : SpecialLinearGroup (Fin 2) (ZiMod q)} (hg : isGamma1 g) :
+    g ∈ Subgroup.closure ({varjuG1 q, varjuG2 q} :
+      Set (SpecialLinearGroup (Fin 2) (ZiMod q))) := by
+  have hcop4 : Nat.Coprime 4 q := by
+    have h2 : Nat.Coprime 2 q := Nat.Prime.coprime_iff_not_dvd Nat.prime_two |>.mpr
+      (fun hdvd ↦ (Nat.not_odd_iff_even.mpr (even_iff_two_dvd.mpr hdvd)) hq_odd)
+    simpa [show (4 : ℕ) = 2 ^ 2 by norm_num] using h2.pow_left 2
+  have hunit4 : IsUnit (4 : ZMod q) := (ZMod.isUnit_iff_coprime 4 q).mpr hcop4
+  rcases hunit4 with ⟨u4, hu4⟩
+  let inv4 : ℕ := ((u4⁻¹ : (ZMod q)ˣ) : ZMod q).val
+  have hinv4 : (4 : ZMod q) * (inv4 : ZMod q) = 1 := by
+    dsimp only [inv4]
+    rw [ZMod.natCast_zmod_val, ← hu4]
+    exact Units.mul_inv u4
+  let E12 : SpecialLinearGroup (Fin 2) (ZMod q) := ⟨!![1, 1; 0, 1], by simp [Matrix.det_fin_two]⟩
+  let E21 : SpecialLinearGroup (Fin 2) (ZMod q) := ⟨!![1, 0; 1, 1], by simp [Matrix.det_fin_two]⟩
+  have hG1_pow : varjuG1 q ^ inv4 = sl2OfZMod q E12 := by
+    have h4pow : ∀ n : ℕ, varjuG1 q ^ n =
+        ⟨!![1, (n : ZiMod q) * 4; 0, 1], by simp [Matrix.det_fin_two]⟩ := by
+      intro n
+      induction n with
+      | zero =>
+        apply SpecialLinearGroup.ext; intro i j
+        fin_cases i <;> fin_cases j <;> simp
+      | succ n ih =>
+        rw [pow_succ, ih]
+        apply SpecialLinearGroup.ext; intro i j
+        let Mn : SpecialLinearGroup (Fin 2) (ZiMod q) :=
+          ⟨!![1, (n : ZiMod q) * 4; 0, 1], by simp [Matrix.det_fin_two]⟩
+        change (Mn * varjuG1 q).1 i j = _
+        have hmul : ∀ A B : SpecialLinearGroup (Fin 2) (ZiMod q),
+            (A * B).1 i j = A.1 i 0 * B.1 0 j + A.1 i 1 * B.1 1 j := by
+          intro A B; change (A.1 * B.1) i j = _; rw [Matrix.mul_apply, Fin.sum_univ_two]
+        rw [hmul]
+        fin_cases i <;> fin_cases j <;> simp [Mn, varjuG1]; ring
+    rw [h4pow inv4]
+    apply SpecialLinearGroup.ext; intro i j
+    have h4eq : (inv4 : ZiMod q) * 4 = 1 := by
+      rw [← ZiMod.ofZMod_natCast, show (4 : ZiMod q) = ZiMod.ofZMod 4 by rfl,
+        ← ZiMod.ofZMod_mul, mul_comm, hinv4, ZiMod.ofZMod_one]
+    fin_cases i <;> fin_cases j <;>
+      simp [sl2OfZMod, SpecialLinearGroup.map, E12, ziModOfZModHom, h4eq]
+  have hG2_eq : varjuG2 q = sl2OfZMod q E21 := by
+    apply SpecialLinearGroup.ext; intro i j
+    fin_cases i <;> fin_cases j <;>
+      simp [varjuG2, sl2OfZMod, SpecialLinearGroup.map, E21, ziModOfZModHom]
+  let g_re_mat : Matrix (Fin 2) (Fin 2) (ZMod q) :=
+    fun i j ↦ (g.1 i j).re
+  have hg_re_eq : (g_re_mat.map (ziModOfZModHom q)) = g.1 := by
+    apply Matrix.ext; intro i j
+    fin_cases i <;> fin_cases j
+    · exact hg.1.symm
+    · exact hg.2.1.symm
+    · exact hg.2.2.1.symm
+    · exact hg.2.2.2.symm
+  have hdet_re : g_re_mat.det = 1 := by
+    have h1 : ziModOfZModHom q g_re_mat.det = ziModOfZModHom q 1 := by
+      have hmap : ziModOfZModHom q g_re_mat.det = (g_re_mat.map (ziModOfZModHom q)).det := by
+        simp only [Matrix.det_fin_two, Matrix.map_apply, map_sub, map_mul]
+      rw [hmap, hg_re_eq, g.prop, map_one]
+    have h2 : (ziModOfZModHom q g_re_mat.det).re = (ziModOfZModHom q 1).re :=
+      congr_arg ZiMod.re h1
+    simpa [ziModOfZModHom] using h2
+  let g_re : SpecialLinearGroup (Fin 2) (ZMod q) := ⟨g_re_mat, hdet_re⟩
+  have hg_eq : g = sl2OfZMod q g_re := by
+    apply SpecialLinearGroup.ext; intro i j
+    change g.1 i j = (g_re_mat.map (ziModOfZModHom q)) i j
+    rw [hg_re_eq]
+  have hmem_zmod : g_re ∈ Subgroup.closure ({E12, E21} :
+      Set (SpecialLinearGroup (Fin 2) (ZMod q))) :=
+    zmod_sl2_mem_closure_transvections q g_re
+  let K1 := Subgroup.closure ({varjuG1 q, varjuG2 q} :
+    Set (SpecialLinearGroup (Fin 2) (ZiMod q)))
+  have hG1 : varjuG1 q ∈ K1 := Subgroup.subset_closure (Or.inl rfl)
+  have hG2 : varjuG2 q ∈ K1 := Subgroup.subset_closure (Or.inr rfl)
+  have hE12_im : sl2OfZMod q E12 ∈ K1 := by
+    rw [← hG1_pow]; exact K1.pow_mem hG1 inv4
+  have hE21_im : sl2OfZMod q E21 ∈ K1 := by
+    rw [← hG2_eq]; exact hG2
+  have hle : Subgroup.closure ({E12, E21} : Set (SpecialLinearGroup (Fin 2) (ZMod q))) ≤
+      K1.comap (sl2OfZMod q) := by
+    rw [Subgroup.closure_le]
+    intro x hx
+    rcases hx with rfl | rfl
+    · exact hE12_im
+    · exact hE21_im
+  rw [hg_eq]
+  exact hle hmem_zmod
+
+/-- For every odd modulus $q \ge 1$, every $g \in \bar\Gamma / \bar\Gamma(q)$ belonging to
+$A_K(q)$ (`inVarjuAk q K g.1`) admits a $K$-step alternating factorization in
+`varjuGamma1Sub q` and `varjuGamma2Sub q` (`inVarjuGamma12Prod q K g`). -/
+theorem inVarjuAk_to_inVarjuGamma12Prod_of_odd {q : ℕ} [NeZero q] (hq_odd : Odd q) :
+    ∀ (K : ℕ) (g : varjuGammaBar q), inVarjuAk q K g.1 → inVarjuGamma12Prod q K g := by
+  intro K
+  induction K with
+  | zero =>
+    intro g hg
+    have hg1 : g = 1 := Subtype.ext hg
+    subst hg1
+    refine ⟨Fin.elim0, Fin.elim0, fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i, ?_⟩
+    simp [finProd]
+  | succ k ih =>
+    intro g hg
+    rcases hg with ⟨g₀, m, rest, hg₀_g1, hrest_ak, hg_eq⟩
+    have hg₀_cl : g₀ ∈ Subgroup.closure ({varjuG1 q, varjuG2 q} :
+        Set (SpecialLinearGroup (Fin 2) (ZiMod q))) :=
+      isGamma1_mem_varjuGamma1_of_odd hq_odd hg₀_g1
+    have hcl_le : Subgroup.closure ({varjuG1 q, varjuG2 q} :
+        Set (SpecialLinearGroup (Fin 2) (ZiMod q))) ≤ varjuGammaBar q := by
+      rw [Subgroup.closure_le]
+      intro x hx
+      rcases hx with rfl | rfl
+      · exact Subgroup.subset_closure (Or.inl rfl)
+      · exact Subgroup.subset_closure (Or.inr (Or.inl rfl))
+    have hg₀_bar_mem : g₀ ∈ varjuGammaBar q := hcl_le hg₀_cl
+    let g₀Bar : varjuGammaBar q := ⟨g₀, hg₀_bar_mem⟩
+    have hg₀_sub1 : g₀Bar ∈ varjuGamma1Sub q := by
+      have hmap : Subgroup.closure ({varjuG1 q, varjuG2 q} :
+          Set (SpecialLinearGroup (Fin 2) (ZiMod q))) ≤
+          (varjuGamma1Sub q).map (varjuGammaBar q).subtype := by
+        rw [Subgroup.closure_le]
+        intro x hx
+        rcases hx with rfl | rfl
+        · exact ⟨varjuG1Bar q, Subgroup.subset_closure (Or.inl rfl), rfl⟩
+        · exact ⟨varjuG2Bar q, Subgroup.subset_closure (Or.inr rfl), rfl⟩
+      rcases hmap hg₀_cl with ⟨y, hy1, hy_eq⟩
+      have hy_sub : y = g₀Bar := Subtype.ext hy_eq
+      exact hy_sub ▸ hy1
+    let b₀Bar : varjuGammaBar q := (varjuG3Bar q) ^ m
+    have hb₀_sub2 : b₀Bar ∈ varjuGamma2Sub q :=
+      (varjuGamma2Sub q).zpow_mem (Subgroup.subset_closure (Or.inr rfl)) m
+    have hrest_mem : rest ∈ varjuGammaBar q := by
+      have h1 : rest = (g₀ * (varjuG3 q) ^ m)⁻¹ * g.1 := by
+        rw [hg_eq]; group
+      rw [h1]
+      exact (varjuGammaBar q).mul_mem
+        ((varjuGammaBar q).inv_mem ((varjuGammaBar q).mul_mem hg₀_bar_mem
+          ((varjuGammaBar q).zpow_mem (Subgroup.subset_closure (Or.inr (Or.inr rfl))) m)))
+        g.prop
+    let restBar : varjuGammaBar q := ⟨rest, hrest_mem⟩
+    rcases ih restBar hrest_ak with ⟨a', b', ha', hb', hprod'⟩
+    let a : Fin (k + 1) → varjuGammaBar q := Fin.cons g₀Bar a'
+    let b : Fin (k + 1) → varjuGammaBar q := Fin.cons b₀Bar b'
+    refine ⟨a, b, ?_, ?_, ?_⟩
+    · intro i
+      refine Fin.cases hg₀_sub1 (fun j ↦ ha' j) i
+    · intro i
+      refine Fin.cases hb₀_sub2 (fun j ↦ hb' j) i
+    · have hg_bar : g = g₀Bar * b₀Bar * restBar := Subtype.ext hg_eq
+      rw [hg_bar, ← hprod']
+      change (finProd (fun j : Fin (2 * k + 2) ↦
+        if j.val % 2 = 0 then a ⟨j.val / 2, Nat.div_lt_of_lt_mul j.isLt⟩
+        else b ⟨j.val / 2, Nat.div_lt_of_lt_mul j.isLt⟩)) = _
+      dsimp only [finProd]
+      rw [← mul_assoc]
+      have h0 : (if ((0 : Fin (2 * k + 2)).val % 2 = 0) then
+          a ⟨(0 : Fin (2 * k + 2)).val / 2, Nat.div_lt_of_lt_mul (0 : Fin (2 * k + 2)).isLt⟩
+          else b ⟨(0 : Fin (2 * k + 2)).val / 2,
+            Nat.div_lt_of_lt_mul (0 : Fin (2 * k + 2)).isLt⟩) = g₀Bar := by
+        simp [a]
+      have h1 : (if ((Fin.succ (0 : Fin (2 * k + 1))).val % 2 = 0) then
+          a ⟨(Fin.succ (0 : Fin (2 * k + 1))).val / 2,
+            Nat.div_lt_of_lt_mul (Fin.succ (0 : Fin (2 * k + 1))).isLt⟩
+          else b ⟨(Fin.succ (0 : Fin (2 * k + 1))).val / 2,
+            Nat.div_lt_of_lt_mul (Fin.succ (0 : Fin (2 * k + 1))).isLt⟩) = b₀Bar := by
+        simp [b]
+      have hrest : finProd (fun j : Fin (2 * k) ↦
+          if (Fin.succ (Fin.succ j)).val % 2 = 0 then
+            a ⟨(Fin.succ (Fin.succ j)).val / 2,
+              Nat.div_lt_of_lt_mul (Fin.succ (Fin.succ j)).isLt⟩
+          else b ⟨(Fin.succ (Fin.succ j)).val / 2,
+            Nat.div_lt_of_lt_mul (Fin.succ (Fin.succ j)).isLt⟩) =
+          finProd (fun j : Fin (2 * k) ↦
+            if j.val % 2 = 0 then a' ⟨j.val / 2, Nat.div_lt_of_lt_mul j.isLt⟩
+            else b' ⟨j.val / 2, Nat.div_lt_of_lt_mul j.isLt⟩) := by
+        congr 1
+        funext j
+        have hmod : (j.val + 1 + 1) % 2 = j.val % 2 := by omega
+        have hdiv : (j.val + 1 + 1) / 2 = j.val / 2 + 1 := by omega
+        simp only [Fin.val_succ, hmod, hdiv]
+        split_ifs
+        · simp only [a]
+          exact Fin.cons_succ (α := fun _ ↦ ↥(varjuGammaBar q))
+            g₀Bar a' ⟨j.val / 2, Nat.div_lt_of_lt_mul j.isLt⟩
+        · simp only [b]
+          exact Fin.cons_succ (α := fun _ ↦ ↥(varjuGammaBar q))
+            b₀Bar b' ⟨j.val / 2, Nat.div_lt_of_lt_mul j.isLt⟩
+      rw [h0, h1, hrest]
+
+/-- **Unconditional Odd-Modulus Theorem A.1 (`th_sg`, `Apoll19.tex:5027`)**:
+For every odd modulus $q \ge 1$, `lemma_A_4_generation` together with transvection generation of
+$\mathrm{SL}_2(\mathbb{Z}/q\mathbb{Z})$ supplies the $K = 72 + 768^8$ alternating factorization
+automatically, yielding the combinatorial spectral gap without any `hgen` hypothesis. -/
+theorem th_sg_varju_bound_odd (q : ℕ) [NeZero q] (hq_odd : Odd q)
+    [Fintype (varjuGammaBar q)]
+    (c₁ c₂ : ℝ) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
+    (hgap₁ : ∀ [Fintype (varjuGamma1Sub q)] [DecidablePred (· ∈ varjuGamma1Sub q)],
+      ∀ φ : varjuGamma1Sub q → ℝ, (∑ x : varjuGamma1Sub q, φ x = 0) →
+      ((varjuCayleySet q).filter (· ∈ varjuGamma1Sub q)).Nonempty →
+      c₁ * ∑ x : varjuGamma1Sub q, φ x ^ 2 ≤
+        ∑ x : varjuGamma1Sub q, φ x ^ 2 -
+          (∑ s : (varjuCayleySet q).filter (· ∈ varjuGamma1Sub q),
+            ∑ x : varjuGamma1Sub q,
+              φ ⟨s.val * x.val, (varjuGamma1Sub q).mul_mem
+                (Finset.mem_filter.mp s.property).right x.property⟩ * φ x) /
+            (((varjuCayleySet q).filter (· ∈ varjuGamma1Sub q)).card : ℝ))
+    (hgap₂ : ∀ [Fintype (varjuGamma2Sub q)] [DecidablePred (· ∈ varjuGamma2Sub q)],
+      ∀ φ : varjuGamma2Sub q → ℝ, (∑ x : varjuGamma2Sub q, φ x = 0) →
+      ((varjuCayleySet q).filter (· ∈ varjuGamma2Sub q)).Nonempty →
+      c₂ * ∑ x : varjuGamma2Sub q, φ x ^ 2 ≤
+        ∑ x : varjuGamma2Sub q, φ x ^ 2 -
+          (∑ s : (varjuCayleySet q).filter (· ∈ varjuGamma2Sub q),
+            ∑ x : varjuGamma2Sub q,
+              φ ⟨s.val * x.val, (varjuGamma2Sub q).mul_mem
+                (Finset.mem_filter.mp s.property).right x.property⟩ * φ x) /
+            (((varjuCayleySet q).filter (· ∈ varjuGamma2Sub q)).card : ℝ))
+    (lam : ℝ) (f : varjuGammaBar q → ℝ)
+    (hf_ne : ∃ g : varjuGammaBar q, f g ≠ 0)
+    (hf0 : ∑ g : varjuGammaBar q, f g = 0)
+    (heig : ∀ g : varjuGammaBar q, cayleyAvg (varjuCayleySet q) f g = lam * f g) :
+    min c₁ c₂ / (12 * (2 * ((72 + 768 ^ 8 : ℕ) : ℝ)) ^ 2) ≤ 1 - lam :=
+  th_sg_varju_bound q
+    (fun g ↦ inVarjuAk_to_inVarjuGamma12Prod_of_odd hq_odd (72 + 768 ^ 8) g
+      (lemma_A_4_generation q (Nat.pos_of_ne_zero (NeZero.ne q)) g.1 g.prop))
+    c₁ c₂ hc₁ hc₂ hgap₁ hgap₂ lam f hf_ne hf0 heig
+
 end Papers.arxiv_1205_4416
