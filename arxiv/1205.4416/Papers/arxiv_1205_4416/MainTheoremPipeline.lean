@@ -12,6 +12,7 @@ public import Papers.arxiv_1205_4416.DispersionAssembly
 public import Papers.arxiv_1205_4416.FourierCircleMethod
 public import Papers.arxiv_1205_4416.InfiniteVolumeCounting
 public import Papers.arxiv_1205_4416.MinorArcDispersion
+public import Papers.arxiv_1205_4416.Section4Counting
 public import Papers.arxiv_1205_4416.SingularSeries
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -1041,5 +1042,83 @@ theorem full_dispersion_circle_method_to_MainTheorem {G ι_mid ι_hi ν_hi : Typ
     exact thm_9_1_incomplete_dyadic_integral_bound Q_hi U_hi F_hi A_hi B_f_hi C_f_hi a_hi
       S_hi W_hi w_hi B_hi Λ_max L_hi M_a_hi hQ_hi hB_hi hΛ_nn hΛ hdiff_hi hmult_hi hint_hi
   · simpa [B_mid_val, B_hi_val] using htot
+
+/-- **Lemma 4.3 (`lem:spec3`, small-$q$ regime from `lem:spec0` Three-Range Smoothing)**:
+Composes `lemma_4_1_spec0_from_threeRange` at each $(g_1, g_2)$ with `lemma_4_3_small_q`
+to derive the two-scale small-$q$ counting bound with exponent $\Theta_0 = \delta - \varepsilon/11$.
+-/
+theorem lemma_4_3_small_q_from_threeRange {Γ Γ₁ Γ₀ : Type*} [DecidableEq Γ]
+    (F₁ : Finset Γ₁) (G₀ : Finset Γ₀)
+    (satisfies : Γ₁ → Γ₀ → Prop) [∀ g₁, DecidablePred (satisfies g₁)]
+    (S_q S_1 : Γ₁ → Γ₀ → Finset Γ) (f_q f_1 : Γ₁ → Γ₀ → Γ → ℂ)
+    (h_q h_1 : Γ₁ → Γ₀ → ℝ → Γ → ℂ)
+    (S_out_q S_in_q S_bdry_q S_out_1 S_in_1 S_bdry_1 : Γ₁ → Γ₀ → ℝ → Finset Γ)
+    (I_q q T₁ T₂ δ ε C₀ C₁ C₂ C_bdry C_mix : ℝ)
+    (hq : 0 < q) (hIq : 1 ≤ I_q) (hq_Iq : q ^ 2 ≤ I_q)
+    (hT₁ : 0 < T₁) (hT₂ : 1 ≤ T₂) (hε : 0 < ε)
+    (hC₀ : 0 ≤ C₀) (hC₂ : 0 ≤ C₂) (hC_bdry : 0 ≤ C_bdry) (hC_mix : 0 ≤ C_mix)
+    (hF₁ : (F₁.card : ℝ) ≤ C₁ * T₁ ^ δ)
+    (hcosets : ∀ g₁ ∈ F₁, ((G₀.filter (satisfies g₁)).card : ℝ) ≤ C₂ * q)
+    (hN1 : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁),
+      ‖∑ g ∈ S_1 g₁ g₂, f_1 g₁ g₂ g‖ ≤ C₀ * T₂ ^ δ)
+    (hcover_q : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ η : ℝ, 0 < η → η ≤ 1 →
+      S_q g₁ g₂ ⊆ S_out_q g₁ g₂ η ∪ S_in_q g₁ g₂ η ∪ S_bdry_q g₁ g₂ η)
+    (hout_q : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ∀ g ∈ S_out_q g₁ g₂ η, f_q g₁ g₂ g = 0 ∧ h_q g₁ g₂ η g = 0)
+    (hin_q : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ∀ g ∈ S_in_q g₁ g₂ η, f_q g₁ g₂ g = h_q g₁ g₂ η g)
+    (hbdry_q : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ∀ g ∈ S_bdry_q g₁ g₂ η, ‖f_q g₁ g₂ g - h_q g₁ g₂ η g‖ ≤ 2)
+    (hcard_q : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ((S_bdry_q g₁ g₂ η).card : ℝ) ≤ C_bdry * (η * T₂ ^ δ + T₂ ^ (δ - ε)))
+    (hcover_1 : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ η : ℝ, 0 < η → η ≤ 1 →
+      S_1 g₁ g₂ ⊆ S_out_1 g₁ g₂ η ∪ S_in_1 g₁ g₂ η ∪ S_bdry_1 g₁ g₂ η)
+    (hout_1 : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ∀ g ∈ S_out_1 g₁ g₂ η, f_1 g₁ g₂ g = 0 ∧ h_1 g₁ g₂ η g = 0)
+    (hin_1 : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ∀ g ∈ S_in_1 g₁ g₂ η, f_1 g₁ g₂ g = h_1 g₁ g₂ η g)
+    (hbdry_1 : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ∀ g ∈ S_bdry_1 g₁ g₂ η, ‖f_1 g₁ g₂ g - h_1 g₁ g₂ η g‖ ≤ 2)
+    (hcard_1 : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ((S_bdry_1 g₁ g₂ η).card : ℝ) ≤ C_bdry * (η * T₂ ^ δ + T₂ ^ (δ - ε)))
+    (H_q_const H_1_const : Γ₁ → Γ₀ → ℂ)
+    (hH_q : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ η : ℝ, 0 < η → η ≤ 1 →
+      H_q_const g₁ g₂ = ∑ g ∈ S_q g₁ g₂, h_q g₁ g₂ η g)
+    (hH_1 : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ η : ℝ, 0 < η → η ≤ 1 →
+      H_1_const g₁ g₂ = ∑ g ∈ S_1 g₁ g₂, h_1 g₁ g₂ η g)
+    (hmix : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ‖H_q_const g₁ g₂ - (1 / (I_q : ℂ)) * H_1_const g₁ g₂‖ ≤
+        C_mix * T₂ ^ (δ - ε) * η ^ (-(10 : ℝ))) :
+    ∑ g₁ ∈ F₁, ∑ g₂ ∈ G₀.filter (satisfies g₁), ‖∑ g ∈ S_q g₁ g₂, f_q g₁ g₂ g‖ ≤
+      C₁ * C₂ * (C₀ / q * (T₁ ^ δ * T₂ ^ δ) +
+        (4 * (2 * C_bdry) + C_mix) * q * (T₁ ^ δ * T₂ ^ (δ - ε / 11))) := by
+  refine lemma_4_3_small_q F₁ G₀ satisfies
+    (fun g₁ g₂ ↦ ‖∑ g ∈ S_q g₁ g₂, f_q g₁ g₂ g‖) q T₁ T₂ δ (δ - ε / 11) C₀ C₁ C₂
+    (4 * (2 * C_bdry) + C_mix) hq hT₁ (by linarith) hC₀ hC₂ (by positivity)
+    hF₁ hcosets ?_
+  intro g₁ hg₁ g₂ hg₂
+  have hspec := lemma_4_1_spec0_from_threeRange (S_q g₁ g₂) (S_1 g₁ g₂) (f_q g₁ g₂) (f_1 g₁ g₂)
+    (h_q g₁ g₂) (h_1 g₁ g₂) (S_out_q g₁ g₂) (S_in_q g₁ g₂) (S_bdry_q g₁ g₂)
+    (S_out_1 g₁ g₂) (S_in_1 g₁ g₂) (S_bdry_1 g₁ g₂) I_q T₂ δ ε C_bdry C_mix
+    hIq hT₂ hε hC_bdry
+    (hcover_q g₁ hg₁ g₂ hg₂) (hout_q g₁ hg₁ g₂ hg₂) (hin_q g₁ hg₁ g₂ hg₂)
+    (hbdry_q g₁ hg₁ g₂ hg₂) (hcard_q g₁ hg₁ g₂ hg₂)
+    (hcover_1 g₁ hg₁ g₂ hg₂) (hout_1 g₁ hg₁ g₂ hg₂) (hin_1 g₁ hg₁ g₂ hg₂)
+    (hbdry_1 g₁ hg₁ g₂ hg₂) (hcard_1 g₁ hg₁ g₂ hg₂)
+    (H_q_const g₁ g₂) (H_1_const g₁ g₂)
+    (hH_q g₁ hg₁ g₂ hg₂) (hH_1 g₁ hg₁ g₂ hg₂) (hmix g₁ hg₁ g₂ hg₂)
+  have htri : ‖∑ g ∈ S_q g₁ g₂, f_q g₁ g₂ g‖ ≤
+      ‖(1 / (I_q : ℂ)) * ∑ g ∈ S_1 g₁ g₂, f_1 g₁ g₂ g‖ +
+        ‖∑ g ∈ S_q g₁ g₂, f_q g₁ g₂ g - (1 / (I_q : ℂ)) * ∑ g ∈ S_1 g₁ g₂, f_1 g₁ g₂ g‖ :=
+    norm_le_insert' _ _
+  have hmain : ‖(1 / (I_q : ℂ)) * ∑ g ∈ S_1 g₁ g₂, f_1 g₁ g₂ g‖ ≤ C₀ * T₂ ^ δ / q ^ 2 := by
+    have hIq_pos : 0 < I_q := by linarith
+    have hq2_pos : 0 < q ^ 2 := by positivity
+    rw [norm_mul, one_div, norm_inv, Complex.norm_real, Real.norm_of_nonneg hIq_pos.le,
+      inv_mul_eq_div]
+    calc ‖∑ g ∈ S_1 g₁ g₂, f_1 g₁ g₂ g‖ / I_q
+        ≤ (C₀ * T₂ ^ δ) / I_q := div_le_div_of_nonneg_right (hN1 g₁ hg₁ g₂ hg₂) hIq_pos.le
+      _ ≤ (C₀ * T₂ ^ δ) / q ^ 2 := div_le_div_of_nonneg_left (by positivity) hq2_pos hq_Iq
+  linarith
 
 end Papers.arxiv_1205_4416
