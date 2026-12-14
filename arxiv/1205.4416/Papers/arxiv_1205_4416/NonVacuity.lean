@@ -858,4 +858,10 @@ example : ∑ q ∈ Finset.Ico 1 3,
   farey_majorArc_sum_le_one (Q₀ := 3) (N := 100) (K₀ := 1) (θ := 0)
     (by norm_num) (by norm_num) (by norm_num)
 
+example : ∫ θ in (0 : ℝ)..1,
+      (hatFunc (10 / 1 * (θ - ((1 : ℕ) : ℝ) / ((2 : ℕ) : ℝ))) : ℂ) * (1 : ℂ) =
+    ∫ β in (-1 / 10)..(1 / 10), (hatFunc (10 / 1 * β) : ℂ) * (1 : ℂ) :=
+  majorArc_interior_integral_eq (q := 2) (r := 1) (N := 10) (K₀ := 1) (fun _ ↦ 1)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) continuous_const
+
 end Papers.arxiv_1205_4416
