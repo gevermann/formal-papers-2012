@@ -428,4 +428,108 @@ theorem h3Dist_h3Act (g : SpecialLinearGroup (Fin 2) ℂ) (p q : H3Point) :
     h3Dist (h3Act g p) (h3Act g q) = h3Dist p q := by
   simp only [h3Dist, h3CoshDist_h3Act]
 
+/-- Basepoint $j = (0, 1) \in \mathbb{H}^3$. -/
+@[expose] def h3Basepoint : H3Point := ⟨0, 1, one_pos⟩
+
+/-- Frobenius / Hilbert–Schmidt squared norm $\|g\|^2 = |a|^2 + |b|^2 + |c|^2 + |d|^2$
+on $\mathrm{SL}_2(\mathbb{C})$. -/
+@[expose] noncomputable def sl2NormSq (g : SpecialLinearGroup (Fin 2) ℂ) : ℝ :=
+  Complex.normSq (g.1 0 0) + Complex.normSq (g.1 0 1) +
+    Complex.normSq (g.1 1 0) + Complex.normSq (g.1 1 1)
+
+theorem sl2NormSq_nonneg (g : SpecialLinearGroup (Fin 2) ℂ) : 0 ≤ sl2NormSq g := by
+  dsimp only [sl2NormSq]
+  exact add_nonneg (add_nonneg (add_nonneg (Complex.normSq_nonneg _) (Complex.normSq_nonneg _))
+    (Complex.normSq_nonneg _)) (Complex.normSq_nonneg _)
+
+/-- Exact identity $\cosh d(g \cdot j, j) = \frac{1}{2} \|g\|^2$ for
+$g \in \mathrm{SL}_2(\mathbb{C})$ and $j = (0, 1) \in \mathbb{H}^3$ (Section 4). -/
+theorem h3CoshDist_basepoint (g : SpecialLinearGroup (Fin 2) ℂ) :
+    h3CoshDist (h3Act g h3Basepoint) h3Basepoint = sl2NormSq g / 2 := by
+  have hD_pos : 0 < h3Denom g h3Basepoint := h3Denom_pos g h3Basepoint
+  have hD_eq : h3Denom g h3Basepoint =
+      Complex.normSq (g.1 1 0) + Complex.normSq (g.1 1 1) := by
+    simp [h3Denom, h3Basepoint, add_comm]
+  have hdet := g.prop
+  rw [Matrix.det_fin_two] at hdet
+  let a := g.1 0 0; let b := g.1 0 1; let c := g.1 1 0; let d := g.1 1 1
+  have hdet_sq : Complex.normSq (a * d - b * c) = 1 := by
+    have h1 : a * d - b * c = 1 := hdet
+    rw [h1, Complex.normSq_one]
+  have hlagrange :
+      Complex.normSq (b * starRingEnd ℂ d + a * starRingEnd ℂ c) +
+        Complex.normSq (a * d - b * c) =
+      (Complex.normSq a + Complex.normSq b) * (Complex.normSq c + Complex.normSq d) := by
+    simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.sub_re,
+      Complex.sub_im, Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im]
+    ring
+  have hnum_id :
+      Complex.normSq (b * starRingEnd ℂ d + a * starRingEnd ℂ c) + 1 =
+        (Complex.normSq a + Complex.normSq b) * h3Denom g h3Basepoint := by
+    rw [← hdet_sq, hlagrange, hD_eq]
+  have hz_eq : (h3Act g h3Basepoint).z - h3Basepoint.z =
+      (b * starRingEnd ℂ d + a * starRingEnd ℂ c) / (h3Denom g h3Basepoint : ℂ) := by
+    simp only [h3Act, h3Basepoint, sub_zero, mul_zero, zero_add, one_pow, Complex.ofReal_one,
+      mul_one]
+    rfl
+  have hr_eq : (h3Act g h3Basepoint).r = 1 / h3Denom g h3Basepoint := by
+    simp [h3Act, h3Basepoint]
+  dsimp only [h3CoshDist]
+  rw [hz_eq, hr_eq]
+  simp only [h3Basepoint, mul_one]
+  rw [Complex.normSq_div, Complex.normSq_ofReal]
+  have hbase_eq : ({ z := 0, r := 1, hr := one_pos } : H3Point) = h3Basepoint := rfl
+  rw [hbase_eq]
+  have hD_ne : h3Denom g h3Basepoint ≠ 0 := hD_pos.ne'
+  field_simp [hD_ne]
+  have hnorm_sq_expand :
+      Complex.normSq (b * starRingEnd ℂ d + a * starRingEnd ℂ c) +
+          (1 - h3Denom g h3Basepoint) ^ 2 + 2 * h3Denom g h3Basepoint =
+        sl2NormSq g * h3Denom g h3Basepoint := by
+    have h1 : Complex.normSq (b * starRingEnd ℂ d + a * starRingEnd ℂ c) +
+          (1 - h3Denom g h3Basepoint) ^ 2 + 2 * h3Denom g h3Basepoint =
+        (Complex.normSq (b * starRingEnd ℂ d + a * starRingEnd ℂ c) + 1) +
+          h3Denom g h3Basepoint ^ 2 := by ring
+    rw [h1, hnum_id, hD_eq]
+    dsimp only [sl2NormSq, a, b, c, d]
+    ring
+  linarith
+
+/-- Every $g \in \mathrm{SL}_2(\mathbb{C})$ satisfies $\|g\|^2 \ge 2$. -/
+theorem sl2NormSq_ge_two (g : SpecialLinearGroup (Fin 2) ℂ) : 2 ≤ sl2NormSq g := by
+  have h1 := one_le_h3CoshDist (h3Act g h3Basepoint) h3Basepoint
+  rw [h3CoshDist_basepoint] at h1
+  linarith
+
+/-- Submultiplicativity $\|g h\|^2 \le \|g\|^2 \|h\|^2$ for the Frobenius norm on
+$\mathrm{SL}_2(\mathbb{C})$. -/
+theorem sl2NormSq_mul_le (g h : SpecialLinearGroup (Fin 2) ℂ) :
+    sl2NormSq (g * h) ≤ sl2NormSq g * sl2NormSq h := by
+  have hm00 : (g * h).1 0 0 = g.1 0 0 * h.1 0 0 + g.1 0 1 * h.1 1 0 := by
+    simp [Matrix.mul_apply, Fin.sum_univ_two]
+  have hm01 : (g * h).1 0 1 = g.1 0 0 * h.1 0 1 + g.1 0 1 * h.1 1 1 := by
+    simp [Matrix.mul_apply, Fin.sum_univ_two]
+  have hm10 : (g * h).1 1 0 = g.1 1 0 * h.1 0 0 + g.1 1 1 * h.1 1 0 := by
+    simp [Matrix.mul_apply, Fin.sum_univ_two]
+  have hm11 : (g * h).1 1 1 = g.1 1 0 * h.1 0 1 + g.1 1 1 * h.1 1 1 := by
+    simp [Matrix.mul_apply, Fin.sum_univ_two]
+  have hcs : ∀ x₁ x₂ y₁ y₂ : ℂ,
+      Complex.normSq (x₁ * y₁ + x₂ * y₂) ≤
+        (Complex.normSq x₁ + Complex.normSq x₂) * (Complex.normSq y₁ + Complex.normSq y₂) := by
+    intro x₁ x₂ y₁ y₂
+    have hdiff : (Complex.normSq x₁ + Complex.normSq x₂) * (Complex.normSq y₁ + Complex.normSq y₂) -
+        Complex.normSq (x₁ * y₁ + x₂ * y₂) =
+        Complex.normSq (x₁ * starRingEnd ℂ y₂ - x₂ * starRingEnd ℂ y₁) := by
+      simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.sub_re,
+        Complex.sub_im, Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im]
+      ring
+    linarith [Complex.normSq_nonneg (x₁ * starRingEnd ℂ y₂ - x₂ * starRingEnd ℂ y₁)]
+  dsimp only [sl2NormSq]
+  rw [hm00, hm01, hm10, hm11]
+  have h00 := hcs (g.1 0 0) (g.1 0 1) (h.1 0 0) (h.1 1 0)
+  have h01 := hcs (g.1 0 0) (g.1 0 1) (h.1 0 1) (h.1 1 1)
+  have h10 := hcs (g.1 1 0) (g.1 1 1) (h.1 0 0) (h.1 1 0)
+  have h11 := hcs (g.1 1 0) (g.1 1 1) (h.1 0 1) (h.1 1 1)
+  linarith
+
 end Papers.arxiv_1205_4416

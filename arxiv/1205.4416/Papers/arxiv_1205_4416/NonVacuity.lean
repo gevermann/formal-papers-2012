@@ -586,4 +586,8 @@ example :
       have : 0 < -β := by linarith [hβ.2]
       simp only [norm_zero, one_mul, mul_one]; positivity)
 
+example : h3CoshDist (h3Act 1 h3Basepoint) h3Basepoint = sl2NormSq 1 / 2 ∧
+    2 ≤ sl2NormSq (1 : SpecialLinearGroup (Fin 2) ℂ) :=
+  ⟨h3CoshDist_basepoint 1, sl2NormSq_ge_two 1⟩
+
 end Papers.arxiv_1205_4416

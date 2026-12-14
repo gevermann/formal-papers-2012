@@ -182,6 +182,15 @@ status:
     - declaration: "Papers.arxiv_1205_4416.h3Dist_h3Act"
       file: "Papers/arxiv_1205_4416/HyperbolicSpace.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3CoshDist_basepoint"
+      file: "Papers/arxiv_1205_4416/HyperbolicSpace.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.sl2NormSq_ge_two"
+      file: "Papers/arxiv_1205_4416/HyperbolicSpace.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.sl2NormSq_mul_le"
+      file: "Papers/arxiv_1205_4416/HyperbolicSpace.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.threeRange_smoothing_error"
       file: "Papers/arxiv_1205_4416/Section4Counting.lean"
       sorry_count: 0
