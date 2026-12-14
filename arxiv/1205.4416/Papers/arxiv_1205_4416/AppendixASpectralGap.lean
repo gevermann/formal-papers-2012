@@ -265,4 +265,240 @@ theorem th_sg_varju_bound (q : ℕ) [NeZero q] [Fintype (varjuGammaBar q)]
   th_sg_transference q (72 + 768 ^ 8) (by omega) hgen c₁ c₂ hc₁ hc₂
     hgap₁ hgap₂ lam f hf_ne hf0 heig
 
+private lemma zmod_exists_add_mul_isUnit {q : ℕ} [NeZero q] (a b c d : ZMod q)
+    (hdet : a * d - b * c = 1) :
+    ∃ k : ℕ, IsUnit (a + (k : ZMod q) * c) := by
+  let k : ℕ := ∏ p ∈ q.primeFactors.filter (fun p ↦ ¬ p ∣ a.val), p
+  refine ⟨k, ?_⟩
+  rw [← ZMod.natCast_zmod_val (a + (k : ZMod q) * c), ZMod.isUnit_iff_coprime]
+  refine Nat.Coprime.symm (Nat.coprime_of_dvd fun p hp hpdvd_q hpdvd_sum ↦ ?_)
+  have : Fact p.Prime := ⟨hp⟩
+  have hp_pf : p ∈ q.primeFactors := Nat.mem_primeFactors.mpr ⟨hp, hpdvd_q, NeZero.ne q⟩
+  have hsum_zmod : ((a + (k : ZMod q) * c : ZMod q).val : ZMod p) = 0 := by
+    rw [ZMod.natCast_eq_zero_iff]
+    exact hpdvd_sum
+  have hcast : ∀ x : ZMod q, ((x.val : ℕ) : ZMod p) = ZMod.castHom hpdvd_q (ZMod p) x := by
+    intro x
+    have hq_eq : (x.val : ZMod q) = x := ZMod.natCast_zmod_val x
+    calc ((x.val : ℕ) : ZMod p) = ZMod.castHom hpdvd_q (ZMod p) (x.val : ZMod q) := by simp
+      _ = ZMod.castHom hpdvd_q (ZMod p) x := by rw [hq_eq]
+  have hsum_cast : ZMod.castHom hpdvd_q (ZMod p) a +
+      (k : ZMod p) * ZMod.castHom hpdvd_q (ZMod p) c = 0 := by
+    have h1 := hcast (a + (k : ZMod q) * c)
+    rw [map_add, map_mul, map_natCast] at h1
+    rw [← h1]
+    exact hsum_zmod
+  by_cases hpa : p ∣ a.val
+  · have hpa_z : ZMod.castHom hpdvd_q (ZMod p) a = 0 := by
+      rw [← hcast a, ZMod.natCast_eq_zero_iff]
+      exact hpa
+    have hpk : ¬ p ∣ k := by
+      intro hpk_dvd
+      have hprod_dvd : ∀ S : Finset ℕ, p ∣ ∏ r ∈ S, r → ∃ r ∈ S, p ∣ r := by
+        intro S
+        induction S using Finset.induction_on with
+        | empty =>
+          intro h1
+          rw [Finset.prod_empty] at h1
+          exact absurd (Nat.le_of_dvd (by norm_num) h1) (by linarith [hp.two_le])
+        | @insert r S hr ih =>
+          intro h1
+          rw [Finset.prod_insert hr] at h1
+          rcases hp.dvd_mul.mp h1 with hpr | hpS
+          · exact ⟨r, Finset.mem_insert_self _ _, hpr⟩
+          · obtain ⟨x, hxS, hpx⟩ := ih hpS
+            exact ⟨x, Finset.mem_insert_of_mem hxS, hpx⟩
+      obtain ⟨r, hr_mem, hr_dvd⟩ := hprod_dvd _ hpk_dvd
+      have hr_flt := Finset.mem_filter.mp hr_mem
+      have hr_prime : r.Prime := (Nat.mem_primeFactors.mp hr_flt.1).1
+      have hpr : p = r := (Nat.prime_dvd_prime_iff_eq hp hr_prime).mp hr_dvd
+      exact hr_flt.2 (hpr ▸ hpa)
+    have hkc : (k : ZMod p) * ZMod.castHom hpdvd_q (ZMod p) c = 0 := by
+      simpa [hpa_z] using hsum_cast
+    have hk_ne : (k : ZMod p) ≠ 0 := by
+      rw [Ne, ZMod.natCast_eq_zero_iff]
+      exact hpk
+    have hc_z : ZMod.castHom hpdvd_q (ZMod p) c = 0 := by
+      have h_mul : ((k * c.val : ℕ) : ZMod p) = 0 := by
+        rw [Nat.cast_mul, hcast c]
+        exact hkc
+      have h_dvd : p ∣ k * c.val := (ZMod.natCast_eq_zero_iff (k * c.val) p).mp h_mul
+      have hpc : p ∣ c.val := (hp.dvd_mul.mp h_dvd).resolve_left hpk
+      rw [← hcast c]
+      exact (ZMod.natCast_eq_zero_iff c.val p).mpr hpc
+    have hdet_p := congr_arg (ZMod.castHom hpdvd_q (ZMod p)) hdet
+    simp only [map_sub, map_mul, map_one, hpa_z, hc_z, zero_mul, mul_zero, sub_zero] at hdet_p
+    exact one_ne_zero hdet_p.symm
+  · have hpk : p ∣ k := Finset.dvd_prod_of_mem _ (Finset.mem_filter.mpr ⟨hp_pf, hpa⟩)
+    have hpk_z : (k : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff k p).mpr hpk
+    have hpa_z : ZMod.castHom hpdvd_q (ZMod p) a = 0 := by
+      simpa [hpk_z] using hsum_cast
+    rw [← hcast a, ZMod.natCast_eq_zero_iff] at hpa_z
+    exact hpa hpa_z
+
+private lemma sl2_zmod_mul_val {q : ℕ} (A B : SpecialLinearGroup (Fin 2) (ZMod q)) (i j : Fin 2) :
+    ((A * B : SpecialLinearGroup (Fin 2) (ZMod q)) : Matrix (Fin 2) (Fin 2) (ZMod q)) i j =
+      (A : Matrix (Fin 2) (Fin 2) (ZMod q)) i 0 * (B : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 j +
+      (A : Matrix (Fin 2) (Fin 2) (ZMod q)) i 1 * (B : Matrix (Fin 2) (Fin 2) (ZMod q)) 1 j := by
+  rw [SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two]
+
+private lemma zmod_sl2_mem_closure_transvections (q : ℕ) [NeZero q]
+    (A : SpecialLinearGroup (Fin 2) (ZMod q)) :
+    let E12 : SpecialLinearGroup (Fin 2) (ZMod q) := ⟨!![1, 1; 0, 1], by simp [Matrix.det_fin_two]⟩
+    let E21 : SpecialLinearGroup (Fin 2) (ZMod q) := ⟨!![1, 0; 1, 1], by simp [Matrix.det_fin_two]⟩
+    A ∈ Subgroup.closure ({E12, E21} : Set (SpecialLinearGroup (Fin 2) (ZMod q))) := by
+  intro E12 E21
+  let H := Subgroup.closure ({E12, E21} : Set (SpecialLinearGroup (Fin 2) (ZMod q)))
+  have hE12 : E12 ∈ H := Subgroup.subset_closure (Or.inl rfl)
+  have hE21 : E21 ∈ H := Subgroup.subset_closure (Or.inr rfl)
+  let T12 : ZMod q → SpecialLinearGroup (Fin 2) (ZMod q) :=
+    fun t ↦ ⟨!![1, t; 0, 1], by simp [Matrix.det_fin_two]⟩
+  let T21 : ZMod q → SpecialLinearGroup (Fin 2) (ZMod q) :=
+    fun t ↦ ⟨!![1, 0; t, 1], by simp [Matrix.det_fin_two]⟩
+  have hT12_nat : ∀ n : ℕ, T12 (n : ZMod q) = E12 ^ n := by
+    intro n
+    induction n with
+    | zero =>
+      apply Subtype.ext; ext i j
+      fin_cases i <;> fin_cases j <;> simp [T12]
+    | succ n ih =>
+      rw [pow_succ, ← ih]
+      apply Subtype.ext; ext i j
+      rw [show ((n + 1 : ℕ) : ZMod q) = (n : ZMod q) + 1 by push_cast; ring]
+      rw [sl2_zmod_mul_val]
+      fin_cases i <;> fin_cases j <;> simp [T12, E12]; ring
+  have hT21_nat : ∀ n : ℕ, T21 (n : ZMod q) = E21 ^ n := by
+    intro n
+    induction n with
+    | zero =>
+      apply Subtype.ext; ext i j
+      fin_cases i <;> fin_cases j <;> simp [T21]
+    | succ n ih =>
+      rw [pow_succ, ← ih]
+      apply Subtype.ext; ext i j
+      rw [show ((n + 1 : ℕ) : ZMod q) = (n : ZMod q) + 1 by push_cast; ring]
+      rw [sl2_zmod_mul_val]
+      fin_cases i <;> fin_cases j <;> simp [T21, E21]
+  have hT12 : ∀ t : ZMod q, T12 t ∈ H := by
+    intro t
+    rw [← ZMod.natCast_zmod_val t, hT12_nat]
+    exact H.pow_mem hE12 _
+  have hT21 : ∀ t : ZMod q, T21 t ∈ H := by
+    intro t
+    rw [← ZMod.natCast_zmod_val t, hT21_nat]
+    exact H.pow_mem hE21 _
+  let W : SpecialLinearGroup (Fin 2) (ZMod q) := ⟨!![0, 1; -1, 0], by simp [Matrix.det_fin_two]⟩
+  have hW_eq : W = T12 1 * T21 (-1) * T12 1 := by
+    apply SpecialLinearGroup.ext
+    intro i j
+    simp_rw [sl2_zmod_mul_val]
+    fin_cases i <;> fin_cases j <;> simp [W, T12, T21]
+  have hW : W ∈ H := by
+    rw [hW_eq]
+    exact H.mul_mem (H.mul_mem (hT12 1) (hT21 (-1))) (hT12 1)
+  have hdiag : ∀ u : (ZMod q)ˣ,
+      (⟨!![(u : ZMod q), 0; 0, ((u⁻¹ : (ZMod q)ˣ) : ZMod q)], by
+        simp [Matrix.det_fin_two]⟩ : SpecialLinearGroup (Fin 2) (ZMod q)) ∈ H := by
+    intro u
+    have hEq : (⟨!![(u : ZMod q), 0; 0, ((u⁻¹ : (ZMod q)ˣ) : ZMod q)], by
+        simp [Matrix.det_fin_two]⟩ : SpecialLinearGroup (Fin 2) (ZMod q)) =
+        T12 (u : ZMod q) * T21 (-((u⁻¹ : (ZMod q)ˣ) : ZMod q)) * T12 (u : ZMod q) * W⁻¹ := by
+      let Winv : SpecialLinearGroup (Fin 2) (ZMod q) :=
+        ⟨!![0, -1; 1, 0], by simp [Matrix.det_fin_two]⟩
+      have hWinv : W⁻¹ = Winv := by
+        refine inv_eq_of_mul_eq_one_right ?_
+        apply SpecialLinearGroup.ext
+        intro i j
+        rw [sl2_zmod_mul_val]
+        fin_cases i <;> fin_cases j <;> simp [W, Winv]
+      rw [hWinv]
+      apply SpecialLinearGroup.ext
+      intro i j
+      simp_rw [sl2_zmod_mul_val]
+      fin_cases i <;> fin_cases j <;> simp [T12, T21, Winv]
+    rw [hEq]
+    exact H.mul_mem (H.mul_mem (H.mul_mem (hT12 _) (hT21 _)) (hT12 _)) (H.inv_mem hW)
+  have hreduce_unit : ∀ (B : SpecialLinearGroup (Fin 2) (ZMod q)),
+      IsUnit ((B : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 0) → B ∈ H := by
+    intro B hBu
+    rcases hBu with ⟨u, hu⟩
+    let M₁ := T21 (-((B : Matrix (Fin 2) (Fin 2) (ZMod q)) 1 0 * ((u⁻¹ : (ZMod q)ˣ) : ZMod q))) * B
+    have hM₁_00 : (M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 0 = (u : ZMod q) := by
+      dsimp only [M₁]; rw [sl2_zmod_mul_val]; simp [T21, hu]
+    have hM₁_10 : (M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 1 0 = 0 := by
+      dsimp only [M₁]; rw [sl2_zmod_mul_val]
+      simp only [T21, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+        Matrix.cons_val', Matrix.cons_val_fin_one, one_mul]
+      rw [← hu]; ring_nf; simp
+    have hdetM₁ : (M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 0 *
+        (M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 1 1 -
+        (M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 1 *
+        (M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 1 0 = 1 := by
+      rw [← Matrix.det_fin_two (M₁ : Matrix (Fin 2) (Fin 2) (ZMod q))]; exact M₁.prop
+    have hM₁_11 : (M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 1 1 = ((u⁻¹ : (ZMod q)ˣ) : ZMod q) := by
+      rw [hM₁_00, hM₁_10, mul_zero, sub_zero] at hdetM₁
+      have h1 := congr_arg (fun x ↦ ((u⁻¹ : (ZMod q)ˣ) : ZMod q) * x) hdetM₁
+      simpa [← mul_assoc] using h1
+    let M₂ := M₁ *
+      T12 (-((M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 1 * ((u⁻¹ : (ZMod q)ˣ) : ZMod q)))
+    have hM₂_eq : M₂ = ⟨!![(u : ZMod q), 0; 0, ((u⁻¹ : (ZMod q)ˣ) : ZMod q)], by
+        simp [Matrix.det_fin_two]⟩ := by
+      apply Subtype.ext; ext i j
+      dsimp only [M₂]; rw [sl2_zmod_mul_val]
+      fin_cases i <;> fin_cases j
+      · change (M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 0 * 1 +
+          (M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 1 * 0 = (u : ZMod q)
+        simp [hM₁_00]
+      · simp only [T12, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+          Matrix.cons_val', Matrix.cons_val_fin_one, Fin.isValue]
+        change (M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 0 *
+            -((M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 1 * ((u⁻¹ : (ZMod q)ˣ) : ZMod q)) +
+          (M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 1 * 1 = 0
+        rw [hM₁_00, show (u : ZMod q) *
+            -((M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 1 * ((u⁻¹ : (ZMod q)ˣ) : ZMod q)) +
+            (M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 1 * 1 =
+            -((u : ZMod q) * ((u⁻¹ : (ZMod q)ˣ) : ZMod q)) *
+              (M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 1 +
+            (M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 1 by ring]
+        simp
+      · change (M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 1 0 * 1 +
+          (M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 1 1 * 0 = 0
+        simp [hM₁_10]
+      · change (M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 1 0 *
+            -((M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 1 * ((u⁻¹ : (ZMod q)ˣ) : ZMod q)) +
+          (M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 1 1 * 1 = ((u⁻¹ : (ZMod q)ˣ) : ZMod q)
+        rw [hM₁_10, hM₁_11]; ring
+    have hM₂_mem : M₂ ∈ H := hM₂_eq ▸ hdiag u
+    have hM₁_mem : M₁ ∈ H := by
+      have h1 : M₁ = M₂ *
+          (T12 (-((M₁ : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 1 *
+            ((u⁻¹ : (ZMod q)ˣ) : ZMod q))))⁻¹ := by
+        dsimp only [M₂]; group
+      rw [h1]
+      exact H.mul_mem hM₂_mem (H.inv_mem (hT12 _))
+    have hB_eq : B =
+        (T21 (-((B : Matrix (Fin 2) (Fin 2) (ZMod q)) 1 0 *
+          ((u⁻¹ : (ZMod q)ˣ) : ZMod q))))⁻¹ * M₁ := by
+      dsimp only [M₁]; group
+    rw [hB_eq]
+    exact H.mul_mem (H.inv_mem (hT21 _)) hM₁_mem
+  have hdetA : (A : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 0 *
+      (A : Matrix (Fin 2) (Fin 2) (ZMod q)) 1 1 -
+      (A : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 1 *
+      (A : Matrix (Fin 2) (Fin 2) (ZMod q)) 1 0 = 1 := by
+    rw [← Matrix.det_fin_two (A : Matrix (Fin 2) (Fin 2) (ZMod q))]; exact A.prop
+  obtain ⟨k, hk⟩ := zmod_exists_add_mul_isUnit
+    ((A : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 0)
+    ((A : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 1)
+    ((A : Matrix (Fin 2) (Fin 2) (ZMod q)) 1 0)
+    ((A : Matrix (Fin 2) (Fin 2) (ZMod q)) 1 1) hdetA
+  let B := T12 (k : ZMod q) * A
+  have hBu : IsUnit ((B : Matrix (Fin 2) (Fin 2) (ZMod q)) 0 0) := by
+    dsimp only [B]; rw [sl2_zmod_mul_val]; simpa [T12] using hk
+  have hB_mem : B ∈ H := hreduce_unit B hBu
+  have hA_eq : A = (T12 (k : ZMod q))⁻¹ * B := by
+    dsimp only [B]; group
+  rw [hA_eq]
+  exact H.mul_mem (H.inv_mem (hT12 _)) hB_mem
+
 end Papers.arxiv_1205_4416
