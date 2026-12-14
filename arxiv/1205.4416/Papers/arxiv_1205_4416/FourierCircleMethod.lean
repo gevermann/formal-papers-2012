@@ -1362,4 +1362,86 @@ theorem ramanujanSum_norm_le_gcd :
       rw [hmul, norm_mul, hgcd_mul, Nat.cast_mul]
       exact mul_le_mul h1 h2 (norm_nonneg _) (Nat.cast_nonneg _)
 
+/-- **Farey Fraction Separation**: Distinct reduced fractions $r_1/q_1 \ne r_2/q_2$ with
+$q_1, q_2 \ge 1$ satisfy $|r_1/q_1 - r_2/q_2| \ge 1/(q_1 q_2)$. -/
+theorem farey_fraction_sep {q₁ q₂ r₁ r₂ : ℕ} (hq₁ : 1 ≤ q₁) (hq₂ : 1 ≤ q₂)
+    (hc₁ : Nat.Coprime r₁ q₁) (hc₂ : Nat.Coprime r₂ q₂)
+    (hne : (q₁, r₁) ≠ (q₂, r₂)) :
+    1 / ((q₁ : ℝ) * (q₂ : ℝ)) ≤ |(r₁ : ℝ) / (q₁ : ℝ) - (r₂ : ℝ) / (q₂ : ℝ)| := by
+  have hq₁_pos : (0 : ℝ) < (q₁ : ℝ) := Nat.cast_pos.mpr hq₁
+  have hq₂_pos : (0 : ℝ) < (q₂ : ℝ) := Nat.cast_pos.mpr hq₂
+  have hneZ : (r₁ : ℤ) * (q₂ : ℤ) - (r₂ : ℤ) * (q₁ : ℤ) ≠ 0 := by
+    intro hzero
+    have heqN : r₁ * q₂ = r₂ * q₁ := by omega
+    have hq₁_dvd : q₁ ∣ q₂ := by
+      have hd : q₁ ∣ r₁ * q₂ := ⟨r₂, by linarith⟩
+      exact hc₁.symm.dvd_of_dvd_mul_left hd
+    have hq₂_dvd : q₂ ∣ q₁ := by
+      have hd : q₂ ∣ r₂ * q₁ := ⟨r₁, by linarith⟩
+      exact hc₂.symm.dvd_of_dvd_mul_left hd
+    have hq_eq : q₁ = q₂ := Nat.dvd_antisymm hq₁_dvd hq₂_dvd
+    subst hq_eq
+    have hr_eq : r₁ = r₂ := Nat.eq_of_mul_eq_mul_right hq₁ heqN
+    exact hne (Prod.ext rfl hr_eq)
+  have hdiff : (r₁ : ℝ) / (q₁ : ℝ) - (r₂ : ℝ) / (q₂ : ℝ) =
+      (((r₁ : ℤ) * (q₂ : ℤ) - (r₂ : ℤ) * (q₁ : ℤ) : ℤ) : ℝ) / ((q₁ : ℝ) * (q₂ : ℝ)) := by
+    push_cast
+    field_simp [hq₁_pos.ne', hq₂_pos.ne']
+  rw [hdiff, abs_div, abs_of_pos (mul_pos hq₁_pos hq₂_pos)]
+  refine div_le_div_of_nonneg_right ?_ (mul_pos hq₁_pos hq₂_pos).le
+  have h1 : (1 : ℤ) ≤ |((r₁ : ℤ) * (q₂ : ℤ) - (r₂ : ℤ) * (q₁ : ℤ))| := Int.one_le_abs hneZ
+  exact_mod_cast h1
+
+/-- **Major-Arc Disjointness**: If $2 K_0 Q_0^2 \le N$ and $1 \le q_1, q_2 < Q_0$ with distinct
+reduced fractions $r_1/q_1 \ne r_2/q_2$, then the hat-function major arcs around $r_1/q_1$ and
+$r_2/q_2$ have disjoint open supports. -/
+theorem farey_hatFunc_disjoint {Q₀ q₁ q₂ r₁ r₂ : ℕ} {N K₀ θ : ℝ}
+    (hN : 0 < N) (hK₀ : 0 < K₀)
+    (hq₁ : 1 ≤ q₁) (hq₁Q : q₁ < Q₀) (hq₂ : 1 ≤ q₂) (_hq₂Q : q₂ < Q₀)
+    (hc₁ : Nat.Coprime r₁ q₁) (hc₂ : Nat.Coprime r₂ q₂)
+    (hne : (q₁, r₁) ≠ (q₂, r₂))
+    (hdisj : 2 * K₀ * (Q₀ : ℝ) ^ 2 ≤ N)
+    (hsupp₁ : hatFunc (N / K₀ * (θ - (r₁ : ℝ) / (q₁ : ℝ))) ≠ 0) :
+    hatFunc (N / K₀ * (θ - (r₂ : ℝ) / (q₂ : ℝ))) = 0 := by
+  have hlt₁ : |N / K₀ * (θ - (r₁ : ℝ) / (q₁ : ℝ))| < 1 := by
+    by_contra hge
+    exact hsupp₁ (hatFunc_eq_zero_of_one_le (not_lt.mp hge))
+  have hNK_pos : 0 < N / K₀ := div_pos hN hK₀
+  rw [abs_mul, abs_of_pos hNK_pos] at hlt₁
+  have hd₁ : |θ - (r₁ : ℝ) / (q₁ : ℝ)| < K₀ / N := by
+    calc |θ - (r₁ : ℝ) / (q₁ : ℝ)|
+        = (K₀ / N) * (N / K₀ * |θ - (r₁ : ℝ) / (q₁ : ℝ)|) := by
+          field_simp [hN.ne', hK₀.ne']
+      _ < (K₀ / N) * 1 := mul_lt_mul_of_pos_left hlt₁ (div_pos hK₀ hN)
+      _ = K₀ / N := mul_one _
+  have hsep := farey_fraction_sep hq₁ hq₂ hc₁ hc₂ hne
+  have hq₁_pos : (0 : ℝ) < (q₁ : ℝ) := Nat.cast_pos.mpr hq₁
+  have hq₂_pos : (0 : ℝ) < (q₂ : ℝ) := Nat.cast_pos.mpr hq₂
+  have hQ_pos : (0 : ℝ) < (Q₀ : ℝ) :=
+    Nat.cast_pos.mpr (lt_of_lt_of_le Nat.zero_lt_one (le_trans hq₁ hq₁Q.le))
+  have hsep2 : 2 * K₀ / N ≤ |(r₁ : ℝ) / (q₁ : ℝ) - (r₂ : ℝ) / (q₂ : ℝ)| := by
+    have hq_prod : (q₁ : ℝ) * (q₂ : ℝ) ≤ (Q₀ : ℝ) ^ 2 := by
+      have h1 : (q₁ : ℝ) ≤ (Q₀ : ℝ) := by exact_mod_cast hq₁Q.le
+      have h2 : (q₂ : ℝ) ≤ (Q₀ : ℝ) := by exact_mod_cast _hq₂Q.le
+      nlinarith
+    have hinv : 1 / (Q₀ : ℝ) ^ 2 ≤ 1 / ((q₁ : ℝ) * (q₂ : ℝ)) :=
+      div_le_div_of_nonneg_left zero_le_one (mul_pos hq₁_pos hq₂_pos) hq_prod
+    have hKN_le : 2 * K₀ / N ≤ 1 / (Q₀ : ℝ) ^ 2 := by
+      rw [div_le_div_iff₀ hN (sq_pos_of_pos hQ_pos)]
+      linarith
+    exact hKN_le.trans (hinv.trans hsep)
+  have hd₂ : K₀ / N ≤ |θ - (r₂ : ℝ) / (q₂ : ℝ)| := by
+    have htri : |(r₁ : ℝ) / (q₁ : ℝ) - (r₂ : ℝ) / (q₂ : ℝ)| ≤
+        |θ - (r₁ : ℝ) / (q₁ : ℝ)| + |θ - (r₂ : ℝ) / (q₂ : ℝ)| := by
+      have heq : (r₁ : ℝ) / (q₁ : ℝ) - (r₂ : ℝ) / (q₂ : ℝ) =
+          (θ - (r₂ : ℝ) / (q₂ : ℝ)) - (θ - (r₁ : ℝ) / (q₁ : ℝ)) := by ring
+      rw [heq]
+      exact (abs_sub _ _).trans_eq (add_comm _ _)
+    rw [show 2 * K₀ / N = K₀ / N + K₀ / N by ring] at hsep2
+    linarith
+  refine hatFunc_eq_zero_of_one_le ?_
+  rw [abs_mul, abs_of_pos hNK_pos]
+  calc (1 : ℝ) = N / K₀ * (K₀ / N) := by field_simp [hN.ne', hK₀.ne']
+    _ ≤ N / K₀ * |θ - (r₂ : ℝ) / (q₂ : ℝ)| := mul_le_mul_of_nonneg_left hd₂ hNK_pos.le
+
 end Papers.arxiv_1205_4416
