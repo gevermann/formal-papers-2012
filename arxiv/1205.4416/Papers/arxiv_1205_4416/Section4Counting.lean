@@ -1,0 +1,270 @@
+/-
+Copyright (c) 2026 Formal Papers Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Formal Papers Contributors
+Source: Jean Bourgain and Alex Kontorovich, "On the Local-Global Conjecture for Integral
+Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
+-/
+module
+
+public import Mathlib.Analysis.Complex.Norm
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+
+/-!
+# Section 4: Spectral Smoothing, Optimization & Equidistribution (`lem:spec0`, `lem:spec1`)
+
+Formalizes the Section 4 smoothing and parameter-optimization arguments from
+Bourgain–Kontorovich (`arXiv:1205.4416v2`, `Apoll19.tex:1635-2165`):
+- `threeRange_smoothing_error`: 3-range partition bound for $|\mathcal{N}_q - \mathcal{H}_q|$
+  $\le C (\eta Y^\delta + Y^{\delta - \varepsilon})$.
+- `lemma_4_1_spec0_opt` (**Lemma 4.1**, `lem:spec0`, `eq:NqErr`, `Apoll19.tex:1803`):
+  optimizing $\eta = Y^{-\varepsilon/11}$ to transfer the base-representation projection
+  to obtain $|\mathcal{N}_q - I_q^{-1}\mathcal{N}_1| \le C Y^{\delta - \varepsilon/11}$.
+- `lemma_4_4_spec1_opt` (**Lemma 4.4**, `lem:spec1`, `eq:spec1`, `Apoll19.tex:2159`):
+  optimizing $\eta = (T_2^{-\varepsilon} / K)^{1/11}$ and summing over $\gamma_1 \in F_1$
+  to obtain the oscillatory congruence equidistribution bound
+  $C K^{10/11} T_1^\delta T_2^{\delta - \varepsilon/11}$.
+-/
+
+public section
+
+namespace Papers.arxiv_1205_4416
+
+open Complex Finset
+
+/-- **Section 4 Three-Range Smoothing Bound (`Apoll19.tex:1740-1782`)**:
+If $\mathcal{N}_q = \sum_{\gamma \in S} f(\gamma)$ and
+$\mathcal{H}_q = \sum_{\gamma \in S} h(\gamma)$,
+where $S$ decomposes into an outer range ($f(\gamma) = h(\gamma) = 0$),
+an inner range (both $f(\gamma) = h(\gamma)$), and a boundary annulus
+$S_{\mathrm{bdry}} \subseteq S$ on which $|f(\gamma) - h(\gamma)| \le M_{\mathrm{bdry}}$, then
+$$
+|\mathcal{N}_q - \mathcal{H}_q| \le |S_{\mathrm{bdry}}| \cdot M_{\mathrm{bdry}}.
+$$ -/
+theorem threeRange_smoothing_error {Γ : Type*} [DecidableEq Γ] (S S_out S_in S_bdry : Finset Γ)
+    (f h : Γ → ℂ) (M_bdry : ℝ)
+    (hcover : S ⊆ S_out ∪ S_in ∪ S_bdry)
+    (hout : ∀ g ∈ S_out, f g = 0 ∧ h g = 0)
+    (hin : ∀ g ∈ S_in, f g = h g)
+    (hbdry : ∀ g ∈ S_bdry, ‖f g - h g‖ ≤ M_bdry) :
+    ‖∑ g ∈ S, f g - ∑ g ∈ S, h g‖ ≤ (S_bdry.card : ℝ) * M_bdry := by
+  rw [← Finset.sum_sub_distrib]
+  have hnorm : ‖∑ g ∈ S, (f g - h g)‖ ≤ ∑ g ∈ S, ‖f g - h g‖ := norm_sum_le S _
+  have hsplit : ∑ g ∈ S, ‖f g - h g‖ ≤ ∑ g ∈ S_bdry, ‖f g - h g‖ := by
+    rw [← Finset.sum_filter_add_sum_filter_not S (· ∈ S_bdry)]
+    have hzero_rest : ∀ g ∈ S.filter (fun x ↦ x ∉ S_bdry), ‖f g - h g‖ = 0 := by
+      intro g hg
+      rw [Finset.mem_filter] at hg
+      have hmem := hcover hg.1
+      simp only [Finset.mem_union] at hmem
+      rcases hmem with (h1 | h1) | h1
+      · obtain ⟨hf0, hh0⟩ := hout g h1
+        rw [hf0, hh0, sub_zero, norm_zero]
+      · rw [hin g h1, sub_self, norm_zero]
+      · exact absurd h1 hg.2
+    rw [Finset.sum_eq_zero hzero_rest, add_zero]
+    exact Finset.sum_le_sum_of_subset_of_nonneg
+      (fun g hg ↦ (Finset.mem_filter.mp hg).2) (fun _ _ _ ↦ norm_nonneg _)
+  have hbdry_sum : ∑ g ∈ S_bdry, ‖f g - h g‖ ≤ (S_bdry.card : ℝ) * M_bdry := by
+    calc ∑ g ∈ S_bdry, ‖f g - h g‖
+        ≤ ∑ _g ∈ S_bdry, M_bdry := Finset.sum_le_sum hbdry
+      _ = (S_bdry.card : ℝ) * M_bdry := by rw [Finset.sum_const, nsmul_eq_mul]
+  exact hnorm.trans (hsplit.trans hbdry_sum)
+
+/-- **Lemma 4.1 (`lem:spec0`, `eq:NqErr`, `Apoll19.tex:1803`)**:
+For $Y \ge 1$ and $\varepsilon > 0$, given the smoothing bound
+$|\mathcal{N}_q - \mathcal{H}_q| \le C_1 (\eta Y^\delta + Y^{\delta - \varepsilon})$ (and likewise
+at level $1$) together with the spectral-gap matrix-coefficient bound
+$\left|\mathcal{H}_q - \frac{1}{I_q} \mathcal{H}_1\right| \le
+C_2 Y^{\delta - \varepsilon} \eta^{-10}$
+for all $\eta \in (0, 1]$ (with $I_q \ge 1$), choosing $\eta = Y^{-\varepsilon/11}$ yields
+$$
+\left|\mathcal{N}_q - \frac{1}{I_q} \mathcal{N}_1\right| \le
+  (4 C_1 + C_2) Y^{\delta - \varepsilon/11}.
+$$ -/
+theorem lemma_4_1_spec0_opt (N_q H_q N_1 H_1 : ℂ) (I_q Y δ ε C₁ C₂ : ℝ)
+    (hIq : 1 ≤ I_q) (hY : 1 ≤ Y) (hε : 0 < ε) (hC₁ : 0 ≤ C₁)
+    (hsmooth_q : ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ‖N_q - H_q‖ ≤ C₁ * (η * Y ^ δ + Y ^ (δ - ε)))
+    (hsmooth_1 : ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ‖N_1 - H_1‖ ≤ C₁ * (η * Y ^ δ + Y ^ (δ - ε)))
+    (hmix : ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ‖H_q - (1 / (I_q : ℂ)) * H_1‖ ≤ C₂ * Y ^ (δ - ε) * η ^ (-(10 : ℝ))) :
+    ‖N_q - (1 / (I_q : ℂ)) * N_1‖ ≤ (4 * C₁ + C₂) * Y ^ (δ - ε / 11) := by
+  have hY_pos : 0 < Y := lt_of_lt_of_le (by norm_num) hY
+  let η : ℝ := Y ^ (-(ε / 11))
+  have hη_pos : 0 < η := Real.rpow_pos_of_pos hY_pos _
+  have hη_le : η ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos hY (by linarith)
+  have hsq := hsmooth_q η hη_pos hη_le
+  have hs1 := hsmooth_1 η hη_pos hη_le
+  have hm := hmix η hη_pos hη_le
+  have hIq_inv_le : ‖(1 / (I_q : ℂ))‖ ≤ 1 := by
+    rw [one_div, norm_inv, Complex.norm_real, Real.norm_of_nonneg (by linarith)]
+    exact inv_le_one_of_one_le₀ hIq
+  have htri : ‖N_q - (1 / (I_q : ℂ)) * N_1‖ ≤
+      ‖N_q - H_q‖ + ‖H_q - (1 / (I_q : ℂ)) * H_1‖ + ‖N_1 - H_1‖ := by
+    have hsplit : N_q - (1 / (I_q : ℂ)) * N_1 =
+        (N_q - H_q) + (H_q - (1 / (I_q : ℂ)) * H_1) + (1 / (I_q : ℂ)) * (H_1 - N_1) := by ring
+    rw [hsplit]
+    calc ‖(N_q - H_q) + (H_q - (1 / (I_q : ℂ)) * H_1) + (1 / (I_q : ℂ)) * (H_1 - N_1)‖
+        ≤ ‖(N_q - H_q) + (H_q - (1 / (I_q : ℂ)) * H_1)‖ + ‖(1 / (I_q : ℂ)) * (H_1 - N_1)‖ :=
+          norm_add_le _ _
+      _ ≤ (‖N_q - H_q‖ + ‖H_q - (1 / (I_q : ℂ)) * H_1‖) +
+            ‖(1 / (I_q : ℂ))‖ * ‖H_1 - N_1‖ := by
+          gcongr
+          · exact norm_add_le _ _
+          · rw [norm_mul]
+      _ ≤ (‖N_q - H_q‖ + ‖H_q - (1 / (I_q : ℂ)) * H_1‖) + 1 * ‖N_1 - H_1‖ := by
+          rw [norm_sub_rev H_1 N_1]
+          gcongr
+      _ = ‖N_q - H_q‖ + ‖H_q - (1 / (I_q : ℂ)) * H_1‖ + ‖N_1 - H_1‖ := by ring
+  have h1 : η * Y ^ δ = Y ^ (δ - ε / 11) := by
+    dsimp [η]
+    rw [← Real.rpow_add hY_pos]
+    congr 1; ring
+  have h2 : Y ^ (δ - ε) ≤ Y ^ (δ - ε / 11) :=
+    Real.rpow_le_rpow_of_exponent_le hY (by linarith)
+  have h3 : Y ^ (δ - ε) * η ^ (-(10 : ℝ)) = Y ^ (δ - ε / 11) := by
+    dsimp [η]
+    rw [← Real.rpow_mul hY_pos.le, ← Real.rpow_add hY_pos]
+    congr 1; ring
+  calc ‖N_q - (1 / (I_q : ℂ)) * N_1‖
+      ≤ ‖N_q - H_q‖ + ‖H_q - (1 / (I_q : ℂ)) * H_1‖ + ‖N_1 - H_1‖ := htri
+    _ ≤ C₁ * (η * Y ^ δ + Y ^ (δ - ε)) + C₂ * Y ^ (δ - ε) * η ^ (-(10 : ℝ)) +
+          C₁ * (η * Y ^ δ + Y ^ (δ - ε)) := by linarith
+    _ ≤ C₁ * (Y ^ (δ - ε / 11) + Y ^ (δ - ε / 11)) + C₂ * Y ^ (δ - ε / 11) +
+          C₁ * (Y ^ (δ - ε / 11) + Y ^ (δ - ε / 11)) := by
+        rw [h1, mul_assoc C₂, h3]
+        gcongr
+    _ = (4 * C₁ + C₂) * Y ^ (δ - ε / 11) := by ring
+
+/-- **Lemma 4.4 (`lem:spec1`, `eq:spec1`, `Apoll19.tex:2075,2159-2164`)**:
+For $T_1 \ge 1$, $T_2 \ge 1$, $K \ge 1$, $\varepsilon > 0$ with $T_2^{-\varepsilon} \le K$,
+and a bilinear factor set $F_1$ of size $|F_1| \le C_0 T_1^\delta$, if for each $g_1 \in F_1$
+the inner oscillatory sum $\mathcal{N}_q(g_1)$ satisfies the smoothing and mixing bounds
+$|\mathcal{N}_q(g_1) - \mathcal{H}_q(g_1)| \le C_1 (\eta K T_2^\delta + T_2^{\delta - \varepsilon})$
+(and likewise at level $1$) and
+$\left|\mathcal{H}_q(g_1) - \frac{1}{I_q} \mathcal{H}_1(g_1)\right| \le
+C_2 T_2^{\delta - \varepsilon} \eta^{-10}$ for all $\eta \in (0, 1]$, then choosing
+$\eta = (T_2^{-\varepsilon} / K)^{1/11}$ and summing over $g_1 \in F_1$ gives
+$$
+\left|\sum_{g_1 \in F_1} \mathcal{N}_q(g_1) -
+  \frac{1}{I_q} \sum_{g_1 \in F_1} \mathcal{N}_1(g_1)\right| \le
+  C_0 (4 C_1 + C_2) K^{10/11} T_1^\delta T_2^{\delta - \varepsilon/11}.
+$$ -/
+theorem lemma_4_4_spec1_opt {Γ₁ : Type*} (F₁ : Finset Γ₁)
+    (N_q H_q N_1 H_1 : Γ₁ → ℂ) (I_q T₁ T₂ K δ ε C₀ C₁ C₂ : ℝ)
+    (hIq : 1 ≤ I_q) (hT₂ : 1 ≤ T₂) (hK : 1 ≤ K) (hε : 0 < ε)
+    (hK_ge : T₂ ^ (-ε) ≤ K)
+    (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂)
+    (hF₁ : (F₁.card : ℝ) ≤ C₀ * T₁ ^ δ)
+    (hsmooth_q : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ‖N_q g₁ - H_q g₁‖ ≤ C₁ * (η * K * T₂ ^ δ + T₂ ^ (δ - ε)))
+    (hsmooth_1 : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ‖N_1 g₁ - H_1 g₁‖ ≤ C₁ * (η * K * T₂ ^ δ + T₂ ^ (δ - ε)))
+    (hmix : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ‖H_q g₁ - (1 / (I_q : ℂ)) * H_1 g₁‖ ≤ C₂ * T₂ ^ (δ - ε) * η ^ (-(10 : ℝ))) :
+    ‖∑ g₁ ∈ F₁, N_q g₁ - (1 / (I_q : ℂ)) * ∑ g₁ ∈ F₁, N_1 g₁‖ ≤
+      C₀ * (4 * C₁ + C₂) * K ^ (10 / 11 : ℝ) * T₁ ^ δ * T₂ ^ (δ - ε / 11) := by
+  have hT₂_pos : 0 < T₂ := lt_of_lt_of_le (by norm_num) hT₂
+  have hK_pos : 0 < K := lt_of_lt_of_le (by norm_num) hK
+  let η : ℝ := (T₂ ^ (-ε) / K) ^ (1 / 11 : ℝ)
+  have hratio_pos : 0 < T₂ ^ (-ε) / K := by positivity
+  have hratio_le : T₂ ^ (-ε) / K ≤ 1 := (div_le_one hK_pos).mpr hK_ge
+  have hη_pos : 0 < η := Real.rpow_pos_of_pos hratio_pos _
+  have hη_le : η ≤ 1 := Real.rpow_le_one hratio_pos.le hratio_le (by norm_num)
+  have hηK : η * K * T₂ ^ δ = K ^ (10 / 11 : ℝ) * T₂ ^ (δ - ε / 11) := by
+    dsimp [η]
+    rw [Real.div_rpow (by positivity) hK_pos.le, ← Real.rpow_mul hT₂_pos.le]
+    have hK_pow : K ^ (-(1 / 11 : ℝ)) * K = K ^ (10 / 11 : ℝ) := by
+      calc K ^ (-(1 / 11 : ℝ)) * K
+          = K ^ (-(1 / 11 : ℝ)) * K ^ (1 : ℝ) := by rw [Real.rpow_one]
+        _ = K ^ (-(1 / 11 : ℝ) + 1) := (Real.rpow_add hK_pos _ _).symm
+        _ = K ^ (10 / 11 : ℝ) := by congr 1; norm_num
+    have hT_pow : T₂ ^ (-ε * (1 / 11 : ℝ)) * T₂ ^ δ = T₂ ^ (δ - ε / 11) := by
+      rw [← Real.rpow_add hT₂_pos]
+      congr 1; ring
+    calc T₂ ^ (-ε * (1 / 11 : ℝ)) / K ^ (1 / 11 : ℝ) * K * T₂ ^ δ
+        = (T₂ ^ (-ε * (1 / 11 : ℝ)) * T₂ ^ δ) * ((K ^ (1 / 11 : ℝ))⁻¹ * K) := by ring
+      _ = T₂ ^ (δ - ε / 11) * (K ^ (-(1 / 11 : ℝ)) * K) := by
+          rw [hT_pow, Real.rpow_neg hK_pos.le]
+      _ = K ^ (10 / 11 : ℝ) * T₂ ^ (δ - ε / 11) := by rw [hK_pow]; ring
+  have hηmix : T₂ ^ (δ - ε) * η ^ (-(10 : ℝ)) = K ^ (10 / 11 : ℝ) * T₂ ^ (δ - ε / 11) := by
+    dsimp [η]
+    rw [← Real.rpow_mul hratio_pos.le, Real.div_rpow (by positivity) hK_pos.le,
+      ← Real.rpow_mul hT₂_pos.le]
+    have hK_inv : (K ^ (1 / 11 * (-10 : ℝ)))⁻¹ = K ^ (10 / 11 : ℝ) := by
+      rw [← Real.rpow_neg hK_pos.le]
+      congr 1; norm_num
+    have hT_pow : T₂ ^ (δ - ε) * T₂ ^ (-ε * (1 / 11 * (-10 : ℝ))) = T₂ ^ (δ - ε / 11) := by
+      rw [← Real.rpow_add hT₂_pos]
+      congr 1; ring
+    calc T₂ ^ (δ - ε) * (T₂ ^ (-ε * (1 / 11 * (-10 : ℝ))) / K ^ (1 / 11 * (-10 : ℝ)))
+        = (T₂ ^ (δ - ε) * T₂ ^ (-ε * (1 / 11 * (-10 : ℝ)))) *
+            (K ^ (1 / 11 * (-10 : ℝ)))⁻¹ := by ring
+      _ = K ^ (10 / 11 : ℝ) * T₂ ^ (δ - ε / 11) := by rw [hT_pow, hK_inv]; ring
+  have hT_le : T₂ ^ (δ - ε) ≤ K ^ (10 / 11 : ℝ) * T₂ ^ (δ - ε / 11) := by
+    have h1 : T₂ ^ (δ - ε) ≤ T₂ ^ (δ - ε / 11) :=
+      Real.rpow_le_rpow_of_exponent_le hT₂ (by linarith)
+    have hK1 : 1 ≤ K ^ (10 / 11 : ℝ) := Real.one_le_rpow hK (by norm_num)
+    calc T₂ ^ (δ - ε)
+        ≤ 1 * T₂ ^ (δ - ε / 11) := by linarith
+      _ ≤ K ^ (10 / 11 : ℝ) * T₂ ^ (δ - ε / 11) := by
+          gcongr
+  have hIq_inv_le : ‖(1 / (I_q : ℂ))‖ ≤ 1 := by
+    rw [one_div, norm_inv, Complex.norm_real, Real.norm_of_nonneg (by linarith)]
+    exact inv_le_one_of_one_le₀ hIq
+  have hper : ∀ g₁ ∈ F₁,
+      ‖N_q g₁ - (1 / (I_q : ℂ)) * N_1 g₁‖ ≤
+        (4 * C₁ + C₂) * K ^ (10 / 11 : ℝ) * T₂ ^ (δ - ε / 11) := by
+    intro g₁ hg₁
+    have hsq := hsmooth_q g₁ hg₁ η hη_pos hη_le
+    have hs1 := hsmooth_1 g₁ hg₁ η hη_pos hη_le
+    have hm := hmix g₁ hg₁ η hη_pos hη_le
+    have htri : ‖N_q g₁ - (1 / (I_q : ℂ)) * N_1 g₁‖ ≤
+        ‖N_q g₁ - H_q g₁‖ + ‖H_q g₁ - (1 / (I_q : ℂ)) * H_1 g₁‖ + ‖N_1 g₁ - H_1 g₁‖ := by
+      have hsplit : N_q g₁ - (1 / (I_q : ℂ)) * N_1 g₁ =
+          (N_q g₁ - H_q g₁) + (H_q g₁ - (1 / (I_q : ℂ)) * H_1 g₁) +
+            (1 / (I_q : ℂ)) * (H_1 g₁ - N_1 g₁) := by ring
+      rw [hsplit]
+      calc ‖(N_q g₁ - H_q g₁) + (H_q g₁ - (1 / (I_q : ℂ)) * H_1 g₁) +
+              (1 / (I_q : ℂ)) * (H_1 g₁ - N_1 g₁)‖
+          ≤ ‖(N_q g₁ - H_q g₁) + (H_q g₁ - (1 / (I_q : ℂ)) * H_1 g₁)‖ +
+              ‖(1 / (I_q : ℂ)) * (H_1 g₁ - N_1 g₁)‖ := norm_add_le _ _
+        _ ≤ (‖N_q g₁ - H_q g₁‖ + ‖H_q g₁ - (1 / (I_q : ℂ)) * H_1 g₁‖) +
+              ‖(1 / (I_q : ℂ))‖ * ‖H_1 g₁ - N_1 g₁‖ := by
+            gcongr
+            · exact norm_add_le _ _
+            · rw [norm_mul]
+        _ ≤ (‖N_q g₁ - H_q g₁‖ + ‖H_q g₁ - (1 / (I_q : ℂ)) * H_1 g₁‖) +
+              1 * ‖N_1 g₁ - H_1 g₁‖ := by
+            rw [norm_sub_rev (H_1 g₁) (N_1 g₁)]
+            gcongr
+        _ = ‖N_q g₁ - H_q g₁‖ + ‖H_q g₁ - (1 / (I_q : ℂ)) * H_1 g₁‖ +
+              ‖N_1 g₁ - H_1 g₁‖ := by ring
+    calc ‖N_q g₁ - (1 / (I_q : ℂ)) * N_1 g₁‖
+        ≤ C₁ * (η * K * T₂ ^ δ + T₂ ^ (δ - ε)) + C₂ * T₂ ^ (δ - ε) * η ^ (-(10 : ℝ)) +
+            C₁ * (η * K * T₂ ^ δ + T₂ ^ (δ - ε)) := by linarith
+      _ ≤ C₁ * (K ^ (10 / 11 : ℝ) * T₂ ^ (δ - ε / 11) + K ^ (10 / 11 : ℝ) * T₂ ^ (δ - ε / 11)) +
+            C₂ * (K ^ (10 / 11 : ℝ) * T₂ ^ (δ - ε / 11)) +
+            C₁ * (K ^ (10 / 11 : ℝ) * T₂ ^ (δ - ε / 11) +
+              K ^ (10 / 11 : ℝ) * T₂ ^ (δ - ε / 11)) := by
+          rw [hηK, mul_assoc C₂, hηmix]
+          gcongr
+      _ = (4 * C₁ + C₂) * K ^ (10 / 11 : ℝ) * T₂ ^ (δ - ε / 11) := by ring
+  rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+  calc ‖∑ g₁ ∈ F₁, (N_q g₁ - (1 / (I_q : ℂ)) * N_1 g₁)‖
+      ≤ ∑ g₁ ∈ F₁, ‖N_q g₁ - (1 / (I_q : ℂ)) * N_1 g₁‖ := norm_sum_le F₁ _
+    _ ≤ ∑ _g₁ ∈ F₁, (4 * C₁ + C₂) * K ^ (10 / 11 : ℝ) * T₂ ^ (δ - ε / 11) :=
+        Finset.sum_le_sum hper
+    _ = (F₁.card : ℝ) * ((4 * C₁ + C₂) * K ^ (10 / 11 : ℝ) * T₂ ^ (δ - ε / 11)) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ (C₀ * T₁ ^ δ) * ((4 * C₁ + C₂) * K ^ (10 / 11 : ℝ) * T₂ ^ (δ - ε / 11)) := by
+        gcongr
+    _ = C₀ * (4 * C₁ + C₂) * K ^ (10 / 11 : ℝ) * T₁ ^ δ * T₂ ^ (δ - ε / 11) := by ring
+
+end Papers.arxiv_1205_4416

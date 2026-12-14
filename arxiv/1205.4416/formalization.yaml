@@ -134,6 +134,15 @@ status:
     - declaration: "Papers.arxiv_1205_4416.h3Dist_h3Act"
       file: "Papers/arxiv_1205_4416/HyperbolicSpace.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.threeRange_smoothing_error"
+      file: "Papers/arxiv_1205_4416/Section4Counting.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_4_1_spec0_opt"
+      file: "Papers/arxiv_1205_4416/Section4Counting.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_4_4_spec1_opt"
+      file: "Papers/arxiv_1205_4416/Section4Counting.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.claim_wStar"
       file: "Papers/arxiv_1205_4416/InfiniteVolumeCounting.lean"
       sorry_count: 0

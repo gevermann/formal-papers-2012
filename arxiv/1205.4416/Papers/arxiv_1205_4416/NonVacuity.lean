@@ -22,6 +22,7 @@ public import Papers.arxiv_1205_4416.InfiniteVolumeCounting
 public import Papers.arxiv_1205_4416.LocalAnalysis
 public import Papers.arxiv_1205_4416.MainTheoremPipeline
 public import Papers.arxiv_1205_4416.MinorArcDispersion
+public import Papers.arxiv_1205_4416.Section4Counting
 public import Papers.arxiv_1205_4416.SingularSeries
 public import Papers.arxiv_1205_4416.SpectralTransference
 
@@ -463,5 +464,26 @@ example :
           | simp
       rcases hp_cases with rfl | rfl <;> decide)
     (by decide)
+
+example :
+    ‖(1 : ℂ) - (1 / ((1 : ℝ) : ℂ)) * (1 : ℂ)‖ ≤
+      (4 * (1 : ℝ) + 1) * (1 : ℝ) ^ (1 - (1 : ℝ) / 11) :=
+  lemma_4_1_spec0_opt 1 1 1 1 1 1 1 1 1 1
+    le_rfl le_rfl one_pos zero_le_one
+    (fun η hη _ ↦ by norm_num; positivity)
+    (fun η hη _ ↦ by norm_num; positivity)
+    (fun η hη _ ↦ by norm_num; positivity)
+
+example :
+    ‖∑ g₁ ∈ ({0} : Finset ℕ), (fun _ : ℕ ↦ (1 : ℂ)) g₁ -
+        (1 / ((1 : ℝ) : ℂ)) * ∑ g₁ ∈ ({0} : Finset ℕ), (fun _ : ℕ ↦ (1 : ℂ)) g₁‖ ≤
+      (1 : ℝ) * (4 * (1 : ℝ) + 1) * (1 : ℝ) ^ (10 / 11 : ℝ) *
+        (1 : ℝ) ^ (1 : ℝ) * (1 : ℝ) ^ (1 - (1 : ℝ) / 11) :=
+  lemma_4_4_spec1_opt ({0} : Finset ℕ) (fun _ ↦ 1) (fun _ ↦ 1) (fun _ ↦ 1) (fun _ ↦ 1)
+    1 1 1 1 1 1 1 1 1
+    le_rfl le_rfl le_rfl one_pos (by norm_num) zero_le_one zero_le_one (by norm_num)
+    (fun _ _ η hη _ ↦ by norm_num; positivity)
+    (fun _ _ η hη _ ↦ by norm_num; positivity)
+    (fun _ _ η hη _ ↦ by norm_num; positivity)
 
 end Papers.arxiv_1205_4416
