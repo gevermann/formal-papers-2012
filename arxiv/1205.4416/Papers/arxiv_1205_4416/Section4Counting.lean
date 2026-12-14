@@ -319,4 +319,70 @@ theorem lemma_4_1_spec0_from_threeRange {Γ : Type*} [DecidableEq Γ]
     have hc := hcard_1 η hη0 hη1
     linarith
 
+/-- **Combined Lemma 4.4 (`lem:spec1` from Three-Range Partition + Bilinear Mixing)**:
+Combines `threeRange_smoothing_error` for each $g_1 \in F_1$ (with $|f(g_1, g_2) - h(g_1, g_2)|
+\le 2$ on the boundary annulus $S_{\mathrm{bdry}}(g_1, \eta)$ of size
+$\le C_{\mathrm{bdry}} (\eta K T_2^\delta + T_2^{\delta - \varepsilon})$) with
+`lemma_4_4_spec1_opt` to obtain
+$$
+\left|\sum_{g_1 \in F_1} \mathcal{N}_q(g_1) -
+  \frac{1}{I_q} \sum_{g_1 \in F_1} \mathcal{N}_1(g_1)\right| \le
+  C_0 (8 C_{\mathrm{bdry}} + C_{\mathrm{mix}}) K^{10/11} T_1^\delta T_2^{\delta - \varepsilon/11}.
+$$ -/
+theorem lemma_4_4_spec1_from_threeRange {Γ₁ Γ₂ : Type*} [DecidableEq Γ₂]
+    (F₁ : Finset Γ₁) (S_q S_1 : Γ₁ → Finset Γ₂)
+    (f_q f_1 : Γ₁ → Γ₂ → ℂ) (h_q h_1 : Γ₁ → ℝ → Γ₂ → ℂ)
+    (S_out_q S_in_q S_bdry_q S_out_1 S_in_1 S_bdry_1 : Γ₁ → ℝ → Finset Γ₂)
+    (I_q T₁ T₂ K δ ε C₀ C_bdry C_mix : ℝ)
+    (hIq : 1 ≤ I_q) (hT₂ : 1 ≤ T₂) (hK : 1 ≤ K) (hε : 0 < ε)
+    (hK_ge : T₂ ^ (-ε) ≤ K)
+    (hC_bdry : 0 ≤ C_bdry) (hC_mix : 0 ≤ C_mix)
+    (hF₁ : (F₁.card : ℝ) ≤ C₀ * T₁ ^ δ)
+    (hcover_q : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      S_q g₁ ⊆ S_out_q g₁ η ∪ S_in_q g₁ η ∪ S_bdry_q g₁ η)
+    (hout_q : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ∀ g₂ ∈ S_out_q g₁ η, f_q g₁ g₂ = 0 ∧ h_q g₁ η g₂ = 0)
+    (hin_q : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ∀ g₂ ∈ S_in_q g₁ η, f_q g₁ g₂ = h_q g₁ η g₂)
+    (hbdry_q : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ∀ g₂ ∈ S_bdry_q g₁ η, ‖f_q g₁ g₂ - h_q g₁ η g₂‖ ≤ 2)
+    (hcard_q : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ((S_bdry_q g₁ η).card : ℝ) ≤ C_bdry * (η * K * T₂ ^ δ + T₂ ^ (δ - ε)))
+    (hcover_1 : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      S_1 g₁ ⊆ S_out_1 g₁ η ∪ S_in_1 g₁ η ∪ S_bdry_1 g₁ η)
+    (hout_1 : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ∀ g₂ ∈ S_out_1 g₁ η, f_1 g₁ g₂ = 0 ∧ h_1 g₁ η g₂ = 0)
+    (hin_1 : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ∀ g₂ ∈ S_in_1 g₁ η, f_1 g₁ g₂ = h_1 g₁ η g₂)
+    (hbdry_1 : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ∀ g₂ ∈ S_bdry_1 g₁ η, ‖f_1 g₁ g₂ - h_1 g₁ η g₂‖ ≤ 2)
+    (hcard_1 : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ((S_bdry_1 g₁ η).card : ℝ) ≤ C_bdry * (η * K * T₂ ^ δ + T₂ ^ (δ - ε)))
+    (H_q_const H_1_const : Γ₁ → ℂ)
+    (hH_q : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 → H_q_const g₁ = ∑ g₂ ∈ S_q g₁, h_q g₁ η g₂)
+    (hH_1 : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 → H_1_const g₁ = ∑ g₂ ∈ S_1 g₁, h_1 g₁ η g₂)
+    (hmix : ∀ g₁ ∈ F₁, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ‖H_q_const g₁ - (1 / (I_q : ℂ)) * H_1_const g₁‖ ≤
+        C_mix * T₂ ^ (δ - ε) * η ^ (-(10 : ℝ))) :
+    ‖∑ g₁ ∈ F₁, ∑ g₂ ∈ S_q g₁, f_q g₁ g₂ -
+        (1 / (I_q : ℂ)) * ∑ g₁ ∈ F₁, ∑ g₂ ∈ S_1 g₁, f_1 g₁ g₂‖ ≤
+      C₀ * (4 * (2 * C_bdry) + C_mix) * K ^ (10 / 11 : ℝ) * T₁ ^ δ * T₂ ^ (δ - ε / 11) := by
+  refine lemma_4_4_spec1_opt F₁ (fun g₁ ↦ ∑ g₂ ∈ S_q g₁, f_q g₁ g₂) H_q_const
+    (fun g₁ ↦ ∑ g₂ ∈ S_1 g₁, f_1 g₁ g₂) H_1_const I_q T₁ T₂ K δ ε C₀ (2 * C_bdry) C_mix
+    hIq hT₂ hK hε hK_ge (by positivity) hC_mix hF₁ ?_ ?_ hmix
+  · intro g₁ hg₁ η hη0 hη1
+    rw [hH_q g₁ hg₁ η hη0 hη1]
+    have herr := threeRange_smoothing_error (S_q g₁) (S_out_q g₁ η) (S_in_q g₁ η)
+      (S_bdry_q g₁ η) (f_q g₁) (h_q g₁ η) 2 (hcover_q g₁ hg₁ η hη0 hη1)
+      (hout_q g₁ hg₁ η hη0 hη1) (hin_q g₁ hg₁ η hη0 hη1) (hbdry_q g₁ hg₁ η hη0 hη1)
+    have hc := hcard_q g₁ hg₁ η hη0 hη1
+    linarith
+  · intro g₁ hg₁ η hη0 hη1
+    rw [hH_1 g₁ hg₁ η hη0 hη1]
+    have herr := threeRange_smoothing_error (S_1 g₁) (S_out_1 g₁ η) (S_in_1 g₁ η)
+      (S_bdry_1 g₁ η) (f_1 g₁) (h_1 g₁ η) 2 (hcover_1 g₁ hg₁ η hη0 hη1)
+      (hout_1 g₁ hg₁ η hη0 hη1) (hin_1 g₁ hg₁ η hη0 hη1) (hbdry_1 g₁ hg₁ η hη0 hη1)
+    have hc := hcard_1 g₁ hg₁ η hη0 hη1
+    linarith
+
 end Papers.arxiv_1205_4416
