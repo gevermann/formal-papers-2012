@@ -1220,4 +1220,177 @@ theorem majorArc_origin_integral_eq {N K₀ : ℝ} (f : ℝ → ℂ)
   rw [hsplit_int, hpart1, hshift2, hpart2, add_comm]
   exact intervalIntegral.integral_add_adjacent_intervals (hg_int (-K₀ / N) 0) (hg_int 0 (K₀ / N))
 
+/-- Periodic Farey major-arc spike function $T_{\mathrm{arc}}(\theta)$ on $[0, 1]$: sums the
+rescaled hat spikes over all reduced fractions $r/q$ with $1 \le q < Q_0$, wrapping the $0/1$
+arc around $0 \equiv 1 \pmod 1$. -/
+@[expose] noncomputable def fareySpike (Q₀ : ℕ) (N K₀ θ : ℝ) : ℂ :=
+  ((∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        if q = 1 ∧ r = 0 then hatFunc (N / K₀ * θ) + hatFunc (N / K₀ * (θ - 1))
+        else hatFunc (N / K₀ * (θ - (r : ℝ) / (q : ℝ))) : ℝ) : ℂ)
+
+private lemma intervalIntegrable_finset_sum_01' {ι : Type*} (s : Finset ι) (f : ι → ℝ → ℂ)
+    (hf : ∀ a ∈ s, IntervalIntegrable (f a) MeasureTheory.volume 0 1) :
+    IntervalIntegrable (fun θ ↦ ∑ a ∈ s, f a θ) MeasureTheory.volume 0 1 := by
+  classical
+  induction s using Finset.induction with
+  | empty => simp [intervalIntegrable_const]
+  | @insert a s ha ih =>
+    have heq : (fun θ ↦ ∑ b ∈ insert a s, f b θ) =
+        fun θ ↦ f a θ + ∑ b ∈ s, f b θ := by
+      ext θ; exact Finset.sum_insert ha
+    rw [heq]
+    exact (hf a (Finset.mem_insert_self a s)).add
+      (ih fun b hb ↦ hf b (Finset.mem_insert_of_mem hb))
+
+private lemma integral_finset_sum_01' {ι : Type*} (s : Finset ι) (f : ι → ℝ → ℂ)
+    (hf : ∀ a ∈ s, IntervalIntegrable (f a) MeasureTheory.volume 0 1) :
+    ∫ θ in (0 : ℝ)..1, ∑ a ∈ s, f a θ = ∑ a ∈ s, ∫ θ in (0 : ℝ)..1, f a θ := by
+  classical
+  induction s using Finset.induction with
+  | empty => simp
+  | @insert a s ha ih =>
+    have heq : (fun θ ↦ ∑ b ∈ insert a s, f b θ) =
+        fun θ ↦ f a θ + ∑ b ∈ s, f b θ := by
+      ext θ; exact Finset.sum_insert ha
+    rw [heq, intervalIntegral.integral_add
+      (hf a (Finset.mem_insert_self a s))
+      (intervalIntegrable_finset_sum_01' s f fun b hb ↦ hf b (Finset.mem_insert_of_mem hb)),
+      Finset.sum_insert ha, ih fun b hb ↦ hf b (Finset.mem_insert_of_mem hb)]
+
+/-- **Exact Major-Arc Integral Identity (`M_N = Re(majorArcTerm)`)**:
+Under $2 K_0 Q_0^2 \le N$ and $2 \le Q_0$, for $R(\theta) = \sum_{\gamma \in F} e(n_\gamma \theta)$
+with integer curvatures $n_\gamma \in \mathbb{Z}$, the analytic major-arc Fourier coefficient
+`majorArcTerm (fareySpike Q₀ N K₀) R n` equals the exact local $\beta$-integral sum over
+$1 \le q < Q_0$, $(r, q) = 1$, $\gamma \in F$. -/
+theorem majorArcTerm_eq_local_sum {G : Type*} (F : Finset G) (n_γ : G → ℤ) (n : ℤ)
+    (Q₀ : ℕ) (N K₀ : ℝ)
+    (hQ₀ : 2 ≤ Q₀) (hN : 0 < N) (hK₀ : 0 < K₀) (hdisj : 2 * K₀ * (Q₀ : ℝ) ^ 2 ≤ N) :
+    let Rhat : ℝ → ℂ := fun θ ↦
+      ∑ γ ∈ F, Complex.exp (2 * Real.pi * Complex.I * θ * (n_γ γ : ℝ))
+    majorArcTerm (fareySpike Q₀ N K₀) Rhat n =
+      ∑ q ∈ Finset.Ico 1 Q₀,
+        ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+          ∑ γ ∈ F,
+            Complex.exp (2 * Real.pi * Complex.I *
+              (((r : ℤ) * (n_γ γ - n) : ℤ) : ℝ) / (q : ℝ)) *
+            ∫ β in (-K₀ / N)..(K₀ / N),
+              (hatFunc (N / K₀ * β) : ℂ) *
+                Complex.exp (2 * Real.pi * Complex.I * β * ((n_γ γ - n : ℤ) : ℝ)) := by
+  intro Rhat
+  have hQ_ge2 : (2 : ℝ) ≤ (Q₀ : ℝ) := by exact_mod_cast hQ₀
+  have hKN_half : K₀ / N ≤ 1 / 2 := by
+    have h4 : (4 : ℝ) ≤ (Q₀ : ℝ) ^ 2 := by nlinarith
+    have h1 : 2 * K₀ * 4 ≤ N := (mul_le_mul_of_nonneg_left h4 (by positivity)).trans hdisj
+    rw [div_le_div_iff₀ hN (by norm_num)]
+    linarith
+  have hKN_q : ∀ q ∈ Finset.Ico 1 Q₀, K₀ / N ≤ 1 / (q : ℝ) := by
+    intro q hq
+    have hq1 : 1 ≤ q := (Finset.mem_Ico.mp hq).1
+    have hqQ : q < Q₀ := (Finset.mem_Ico.mp hq).2
+    have hq_pos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr hq1
+    have hq_le : (q : ℝ) ≤ (Q₀ : ℝ) ^ 2 := by
+      have h1 : (q : ℝ) ≤ (Q₀ : ℝ) := by exact_mod_cast hqQ.le
+      nlinarith
+    have hKN_Q : K₀ / N ≤ 1 / (Q₀ : ℝ) ^ 2 := by
+      rw [div_le_div_iff₀ hN (by positivity)]
+      linarith
+    exact hKN_Q.trans (div_le_div_of_nonneg_left zero_le_one hq_pos hq_le)
+  have hhat_cont : Continuous hatFunc := by unfold hatFunc; fun_prop
+  have hexp_cont : ∀ m : ℤ,
+      Continuous (fun θ : ℝ ↦ Complex.exp (2 * Real.pi * Complex.I * θ * (m : ℝ))) := by
+    intro m; fun_prop
+  have hterm_int : ∀ q ∈ Finset.Ico 1 Q₀,
+      ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q), ∀ γ ∈ F,
+      IntervalIntegrable (fun θ : ℝ ↦
+        ((if q = 1 ∧ r = 0 then hatFunc (N / K₀ * θ) + hatFunc (N / K₀ * (θ - 1))
+          else hatFunc (N / K₀ * (θ - (r : ℝ) / (q : ℝ))) : ℝ) : ℂ) *
+          Complex.exp (2 * Real.pi * Complex.I * θ * ((n_γ γ - n : ℤ) : ℝ)))
+        MeasureTheory.volume 0 1 := by
+    intro q _ r _ γ _
+    refine Continuous.intervalIntegrable ?_ 0 1
+    refine Continuous.mul (Complex.continuous_ofReal.comp ?_) (hexp_cont _)
+    split_ifs
+    · exact (hhat_cont.comp (continuous_const.mul continuous_id)).add
+        (hhat_cont.comp (continuous_const.mul (continuous_id.sub continuous_const)))
+    · exact hhat_cont.comp (continuous_const.mul (continuous_id.sub continuous_const))
+  dsimp only [majorArcTerm, fourierCoeffUnit]
+  have hrew : (fun θ : ℝ ↦ fareySpike Q₀ N K₀ θ * Rhat θ *
+      Complex.exp (-2 * Real.pi * Complex.I * (n : ℤ) * θ)) =
+      fun θ : ℝ ↦ ∑ q ∈ Finset.Ico 1 Q₀,
+        ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+          ∑ γ ∈ F,
+            ((if q = 1 ∧ r = 0 then hatFunc (N / K₀ * θ) + hatFunc (N / K₀ * (θ - 1))
+              else hatFunc (N / K₀ * (θ - (r : ℝ) / (q : ℝ))) : ℝ) : ℂ) *
+              Complex.exp (2 * Real.pi * Complex.I * θ * ((n_γ γ - n : ℤ) : ℝ)) := by
+    ext θ
+    simp only [fareySpike, Rhat, Complex.ofReal_sum]
+    rw [Finset.sum_mul, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun q _ ↦ ?_
+    rw [Finset.sum_mul, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun r _ ↦ ?_
+    rw [Finset.mul_sum, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun γ _ ↦ ?_
+    rw [mul_assoc, ← Complex.exp_add]
+    congr 2
+    push_cast
+    ring
+  rw [hrew, integral_finset_sum_01' (Finset.Ico 1 Q₀) _]
+  · refine Finset.sum_congr rfl fun q hq ↦ ?_
+    rw [integral_finset_sum_01' ((Finset.range q).filter (fun r ↦ Nat.Coprime r q)) _]
+    · refine Finset.sum_congr rfl fun r hr ↦ ?_
+      rw [integral_finset_sum_01' F _]
+      · refine Finset.sum_congr rfl fun γ _ ↦ ?_
+        have hq_mem := Finset.mem_Ico.mp hq
+        have hr_mem := Finset.mem_filter.mp hr
+        have hr_lt : r < q := Finset.mem_range.mp hr_mem.1
+        by_cases hqr : q = 1 ∧ r = 0
+        · rcases hqr with ⟨rfl, rfl⟩
+          simp only [and_self, ↓reduceIte]
+          rw [show ((0 : ℕ) : ℤ) * (n_γ γ - n) = 0 by simp,
+            show (2 * Real.pi * Complex.I * (((0 : ℤ) : ℝ) : ℂ) / ((1 : ℕ) : ℝ)) = 0 by simp,
+            Complex.exp_zero, one_mul]
+          refine majorArc_origin_integral_eq
+            (fun θ : ℝ ↦ Complex.exp (2 * Real.pi * Complex.I * θ * ((n_γ γ - n : ℤ) : ℝ)))
+            hN hK₀ hKN_half (hexp_cont _) (fun θ ↦ ?_)
+          have heq : 2 * Real.pi * Complex.I * ((θ + 1 : ℝ) : ℂ) * ((n_γ γ - n : ℤ) : ℝ) =
+              2 * Real.pi * Complex.I * (θ : ℂ) * ((n_γ γ - n : ℤ) : ℝ) +
+                ((n_γ γ - n : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
+            push_cast; ring
+          rw [heq, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+        · have hr1 : 1 ≤ r := by
+            by_contra hr0
+            have hr_eq : r = 0 := by omega
+            subst hr_eq
+            have hq_eq : q = 1 := by simpa using hr_mem.2
+            exact hqr ⟨hq_eq, rfl⟩
+          simp only [hqr, ↓reduceIte]
+          rw [majorArc_interior_integral_eq
+            (fun θ : ℝ ↦ Complex.exp (2 * Real.pi * Complex.I * θ * ((n_γ γ - n : ℤ) : ℝ)))
+            hN hK₀ hr1 hr_lt (hKN_q q hq) (hexp_cont _)]
+          have heq_int :
+              (fun β : ℝ ↦ (hatFunc (N / K₀ * β) : ℂ) *
+                Complex.exp (2 * Real.pi * Complex.I * (((r : ℝ) / (q : ℝ) + β : ℝ) : ℂ) *
+                  ((n_γ γ - n : ℤ) : ℝ))) =
+              fun β : ℝ ↦
+                Complex.exp (2 * Real.pi * Complex.I *
+                  (((r : ℤ) * (n_γ γ - n) : ℤ) : ℝ) / (q : ℝ)) *
+                ((hatFunc (N / K₀ * β) : ℂ) *
+                  Complex.exp (2 * Real.pi * Complex.I * β * ((n_γ γ - n : ℤ) : ℝ))) := by
+            ext β
+            have harg :
+                2 * Real.pi * Complex.I * (((r : ℝ) / (q : ℝ) + β : ℝ) : ℂ) *
+                    ((n_γ γ - n : ℤ) : ℝ) =
+                  2 * Real.pi * Complex.I *
+                      (((r : ℤ) * (n_γ γ - n) : ℤ) : ℝ) / (q : ℝ) +
+                    2 * Real.pi * Complex.I * β * ((n_γ γ - n : ℤ) : ℝ) := by
+              push_cast; ring
+            rw [harg, Complex.exp_add]
+            ring
+          rw [heq_int, intervalIntegral.integral_const_mul]
+      · exact fun γ hγ ↦ hterm_int q hq r hr γ hγ
+    · exact fun r hr ↦ intervalIntegrable_finset_sum_01' F _ fun γ hγ ↦ hterm_int q hq r hr γ hγ
+  · exact fun q hq ↦ intervalIntegrable_finset_sum_01' _ _ fun r hr ↦
+      intervalIntegrable_finset_sum_01' F _ fun γ hγ ↦ hterm_int q hq r hr γ hγ
+
 end Papers.arxiv_1205_4416
