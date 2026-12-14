@@ -1352,29 +1352,19 @@ theorem sum_gcd_Icc_le_divisors_mul {u₀ : ℕ} (hu₀ : 1 ≤ u₀) (L : ℕ) 
       ≤ ∑ _d ∈ u₀.divisors, L := Finset.sum_le_sum hterm
     _ = u₀.divisors.card * L := by rw [Finset.sum_const, smul_eq_mul]
 
-/-- **Sections 8–9 Off-Diagonal Pair-Sum Sum Bound (`Apoll19.tex`)**:
-For $q = q_0 u_0$ with $\gcd(q_0, u_0) = 1$, if $a : \iota \to \mathbb{Z}$ takes values with
-$|a(f') - a(f)| \le L$ and multiplicity $\le M_a$ on $F$, then
-$$\sum_{\substack{f, f' \in F \\ a(f) \neq a(f')}} |\mathcal{S}(q_0 u_0, q_0, f, f'; u_0)| \le
+/-- **Sections 8–9 Off-Diagonal GCD Sum Bound (`Apoll19.tex`)**:
+For $q_0, u_0 \ge 1$, if $a : \iota \to \mathbb{Z}$ takes values with $|a(f') - a(f)| \le L$ and
+multiplicity $\le M_a$ on $F$, then
+$$\sum_{\substack{f, f' \in F \\ a(f) \neq a(f')}} q_0 \gcd(u_0, |a(f') - a(f)|) \le
   2 |F| M_a q_0 d(u_0) L.$$ -/
-theorem offdiag_pairExpSum_sum_le {ι : Type*} (F : Finset ι)
-    {q₀ u₀ : ℕ} (hq₀ : 1 ≤ q₀) (hu₀ : 1 ≤ u₀) (hcop : Nat.Coprime q₀ u₀)
-    (A B C a n m : ι → ℤ) (L M_a : ℕ)
+theorem offdiag_gcd_sum_le {ι : Type*} (F : Finset ι)
+    (q₀ : ℕ) {u₀ : ℕ} (hu₀ : 1 ≤ u₀) (a : ι → ℤ) (L M_a : ℕ)
     (hdiff : ∀ f ∈ F, ∀ f' ∈ F, (a f' - a f).natAbs ≤ L)
     (hmult : ∀ a₀ : ℤ, (F.filter (fun f ↦ a f = a₀)).card ≤ M_a) :
     ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
-      ‖pairExpSum (q₀ * u₀) q₀ (A p.1) (B p.1) (C p.1) (a p.1)
-        (A p.2) (B p.2) (C p.2) (a p.2) (n p.1) (m p.1) (n p.2) (m p.2) (u₀ : ℤ)‖ ≤
+      (q₀ : ℝ) * (Nat.gcd u₀ (a p.2 - a p.1).natAbs : ℝ) ≤
       2 * (F.card : ℝ) * (M_a : ℝ) * (q₀ : ℝ) * (u₀.divisors.card : ℝ) * (L : ℝ) := by
   classical
-  have h1 :
-      ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
-        ‖pairExpSum (q₀ * u₀) q₀ (A p.1) (B p.1) (C p.1) (a p.1)
-          (A p.2) (B p.2) (C p.2) (a p.2) (n p.1) (m p.1) (n p.2) (m p.2) (u₀ : ℤ)‖ ≤
-      ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
-        (q₀ : ℝ) * (Nat.gcd u₀ (a p.2 - a p.1).natAbs : ℝ) := by
-    refine Finset.sum_le_sum fun p _ ↦ ?_
-    exact norm_pairExpSum_mul_coprime_le hq₀ hu₀ hcop _ _ _ _ _ _ _ _ _ _ _ _
   have hrew :
       (∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
         (q₀ : ℝ) * (Nat.gcd u₀ (a p.2 - a p.1).natAbs : ℝ)) =
@@ -1460,13 +1450,36 @@ theorem offdiag_pairExpSum_sum_le {ι : Type*} (F : Finset ι)
       _ = 2 * (M_a : ℝ) * (u₀.divisors.card : ℝ) * (L : ℝ) := by
           push_cast; ring
   calc ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
-        ‖pairExpSum (q₀ * u₀) q₀ (A p.1) (B p.1) (C p.1) (a p.1)
-          (A p.2) (B p.2) (C p.2) (a p.2) (n p.1) (m p.1) (n p.2) (m p.2) (u₀ : ℤ)‖
-      ≤ (q₀ : ℝ) * ∑ f ∈ F, ∑ f' ∈ F.filter (fun f' ↦ a f ≠ a f'),
-          (Nat.gcd u₀ (a f' - a f).natAbs : ℝ) := h1.trans_eq hrew
+        (q₀ : ℝ) * (Nat.gcd u₀ (a p.2 - a p.1).natAbs : ℝ)
+      = (q₀ : ℝ) * ∑ f ∈ F, ∑ f' ∈ F.filter (fun f' ↦ a f ≠ a f'),
+          (Nat.gcd u₀ (a f' - a f).natAbs : ℝ) := hrew
     _ ≤ (q₀ : ℝ) * ∑ _f ∈ F, (2 * (M_a : ℝ) * (u₀.divisors.card : ℝ) * (L : ℝ)) := by
           refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum hper_f) (Nat.cast_nonneg _)
     _ = 2 * (F.card : ℝ) * (M_a : ℝ) * (q₀ : ℝ) * (u₀.divisors.card : ℝ) * (L : ℝ) := by
           rw [Finset.sum_const, nsmul_eq_mul]; ring
+
+/-- **Sections 8–9 Off-Diagonal Pair-Sum Sum Bound (`Apoll19.tex`)**:
+For $q = q_0 u_0$ with $\gcd(q_0, u_0) = 1$, if $a : \iota \to \mathbb{Z}$ takes values with
+$|a(f') - a(f)| \le L$ and multiplicity $\le M_a$ on $F$, then
+$$\sum_{\substack{f, f' \in F \\ a(f) \neq a(f')}} |\mathcal{S}(q_0 u_0, q_0, f, f'; u_0)| \le
+  2 |F| M_a q_0 d(u_0) L.$$ -/
+theorem offdiag_pairExpSum_sum_le {ι : Type*} (F : Finset ι)
+    {q₀ u₀ : ℕ} (hq₀ : 1 ≤ q₀) (hu₀ : 1 ≤ u₀) (hcop : Nat.Coprime q₀ u₀)
+    (A B C a n m : ι → ℤ) (L M_a : ℕ)
+    (hdiff : ∀ f ∈ F, ∀ f' ∈ F, (a f' - a f).natAbs ≤ L)
+    (hmult : ∀ a₀ : ℤ, (F.filter (fun f ↦ a f = a₀)).card ≤ M_a) :
+    ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
+      ‖pairExpSum (q₀ * u₀) q₀ (A p.1) (B p.1) (C p.1) (a p.1)
+        (A p.2) (B p.2) (C p.2) (a p.2) (n p.1) (m p.1) (n p.2) (m p.2) (u₀ : ℤ)‖ ≤
+      2 * (F.card : ℝ) * (M_a : ℝ) * (q₀ : ℝ) * (u₀.divisors.card : ℝ) * (L : ℝ) := by
+  calc ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
+        ‖pairExpSum (q₀ * u₀) q₀ (A p.1) (B p.1) (C p.1) (a p.1)
+          (A p.2) (B p.2) (C p.2) (a p.2) (n p.1) (m p.1) (n p.2) (m p.2) (u₀ : ℤ)‖
+      ≤ ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
+          (q₀ : ℝ) * (Nat.gcd u₀ (a p.2 - a p.1).natAbs : ℝ) := by
+        refine Finset.sum_le_sum fun p _ ↦ ?_
+        exact norm_pairExpSum_mul_coprime_le hq₀ hu₀ hcop _ _ _ _ _ _ _ _ _ _ _ _
+    _ ≤ 2 * (F.card : ℝ) * (M_a : ℝ) * (q₀ : ℝ) * (u₀.divisors.card : ℝ) * (L : ℝ) :=
+        offdiag_gcd_sum_le F q₀ hu₀ a L M_a hdiff hmult
 
 end Papers.arxiv_1205_4416

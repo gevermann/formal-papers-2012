@@ -192,4 +192,236 @@ theorem dispersion_dyadic_integral_bound {ι : Type*} (Q_pairs : Finset (ℕ × 
     _ = 2 * B p.1 p.2 * W_max p.1 p.2 ^ 2 * (F.card : ℝ) * (M_a : ℝ) * (p.1 : ℝ) *
           ((p.2 : ℝ) + 2 * (p.2.divisors.card : ℝ) * (L : ℝ)) := by ring
 
+/-- **Section 9 Explicit Incomplete-Sum Dispersion Bound (`eq:cRsq2`–`eq:IQbnd2`, `thm:IQM`)**:
+Combines `incomplete_sum_dispersion`, `norm_pairExpSum_le_card`, and `offdiag_pairExpSum_sum_le`
+at $q = q_0 u_0$ ($\gcd(q_0, u_0) = 1$) with uniform Fourier coefficient bound
+$\|w_f(u) \lambda_f(n, m; u)\| \le \Lambda_{\max}$, curvature spread $L$, and multiplicity $M_a$:
+$$
+\sum_{(r, q_0 u_0) = 1} \left\|\sum_{u \in U_{\mathrm{set}}} \sum_{f \in F}
+  w_f(u) e_{q_0 u_0}(-r a_f) \sum_{(x,y) \in S_{f,u}} W_{f,u}(x,y) e_{q_0}(r u_0 f(x,y))\right\|^2
+  \le |U_{\mathrm{set}}|^2 \Lambda_{\max}^2 |F| M_a q_0^5 (u_0 + 2 d(u_0) L).
+$$ -/
+theorem thm_9_1_incomplete_dispersion {ι ν : Type*} (U_set : Finset ν) (F : Finset ι)
+    {q₀ u₀ : ℕ} (hq₀ : 1 ≤ q₀) (hu₀ : 1 ≤ u₀) (hcop : Nat.Coprime q₀ u₀)
+    (A B C a : ι → ℤ)
+    (S : ι → ν → Finset (ℤ × ℤ)) (W : ι → ν → ℤ × ℤ → ℂ) (w_f : ι → ν → ℂ)
+    (Λ_max : ℝ) (L M_a : ℕ)
+    (hΛ_nn : 0 ≤ Λ_max)
+    (hΛ : ∀ u ∈ U_set, ∀ f ∈ F, ∀ n m : ℕ, n < q₀ → m < q₀ →
+      ‖w_f f u * ∑ xy ∈ S f u, W f u xy *
+        addCharMod q₀ (-((n : ℤ) * xy.1) - (m : ℤ) * xy.2)‖ ≤ Λ_max)
+    (hdiff : ∀ f ∈ F, ∀ f' ∈ F, (a f' - a f).natAbs ≤ L)
+    (hmult : ∀ a₀ : ℤ, (F.filter (fun f ↦ a f = a₀)).card ≤ M_a) :
+    ∑ r ∈ (Finset.range (q₀ * u₀)).filter (fun r ↦ Nat.Coprime r (q₀ * u₀)),
+      ‖∑ u ∈ U_set, ∑ f ∈ F, w_f f u * addCharMod (q₀ * u₀) (-(r : ℤ) * a f) *
+        ∑ xy ∈ S f u, W f u xy *
+          addCharMod q₀ ((r : ℤ) * (u₀ : ℤ) *
+            (A f * xy.1 ^ 2 + 2 * B f * xy.1 * xy.2 + C f * xy.2 ^ 2))‖ ^ 2 ≤
+      (U_set.card : ℝ) ^ 2 * Λ_max ^ 2 * (F.card : ℝ) * (M_a : ℝ) * (q₀ : ℝ) ^ 5 *
+        ((u₀ : ℝ) + 2 * (u₀.divisors.card : ℝ) * (L : ℝ)) := by
+  classical
+  let F' := F ×ˢ (Finset.range q₀ ×ˢ Finset.range q₀)
+  let pairBound : ν → (ι × ℕ × ℕ) → (ι × ℕ × ℕ) → ℝ := fun _ x y ↦
+    ‖pairExpSum (q₀ * u₀) q₀ (A x.1) (B x.1) (C x.1) (a x.1)
+      (A y.1) (B y.1) (C y.1) (a y.1) (x.2.1 : ℤ) (x.2.2 : ℤ) (y.2.1 : ℤ) (y.2.2 : ℤ)
+      (u₀ : ℤ)‖
+  let D_bound : ℝ := Λ_max ^ 2 * (F.card : ℝ) * (M_a : ℝ) * (q₀ : ℝ) ^ 5 * (u₀ : ℝ)
+  let O_bound : ℝ :=
+    Λ_max ^ 2 * (2 * (F.card : ℝ) * (M_a : ℝ) * (q₀ : ℝ) ^ 5 * (u₀.divisors.card : ℝ) * (L : ℝ))
+  have hΛ_pair : ∀ u ∈ U_set, ∀ x ∈ F', ∀ y ∈ F',
+      ‖w_f x.1 u * ∑ xy ∈ S x.1 u, W x.1 u xy *
+          addCharMod q₀ (-((x.2.1 : ℤ) * xy.1) - (x.2.2 : ℤ) * xy.2)‖ *
+        ‖w_f y.1 u * ∑ xy ∈ S y.1 u, W y.1 u xy *
+          addCharMod q₀ (-((y.2.1 : ℤ) * xy.1) - (y.2.2 : ℤ) * xy.2)‖ ≤ Λ_max ^ 2 := by
+    intro u hu x hx y hy
+    rcases Finset.mem_product.mp hx with ⟨hxF, hxnm⟩
+    rcases Finset.mem_product.mp hxnm with ⟨hx1, hx2⟩
+    rcases Finset.mem_product.mp hy with ⟨hyF, hynm⟩
+    rcases Finset.mem_product.mp hynm with ⟨hy1, hy2⟩
+    have h1 := hΛ u hu x.1 hxF x.2.1 x.2.2 (Finset.mem_range.mp hx1) (Finset.mem_range.mp hx2)
+    have h2 := hΛ u hu y.1 hyF y.2.1 y.2.2 (Finset.mem_range.mp hy1) (Finset.mem_range.mp hy2)
+    calc _ ≤ Λ_max * Λ_max := mul_le_mul h1 h2 (norm_nonneg _) hΛ_nn
+      _ = Λ_max ^ 2 := (sq Λ_max).symm
+  have hdiag : ∀ u ∈ U_set,
+      ∑ p ∈ (F' ×ˢ F').filter (fun p ↦ a p.1.1 = a p.2.1),
+        ‖w_f p.1.1 u * ∑ xy ∈ S p.1.1 u, W p.1.1 u xy *
+            addCharMod q₀ (-((p.1.2.1 : ℤ) * xy.1) - (p.1.2.2 : ℤ) * xy.2)‖ *
+          ‖w_f p.2.1 u * ∑ xy ∈ S p.2.1 u, W p.2.1 u xy *
+            addCharMod q₀ (-((p.2.2.1 : ℤ) * xy.1) - (p.2.2.2 : ℤ) * xy.2)‖ *
+          pairBound u p.1 p.2 ≤ D_bound := by
+    intro u hu
+    have h1 :
+        ∑ p ∈ (F' ×ˢ F').filter (fun p ↦ a p.1.1 = a p.2.1),
+          ‖w_f p.1.1 u * ∑ xy ∈ S p.1.1 u, W p.1.1 u xy *
+              addCharMod q₀ (-((p.1.2.1 : ℤ) * xy.1) - (p.1.2.2 : ℤ) * xy.2)‖ *
+            ‖w_f p.2.1 u * ∑ xy ∈ S p.2.1 u, W p.2.1 u xy *
+              addCharMod q₀ (-((p.2.2.1 : ℤ) * xy.1) - (p.2.2.2 : ℤ) * xy.2)‖ *
+            pairBound u p.1 p.2 ≤
+        ∑ _p ∈ (F' ×ˢ F').filter (fun p ↦ a p.1.1 = a p.2.1),
+          Λ_max ^ 2 * ((q₀ * u₀ : ℕ) : ℝ) := by
+      refine Finset.sum_le_sum fun p hp ↦ ?_
+      have hmem := Finset.mem_product.mp (Finset.filter_subset _ _ hp)
+      have hpb : pairBound u p.1 p.2 ≤ ((q₀ * u₀ : ℕ) : ℝ) :=
+        norm_pairExpSum_le_card (q₀ * u₀) hq₀ _ _ _ _ _ _ _ _ _ _ _ _ _
+      exact mul_le_mul (hΛ_pair u hu p.1 hmem.1 p.2 hmem.2) hpb
+        (norm_nonneg _) (sq_nonneg Λ_max)
+    have hcard :
+        ((F' ×ˢ F').filter (fun p ↦ a p.1.1 = a p.2.1)).card ≤ F.card * M_a * q₀ ^ 4 := by
+      have hF'_mult : ∀ a₀ : ℤ, (F'.filter (fun x ↦ a x.1 = a₀)).card ≤ M_a * q₀ ^ 2 := by
+        intro a₀
+        have hsub : F'.filter (fun x ↦ a x.1 = a₀) =
+            (F.filter (fun f ↦ a f = a₀)) ×ˢ (Finset.range q₀ ×ˢ Finset.range q₀) := by
+          ext ⟨f, n, m⟩
+          simp only [F', Finset.mem_filter, Finset.mem_product, Finset.mem_range]
+          tauto
+        rw [hsub, Finset.card_product, Finset.card_product, Finset.card_range]
+        calc (F.filter (fun f ↦ a f = a₀)).card * (q₀ * q₀)
+            ≤ M_a * (q₀ * q₀) := Nat.mul_le_mul_right _ (hmult a₀)
+          _ = M_a * q₀ ^ 2 := by ring
+      have hsub : (F' ×ˢ F').filter (fun p ↦ a p.1.1 = a p.2.1) =
+          F'.biUnion (fun x ↦ (F'.filter (fun y ↦ a y.1 = a x.1)).map
+            ⟨fun y ↦ (x, y), fun _ _ h ↦ (Prod.ext_iff.mp h).2⟩) := by
+        ext ⟨x, y⟩
+        simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_biUnion, Finset.mem_map]
+        constructor
+        · rintro ⟨⟨hx, hy⟩, heq⟩
+          exact ⟨x, hx, y, ⟨hy, heq.symm⟩, rfl⟩
+        · rintro ⟨z, hz, w, ⟨hw, heq⟩, hpair⟩
+          rcases Prod.ext_iff.mp hpair with ⟨rfl, rfl⟩
+          exact ⟨⟨hz, hw⟩, heq.symm⟩
+      rw [hsub]
+      calc (F'.biUnion (fun x ↦ (F'.filter (fun y ↦ a y.1 = a x.1)).map
+              ⟨fun y ↦ (x, y), fun _ _ h ↦ (Prod.ext_iff.mp h).2⟩)).card
+          ≤ ∑ x ∈ F', ((F'.filter (fun y ↦ a y.1 = a x.1)).map
+              ⟨fun y ↦ (x, y), fun _ _ h ↦ (Prod.ext_iff.mp h).2⟩).card :=
+            Finset.card_biUnion_le
+        _ = ∑ x ∈ F', (F'.filter (fun y ↦ a y.1 = a x.1)).card := by
+            refine Finset.sum_congr rfl fun x _ ↦ Finset.card_map _
+        _ ≤ ∑ _x ∈ F', (M_a * q₀ ^ 2) := Finset.sum_le_sum fun x _ ↦ hF'_mult (a x.1)
+        _ = F'.card * (M_a * q₀ ^ 2) := by rw [Finset.sum_const, smul_eq_mul]
+        _ = F.card * M_a * q₀ ^ 4 := by
+            simp only [F', Finset.card_product, Finset.card_range]
+            ring
+    calc ∑ p ∈ (F' ×ˢ F').filter (fun p ↦ a p.1.1 = a p.2.1),
+          ‖w_f p.1.1 u * ∑ xy ∈ S p.1.1 u, W p.1.1 u xy *
+              addCharMod q₀ (-((p.1.2.1 : ℤ) * xy.1) - (p.1.2.2 : ℤ) * xy.2)‖ *
+            ‖w_f p.2.1 u * ∑ xy ∈ S p.2.1 u, W p.2.1 u xy *
+              addCharMod q₀ (-((p.2.2.1 : ℤ) * xy.1) - (p.2.2.2 : ℤ) * xy.2)‖ *
+            pairBound u p.1 p.2
+        ≤ ∑ _p ∈ (F' ×ˢ F').filter (fun p ↦ a p.1.1 = a p.2.1),
+            Λ_max ^ 2 * ((q₀ * u₀ : ℕ) : ℝ) := h1
+      _ = (((F' ×ˢ F').filter (fun p ↦ a p.1.1 = a p.2.1)).card : ℝ) *
+            (Λ_max ^ 2 * ((q₀ * u₀ : ℕ) : ℝ)) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ((F.card * M_a * q₀ ^ 4 : ℕ) : ℝ) * (Λ_max ^ 2 * ((q₀ * u₀ : ℕ) : ℝ)) := by
+          gcongr
+      _ = D_bound := by dsimp only [D_bound]; push_cast; ring
+  have hoff : ∀ u ∈ U_set,
+      ∑ p ∈ (F' ×ˢ F').filter (fun p ↦ a p.1.1 ≠ a p.2.1),
+        ‖w_f p.1.1 u * ∑ xy ∈ S p.1.1 u, W p.1.1 u xy *
+            addCharMod q₀ (-((p.1.2.1 : ℤ) * xy.1) - (p.1.2.2 : ℤ) * xy.2)‖ *
+          ‖w_f p.2.1 u * ∑ xy ∈ S p.2.1 u, W p.2.1 u xy *
+            addCharMod q₀ (-((p.2.2.1 : ℤ) * xy.1) - (p.2.2.2 : ℤ) * xy.2)‖ *
+          pairBound u p.1 p.2 ≤ O_bound := by
+    intro u hu
+    have h1 :
+        ∑ p ∈ (F' ×ˢ F').filter (fun p ↦ a p.1.1 ≠ a p.2.1),
+          ‖w_f p.1.1 u * ∑ xy ∈ S p.1.1 u, W p.1.1 u xy *
+              addCharMod q₀ (-((p.1.2.1 : ℤ) * xy.1) - (p.1.2.2 : ℤ) * xy.2)‖ *
+            ‖w_f p.2.1 u * ∑ xy ∈ S p.2.1 u, W p.2.1 u xy *
+              addCharMod q₀ (-((p.2.2.1 : ℤ) * xy.1) - (p.2.2.2 : ℤ) * xy.2)‖ *
+            pairBound u p.1 p.2 ≤
+        ∑ p ∈ (F' ×ˢ F').filter (fun p ↦ a p.1.1 ≠ a p.2.1),
+          Λ_max ^ 2 * pairBound u p.1 p.2 := by
+      refine Finset.sum_le_sum fun p hp ↦ ?_
+      have hmem := Finset.mem_product.mp (Finset.filter_subset _ _ hp)
+      exact mul_le_mul_of_nonneg_right (hΛ_pair u hu p.1 hmem.1 p.2 hmem.2) (norm_nonneg _)
+    let Q4 := (Finset.range q₀ ×ˢ Finset.range q₀) ×ˢ (Finset.range q₀ ×ˢ Finset.range q₀)
+    have hsum_pair :
+        ∑ p ∈ (F' ×ˢ F').filter (fun p ↦ a p.1.1 ≠ a p.2.1), pairBound u p.1 p.2 =
+        ∑ q4 ∈ Q4,
+          ∑ pp ∈ (F ×ˢ F).filter (fun pp ↦ a pp.1 ≠ a pp.2),
+            ‖pairExpSum (q₀ * u₀) q₀ (A pp.1) (B pp.1) (C pp.1) (a pp.1)
+              (A pp.2) (B pp.2) (C pp.2) (a pp.2)
+              (q4.1.1 : ℤ) (q4.1.2 : ℤ) (q4.2.1 : ℤ) (q4.2.2 : ℤ) (u₀ : ℤ)‖ := by
+      let e : (ι × ℕ × ℕ) × (ι × ℕ × ℕ) ≃ ((ℕ × ℕ) × (ℕ × ℕ)) × (ι × ι) :=
+        { toFun := fun p ↦ ((p.1.2, p.2.2), (p.1.1, p.2.1))
+          invFun := fun q ↦ ((q.2.1, q.1.1), (q.2.2, q.1.2))
+          left_inv := fun ⟨⟨_, _, _⟩, ⟨_, _, _⟩⟩ ↦ rfl
+          right_inv := fun ⟨⟨⟨_, _⟩, ⟨_, _⟩⟩, ⟨_, _⟩⟩ ↦ rfl }
+      rw [← Finset.sum_product']
+      refine Finset.sum_bij (fun p _ ↦ e p) ?_ ?_ ?_ ?_
+      · intro p hp
+        simp only [Finset.mem_filter, Finset.mem_product, F', Q4, Finset.mem_range, e] at hp ⊢
+        tauto
+      · intro p₁ _ p₂ _ h
+        exact e.injective h
+      · intro q hq
+        refine ⟨e.symm q, ?_, e.apply_symm_apply q⟩
+        simp only [Finset.mem_filter, Finset.mem_product, F', Q4, Finset.mem_range, e] at hq ⊢
+        tauto
+      · intro p _
+        rfl
+    have hper_q4 : ∀ q4 ∈ Q4,
+        ∑ pp ∈ (F ×ˢ F).filter (fun pp ↦ a pp.1 ≠ a pp.2),
+          ‖pairExpSum (q₀ * u₀) q₀ (A pp.1) (B pp.1) (C pp.1) (a pp.1)
+            (A pp.2) (B pp.2) (C pp.2) (a pp.2)
+            (q4.1.1 : ℤ) (q4.1.2 : ℤ) (q4.2.1 : ℤ) (q4.2.2 : ℤ) (u₀ : ℤ)‖ ≤
+          2 * (F.card : ℝ) * (M_a : ℝ) * (q₀ : ℝ) * (u₀.divisors.card : ℝ) * (L : ℝ) := by
+      intro q4 _
+      calc ∑ pp ∈ (F ×ˢ F).filter (fun pp ↦ a pp.1 ≠ a pp.2),
+              ‖pairExpSum (q₀ * u₀) q₀ (A pp.1) (B pp.1) (C pp.1) (a pp.1)
+                (A pp.2) (B pp.2) (C pp.2) (a pp.2)
+                (q4.1.1 : ℤ) (q4.1.2 : ℤ) (q4.2.1 : ℤ) (q4.2.2 : ℤ) (u₀ : ℤ)‖
+          ≤ ∑ pp ∈ (F ×ˢ F).filter (fun pp ↦ a pp.1 ≠ a pp.2),
+              (q₀ : ℝ) * (Nat.gcd u₀ (a pp.2 - a pp.1).natAbs : ℝ) := by
+            refine Finset.sum_le_sum fun pp _ ↦ ?_
+            exact norm_pairExpSum_mul_coprime_le hq₀ hu₀ hcop _ _ _ _ _ _ _ _ _ _ _ _
+        _ ≤ 2 * (F.card : ℝ) * (M_a : ℝ) * (q₀ : ℝ) * (u₀.divisors.card : ℝ) * (L : ℝ) :=
+            offdiag_gcd_sum_le F q₀ hu₀ a L M_a hdiff hmult
+    have h2 :
+        ∑ p ∈ (F' ×ˢ F').filter (fun p ↦ a p.1.1 ≠ a p.2.1), pairBound u p.1 p.2 ≤
+          2 * (F.card : ℝ) * (M_a : ℝ) * (q₀ : ℝ) ^ 5 * (u₀.divisors.card : ℝ) * (L : ℝ) := by
+      rw [hsum_pair]
+      calc ∑ q4 ∈ Q4,
+              ∑ pp ∈ (F ×ˢ F).filter (fun pp ↦ a pp.1 ≠ a pp.2),
+                ‖pairExpSum (q₀ * u₀) q₀ (A pp.1) (B pp.1) (C pp.1) (a pp.1)
+                  (A pp.2) (B pp.2) (C pp.2) (a pp.2)
+                  (q4.1.1 : ℤ) (q4.1.2 : ℤ) (q4.2.1 : ℤ) (q4.2.2 : ℤ) (u₀ : ℤ)‖
+          ≤ ∑ _q4 ∈ Q4,
+              (2 * (F.card : ℝ) * (M_a : ℝ) * (q₀ : ℝ) * (u₀.divisors.card : ℝ) * (L : ℝ)) :=
+            Finset.sum_le_sum hper_q4
+        _ = (Q4.card : ℝ) *
+              (2 * (F.card : ℝ) * (M_a : ℝ) * (q₀ : ℝ) * (u₀.divisors.card : ℝ) * (L : ℝ)) := by
+            rw [Finset.sum_const, nsmul_eq_mul]
+        _ = 2 * (F.card : ℝ) * (M_a : ℝ) * (q₀ : ℝ) ^ 5 * (u₀.divisors.card : ℝ) * (L : ℝ) := by
+            have hQ4 : (Q4.card : ℝ) = (q₀ : ℝ) ^ 4 := by
+              simp only [Q4, Finset.card_product, Finset.card_range]
+              push_cast; ring
+            rw [hQ4]; ring
+    calc ∑ p ∈ (F' ×ˢ F').filter (fun p ↦ a p.1.1 ≠ a p.2.1),
+          ‖w_f p.1.1 u * ∑ xy ∈ S p.1.1 u, W p.1.1 u xy *
+              addCharMod q₀ (-((p.1.2.1 : ℤ) * xy.1) - (p.1.2.2 : ℤ) * xy.2)‖ *
+            ‖w_f p.2.1 u * ∑ xy ∈ S p.2.1 u, W p.2.1 u xy *
+              addCharMod q₀ (-((p.2.2.1 : ℤ) * xy.1) - (p.2.2.2 : ℤ) * xy.2)‖ *
+            pairBound u p.1 p.2
+        ≤ ∑ p ∈ (F' ×ˢ F').filter (fun p ↦ a p.1.1 ≠ a p.2.1),
+            Λ_max ^ 2 * pairBound u p.1 p.2 := h1
+      _ = Λ_max ^ 2 * ∑ p ∈ (F' ×ˢ F').filter (fun p ↦ a p.1.1 ≠ a p.2.1),
+            pairBound u p.1 p.2 := by rw [← Finset.mul_sum]
+      _ ≤ O_bound := mul_le_mul_of_nonneg_left h2 (sq_nonneg Λ_max)
+  have hdisp := incomplete_sum_dispersion U_set F (q₀ * u₀) q₀ hq₀ A B C a S W w_f (u₀ : ℤ)
+    (fun _ ↦ D_bound) (fun _ ↦ O_bound) pairBound (fun _ _ _ _ _ _ ↦ le_rfl) hdiag hoff
+  calc ∑ r ∈ (Finset.range (q₀ * u₀)).filter (fun r ↦ Nat.Coprime r (q₀ * u₀)),
+          ‖∑ u ∈ U_set, ∑ f ∈ F, w_f f u * addCharMod (q₀ * u₀) (-(r : ℤ) * a f) *
+            ∑ xy ∈ S f u, W f u xy *
+              addCharMod q₀ ((r : ℤ) * (u₀ : ℤ) *
+                (A f * xy.1 ^ 2 + 2 * B f * xy.1 * xy.2 + C f * xy.2 ^ 2))‖ ^ 2
+      ≤ (U_set.card : ℝ) * ∑ _u ∈ U_set, (D_bound + O_bound) := hdisp
+    _ = (U_set.card : ℝ) ^ 2 * Λ_max ^ 2 * (F.card : ℝ) * (M_a : ℝ) * (q₀ : ℝ) ^ 5 *
+          ((u₀ : ℝ) + 2 * (u₀.divisors.card : ℝ) * (L : ℝ)) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+        dsimp only [D_bound, O_bound]
+        ring
+
 end Papers.arxiv_1205_4416
