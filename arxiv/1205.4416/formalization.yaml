@@ -167,6 +167,9 @@ status:
     - declaration: "Papers.arxiv_1205_4416.lemma_5_9_prime"
       file: "Papers/arxiv_1205_4416/ExponentialSumsLemma59.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_5_9_squarefree"
+      file: "Papers/arxiv_1205_4416/ExponentialSumsLemma59.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.lemma_5_10"
       file: "Papers/arxiv_1205_4416/LocalAnalysis.lean"
       sorry_count: 0

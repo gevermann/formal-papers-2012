@@ -438,4 +438,30 @@ example :
     (by decide +revert) (by decide +revert) (by decide +revert) (by decide +revert)
     (by decide +revert) (by decide +revert) (by decide +revert)
 
+example :
+    ‖pairExpSum 15 15 1 0 1 1 2 0 8 1 1 1 1 1 1‖ ≤
+      (2 : ℝ) ^ (15 : ℕ).primeFactors.card * (15 : ℝ) ^ (-(5 / 4 : ℝ)) :=
+  lemma_5_9_squarefree (q := 15) (by decide) (by decide)
+    (show Squarefree (3 * 5) from Nat.squarefree_mul_iff.mpr
+      ⟨by decide, (by decide : Nat.Prime 3).squarefree, (by decide : Nat.Prime 5).squarefree⟩)
+    1 0 1 2 0 8 1 1 1 1 1 1
+    (by decide) (by decide) (by decide) (by decide)
+    (fun p hp hpdvd ↦ by
+      have hp_cases : p = 3 ∨ p = 5 := by
+        have hle := Nat.le_of_dvd (by decide) hpdvd
+        interval_cases p <;> first
+          | exact absurd hpdvd (by decide)
+          | exact absurd hp (by decide)
+          | simp
+      rcases hp_cases with rfl | rfl <;> decide)
+    (fun p hp hpdvd ↦ by
+      have hp_cases : p = 3 ∨ p = 5 := by
+        have hle := Nat.le_of_dvd (by decide) hpdvd
+        interval_cases p <;> first
+          | exact absurd hpdvd (by decide)
+          | exact absurd hp (by decide)
+          | simp
+      rcases hp_cases with rfl | rfl <;> decide)
+    (by decide)
+
 end Papers.arxiv_1205_4416

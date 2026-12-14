@@ -264,4 +264,103 @@ theorem lemma_5_9_prime {p : ℕ} [hp : Fact p.Prime] (hp2 : p ≠ 2)
     _ = 2 * ((p : ℝ) ^ (3 / 4 : ℝ) / (p : ℝ) ^ 2) := by ring
     _ = 2 * (p : ℝ) ^ (-(5 / 4 : ℝ)) := by rw [hpow_eq]
 
+/-- **Lemma 5.9 (Odd Squarefree Modulus, $a = a'$, `eq:modBndaEqAp`, `Apoll19.tex:2811`)**:
+For any odd squarefree $q \ge 1$ with $\gcd(u_0 C C' a, q) = 1$,
+$\gcd\big(f(m,-n) - f'(m',-n'), q\big) = 1$, and
+$AC - B^2 \equiv A'C' - (B')^2 \equiv a^2 \pmod p$ at every prime $p \mid q$,
+$$
+|\mathcal{S}(q, q, f, f', n, m, n', m'; u_0)| \le 2^{\omega(q)} q^{-5/4}.
+$$ -/
+theorem lemma_5_9_squarefree {q : ℕ} (hq : 1 ≤ q) (hq_odd : Odd q) (hq_sf : Squarefree q)
+    (A B C A' B' C' a n m n' m' u₀ : ℤ)
+    (hu : Nat.Coprime u₀.natAbs q) (hC : Nat.Coprime C.natAbs q) (hC' : Nat.Coprime C'.natAbs q)
+    (ha : Nat.Coprime a.natAbs q)
+    (hdisc : ∀ p : ℕ, p.Prime → p ∣ q →
+      ((A * C - B ^ 2 : ℤ) : ZMod p) = (a : ZMod p) ^ 2)
+    (hdisc' : ∀ p : ℕ, p.Prime → p ∣ q →
+      ((A' * C' - B' ^ 2 : ℤ) : ZMod p) = (a : ZMod p) ^ 2)
+    (hf_diff : Nat.Coprime
+      ((A * m ^ 2 - 2 * B * m * n + C * n ^ 2) -
+        (A' * m' ^ 2 - 2 * B' * m' * n' + C' * n' ^ 2)).natAbs q) :
+    ‖pairExpSum q q A B C a A' B' C' a n m n' m' u₀‖ ≤
+      (2 : ℝ) ^ q.primeFactors.card * (q : ℝ) ^ (-(5 / 4 : ℝ)) := by
+  induction q using Nat.strong_induction_on generalizing u₀ with
+  | ind q ih =>
+    by_cases hq1 : q = 1
+    · subst hq1
+      simp only [Nat.primeFactors_one, Finset.card_empty, pow_zero, Nat.cast_one,
+        Real.one_rpow, mul_one]
+      have hpair1 : pairExpSum 1 1 A B C a A' B' C' a n m n' m' u₀ = 1 := by
+        simp [pairExpSum, expSumQuad, addCharMod]
+      rw [hpair1, norm_one]
+    · have hq_gt1 : 1 < q := by omega
+      obtain ⟨p, hp, hp_dvd⟩ := Nat.exists_prime_and_dvd hq_gt1.ne'
+      have hp2 : p ≠ 2 := by
+        intro h2; subst h2
+        exact (Nat.not_odd_iff_even.mpr (even_iff_two_dvd.mpr hp_dvd)) hq_odd
+      let m_q := q / p
+      have hq_eq : q = p * m_q := (Nat.mul_div_cancel' hp_dvd).symm
+      have hm_pos : 1 ≤ m_q := Nat.div_pos (Nat.le_of_dvd hq hp_dvd) hp.pos
+      have hm_lt : m_q < q := Nat.div_lt_self hq (Nat.Prime.one_lt hp)
+      have hcop : Nat.Coprime p m_q := by
+        rw [hq_eq] at hq_sf
+        exact (Nat.squarefree_mul_iff.mp hq_sf).1
+      have hm_odd : Odd m_q := hq_odd.of_dvd_nat (hq_eq ▸ dvd_mul_left m_q p)
+      have hm_sf : Squarefree m_q := hq_sf.squarefree_of_dvd (hq_eq ▸ dvd_mul_left m_q p)
+      have : NeZero p := ⟨hp.ne_zero⟩
+      have : NeZero m_q := ⟨by omega⟩
+      have : Fact p.Prime := ⟨hp⟩
+      have hcop_pm : Nat.Coprime u₀.natAbs p := hu.coprime_dvd_right hp_dvd
+      have hcop_mm : Nat.Coprime u₀.natAbs m_q :=
+        hu.coprime_dvd_right (hq_eq ▸ dvd_mul_left m_q p)
+      have hu_p : (((m_q : ℤ) ^ 2 * u₀ : ℤ) : ZMod p) ≠ 0 := by
+        push_cast
+        refine mul_ne_zero (pow_ne_zero 2 ?_) ?_
+        · rw [Ne, ZMod.natCast_eq_zero_iff]
+          exact fun hdvd ↦ hp.not_dvd_one (hcop.symm.gcd_eq_one ▸ Nat.dvd_gcd hdvd (dvd_refl p))
+        · rw [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd]
+          intro hdvd
+          have hdvd_nat : p ∣ u₀.natAbs := Int.natCast_dvd.mp hdvd
+          exact hp.not_dvd_one (hcop_pm.gcd_eq_one ▸ Nat.dvd_gcd hdvd_nat (dvd_refl p))
+      have hu_m : Nat.Coprime ((p : ℤ) ^ 2 * u₀).natAbs m_q := by
+        rw [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast]
+        exact (hcop.pow_left 2).mul_left hcop_mm
+      have zmod_ne_of_coprime : ∀ z : ℤ, Nat.Coprime z.natAbs q → (z : ZMod p) ≠ 0 := by
+        intro z hz hdvd
+        rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at hdvd
+        exact hp.not_dvd_one ((hz.coprime_dvd_right hp_dvd).gcd_eq_one ▸
+          Nat.dvd_gcd (Int.natCast_dvd.mp hdvd) (dvd_refl p))
+      have hp_bnd := lemma_5_9_prime hp2 A B C A' B' C' a n m n' m' ((m_q : ℤ) ^ 2 * u₀)
+        hu_p (zmod_ne_of_coprime C hC) (zmod_ne_of_coprime C' hC') (zmod_ne_of_coprime a ha)
+        (hdisc p hp hp_dvd) (hdisc' p hp hp_dvd) (zmod_ne_of_coprime _ hf_diff)
+      have hm_bnd := ih m_q hm_lt hm_pos hm_odd hm_sf ((p : ℤ) ^ 2 * u₀) hu_m
+        (hC.coprime_dvd_right (hq_eq ▸ dvd_mul_left m_q p))
+        (hC'.coprime_dvd_right (hq_eq ▸ dvd_mul_left m_q p))
+        (ha.coprime_dvd_right (hq_eq ▸ dvd_mul_left m_q p))
+        (fun r hr hr_dvd ↦ hdisc r hr (hr_dvd.trans (hq_eq ▸ dvd_mul_left m_q p)))
+        (fun r hr hr_dvd ↦ hdisc' r hr (hr_dvd.trans (hq_eq ▸ dvd_mul_left m_q p)))
+        (hf_diff.coprime_dvd_right (hq_eq ▸ dvd_mul_left m_q p))
+      have hmult := pairExpSum_mul_coprime A B C a A' B' C' a n m n' m' u₀ hcop
+      rw [hq_eq, hmult, norm_mul]
+      have hpf_card : (p * m_q).primeFactors.card = 1 + m_q.primeFactors.card := by
+        rw [Nat.Coprime.primeFactors_mul hcop, Finset.card_union_of_disjoint,
+          hp.primeFactors, Finset.card_singleton]
+        rw [Finset.disjoint_left]
+        intro x hx hx'
+        rw [hp.primeFactors, Finset.mem_singleton] at hx
+        rw [hx] at hx'
+        exact hp.not_dvd_one (hcop.gcd_eq_one ▸
+          Nat.dvd_gcd (dvd_refl p) (Nat.dvd_of_mem_primeFactors hx'))
+      have hpow_m : ((p * m_q : ℕ) : ℝ) ^ (-(5 / 4 : ℝ)) =
+          (p : ℝ) ^ (-(5 / 4 : ℝ)) * (m_q : ℝ) ^ (-(5 / 4 : ℝ)) := by
+        rw [Nat.cast_mul, Real.mul_rpow (Nat.cast_nonneg _) (Nat.cast_nonneg _)]
+      rw [hpf_card, pow_add, pow_one, hpow_m]
+      have hmul_bnd := mul_le_mul hp_bnd hm_bnd (norm_nonneg _) (by positivity)
+      calc ‖pairExpSum p p A B C a A' B' C' a n m n' m' ((m_q : ℤ) ^ 2 * u₀)‖ *
+            ‖pairExpSum m_q m_q A B C a A' B' C' a n m n' m' ((p : ℤ) ^ 2 * u₀)‖
+          ≤ (2 * (p : ℝ) ^ (-(5 / 4 : ℝ))) *
+              ((2 : ℝ) ^ m_q.primeFactors.card * (m_q : ℝ) ^ (-(5 / 4 : ℝ))) := hmul_bnd
+        _ = 2 * (2 : ℝ) ^ m_q.primeFactors.card *
+              ((p : ℝ) ^ (-(5 / 4 : ℝ)) * (m_q : ℝ) ^ (-(5 / 4 : ℝ))) := by ring
+
 end Papers.arxiv_1205_4416
