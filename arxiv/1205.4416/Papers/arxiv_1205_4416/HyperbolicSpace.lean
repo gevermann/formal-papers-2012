@@ -775,4 +775,35 @@ theorem sl2NormSq_le_of_h3Dist_basepoint_le (g : SpecialLinearGroup (Fin 2) ℂ)
     (exp_h3Dist_basepoint_bounds g).1.trans (Real.exp_le_exp.mpr h)
   linarith
 
+/-- Inversion symmetry $d(g^{-1} \cdot j, j) = d(g \cdot j, j)$. -/
+theorem h3Dist_basepoint_inv (g : SpecialLinearGroup (Fin 2) ℂ) :
+    h3Dist (h3Act g⁻¹ h3Basepoint) h3Basepoint = h3Dist (h3Act g h3Basepoint) h3Basepoint := by
+  simp only [h3Dist, h3CoshDist_basepoint, sl2NormSq_inv]
+
+/-- Subadditivity $d((g_1 g_2) \cdot j, j) \le d(g_1 \cdot j, j) + d(g_2 \cdot j, j)$ for the
+hyperbolic orbital length on $\mathrm{SL}_2(\mathbb{C})$. -/
+theorem h3Dist_basepoint_mul_le (g₁ g₂ : SpecialLinearGroup (Fin 2) ℂ) :
+    h3Dist (h3Act (g₁ * g₂) h3Basepoint) h3Basepoint ≤
+      h3Dist (h3Act g₁ h3Basepoint) h3Basepoint + h3Dist (h3Act g₂ h3Basepoint) h3Basepoint := by
+  rw [h3Act_mul]
+  calc h3Dist (h3Act g₁ (h3Act g₂ h3Basepoint)) h3Basepoint
+      ≤ h3Dist (h3Act g₁ (h3Act g₂ h3Basepoint)) (h3Act g₁ h3Basepoint) +
+          h3Dist (h3Act g₁ h3Basepoint) h3Basepoint :=
+        h3Dist_triangle _ (h3Act g₁ h3Basepoint) _
+    _ = h3Dist (h3Act g₂ h3Basepoint) h3Basepoint + h3Dist (h3Act g₁ h3Basepoint) h3Basepoint := by
+        rw [h3Dist_h3Act]
+    _ = h3Dist (h3Act g₁ h3Basepoint) h3Basepoint + h3Dist (h3Act g₂ h3Basepoint) h3Basepoint :=
+        add_comm _ _
+
+/-- Reverse triangle inequality
+$|d((g_1 g_2) \cdot j, j) - d(g_2 \cdot j, j)| \le d(g_1 \cdot j, j)$. -/
+theorem abs_h3Dist_basepoint_mul_sub_le (g₁ g₂ : SpecialLinearGroup (Fin 2) ℂ) :
+    |h3Dist (h3Act (g₁ * g₂) h3Basepoint) h3Basepoint -
+      h3Dist (h3Act g₂ h3Basepoint) h3Basepoint| ≤
+      h3Dist (h3Act g₁ h3Basepoint) h3Basepoint := by
+  have h1 := h3Dist_basepoint_mul_le g₁ g₂
+  have h2 := h3Dist_basepoint_mul_le g₁⁻¹ (g₁ * g₂)
+  rw [← mul_assoc, inv_mul_cancel, one_mul, h3Dist_basepoint_inv] at h2
+  exact abs_sub_le_iff.mpr ⟨by linarith, by linarith⟩
+
 end Papers.arxiv_1205_4416
