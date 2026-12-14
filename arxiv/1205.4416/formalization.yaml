@@ -113,6 +113,12 @@ status:
     - declaration: "Papers.arxiv_1205_4416.minorArc_dyadic_assembly"
       file: "Papers/arxiv_1205_4416/MinorArcDispersion.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_4_3_small_q"
+      file: "Papers/arxiv_1205_4416/MainTheoremPipeline.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.thm_1_2_circle_method_pipeline"
+      file: "Papers/arxiv_1205_4416/MainTheoremPipeline.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.h3Dist_h3Act"
       file: "Papers/arxiv_1205_4416/HyperbolicSpace.lean"
       sorry_count: 0

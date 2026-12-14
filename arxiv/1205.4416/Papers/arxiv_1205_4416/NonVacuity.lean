@@ -19,6 +19,7 @@ public import Papers.arxiv_1205_4416.FourierCircleMethod
 public import Papers.arxiv_1205_4416.HyperbolicSpace
 public import Papers.arxiv_1205_4416.InfiniteVolumeCounting
 public import Papers.arxiv_1205_4416.LocalAnalysis
+public import Papers.arxiv_1205_4416.MainTheoremPipeline
 public import Papers.arxiv_1205_4416.MinorArcDispersion
 public import Papers.arxiv_1205_4416.SingularSeries
 public import Papers.arxiv_1205_4416.SpectralTransference
@@ -336,5 +337,34 @@ example : (1 : ℝ) + ∑ j ∈ ({1, 2} : Finset ℕ), (j : ℝ) ≤
     2 + ∑ j ∈ ({1, 2} : Finset ℕ), ((j : ℝ) + 1) :=
   minorArc_dyadic_assembly ({1, 2} : Finset ℕ) 1 (fun j ↦ (j : ℝ)) 2 (fun j ↦ (j : ℝ) + 1)
     (by norm_num) (fun _ _ ↦ by linarith)
+
+-- Witness for Lemma 4.3 (small-q) & End-to-End Circle-Method Pipeline
+example :
+    ∑ _g₁ ∈ ({0} : Finset ℕ), ∑ _g₂ ∈ ({0} : Finset ℕ).filter (fun _ ↦ True), (1 : ℝ) ≤
+      1 * 1 * (1 / 2 * (1 ^ (1 : ℝ) * 1 ^ (1 : ℝ)) +
+        1 * 2 * (1 ^ (1 : ℝ) * 1 ^ (0 : ℝ))) :=
+  lemma_4_3_small_q ({0} : Finset ℕ) ({0} : Finset ℕ) (fun _ _ ↦ True) (fun _ _ ↦ 1)
+    2 1 1 1 0 1 1 1 1 (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (fun _ _ ↦ by norm_num) (fun _ _ _ _ ↦ by norm_num)
+
+example :
+    ((({1, 2} : Finset ℕ).filter (fun _n ↦ (10 : ℝ) = 0)).card : ℝ) ≤
+      2 * (1 * 10 ^ (1 : ℝ) * 1 ^ 2 / 1) /
+        (2 * 1 * (1 * (4 : ℝ) ^ (-(0 : ℝ))) * 10 ^ ((1 : ℝ) - 1)) +
+      (4 * 1 / (1 * 1) ^ 2) * (4 : ℝ) ^ (1 - (1 : ℝ) + 2 * 0) +
+      (1 / ((1 / 2) * 1)) * ((10 * 1 ^ 2) / 1) * (4 : ℝ) ^ (0 : ℝ) :=
+  thm_1_2_circle_method_pipeline 4 (by decide) 10 1 1 1 0 1 1 1 1 1
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (fun _ ↦ 10) (fun _ ↦ 10) (fun _ ↦ 10) (fun _ ↦ 10) (fun _ ↦ 0) (fun _ ↦ 1)
+    {1, 2} (fun n hn ↦ by simp only [Finset.mem_insert, Finset.mem_singleton] at hn; omega)
+    (fun _ ↦ by norm_num) (fun _ _ ↦ by norm_num) (fun _ _ ↦ by norm_num)
+    (by simp only [sub_self, abs_zero, Finset.sum_const_zero, one_mul,
+      one_pow, Real.rpow_one, div_one]; norm_num)
+    (by simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+      Finset.sum_const_zero, Nat.cast_ofNat, one_mul, sub_self, mul_zero, Real.rpow_zero,
+      mul_one]; positivity)
+    (by simp only [sub_self, abs_zero, Finset.sum_const_zero, one_mul, one_pow,
+      Real.rpow_one, div_one]; norm_num)
 
 end Papers.arxiv_1205_4416
