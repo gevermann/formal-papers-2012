@@ -716,4 +716,8 @@ example : ∑ x ∈ (∅ : Finset (ℕ × ℕ × ℕ × ℕ × ℕ)), (1 : ℝ) 
     (by norm_num) (by norm_num) (fun _ h ↦ absurd h (Finset.notMem_empty _))
     (fun _ h ↦ absurd h (Finset.notMem_empty _)) (fun _ _ _ _ ↦ by simp)
 
+example : inVarjuGamma12Prod 5 (72 + 768 ^ 8) (varjuG1Bar 5) :=
+  inVarjuAk_to_inVarjuGamma12Prod_of_odd (q := 5) (by decide) (72 + 768 ^ 8) (varjuG1Bar 5)
+    (lemma_A_4_generation 5 (by decide) (varjuG1 5) (varjuG1Bar 5).prop)
+
 end Papers.arxiv_1205_4416
