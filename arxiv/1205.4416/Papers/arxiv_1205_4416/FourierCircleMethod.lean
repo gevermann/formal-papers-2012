@@ -472,6 +472,28 @@ theorem hatFuncFT_neg (y : ℝ) : hatFuncFT (-y) = hatFuncFT y := by
   · exact absurd (neg_eq_zero.mpr h2) h1
   · rw [mul_neg, Real.sin_neg, neg_div_neg_eq]
 
+/-- Upper bound $\hat{\mathfrak{t}}(y) \le 1$ for all $y \in \mathbb{R}$. -/
+theorem hatFuncFT_le_one (y : ℝ) : hatFuncFT y ≤ 1 := by
+  dsimp only [hatFuncFT]
+  split_ifs with hy
+  · exact le_rfl
+  · have hpiy : Real.pi * y ≠ 0 := mul_ne_zero Real.pi_ne_zero hy
+    have hsin : |Real.sin (Real.pi * y)| ≤ |Real.pi * y| := Real.abs_sin_le_abs
+    have hdiv : |Real.sin (Real.pi * y) / (Real.pi * y)| ≤ 1 := by
+      rw [abs_div, div_le_one (abs_pos.mpr hpiy)]
+      exact hsin
+    have hsq : (Real.sin (Real.pi * y) / (Real.pi * y)) ^ 2 ≤ 1 ^ 2 := by
+      rw [← sq_abs]
+      exact sq_le_sq' (by linarith [abs_nonneg (Real.sin (Real.pi * y) / (Real.pi * y))]) hdiv
+    linarith
+
+/-- Quadratic decay $\hat{\mathfrak{t}}(y) \le (\pi y)^{-2}$ for $y \neq 0$. -/
+theorem hatFuncFT_decay {y : ℝ} (hy : y ≠ 0) :
+    hatFuncFT y ≤ 1 / (Real.pi * y) ^ 2 := by
+  dsimp only [hatFuncFT]
+  simp only [hy, ↓reduceIte, div_pow]
+  exact div_le_div_of_nonneg_right (Real.sin_sq_le_one _) (sq_nonneg _)
+
 private lemma hatFunc_integral_one :
     ∫ x in (-1 : ℝ)..1, hatFunc x = 1 := by
   have hsplit : ∫ x in (-1 : ℝ)..1, hatFunc x =

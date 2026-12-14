@@ -71,6 +71,12 @@ status:
     - declaration: "Papers.arxiv_1205_4416.hatFunc_fourierTransform"
       file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.hatFuncFT_le_one"
+      file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.hatFuncFT_decay"
+      file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.minorArc_L2_le"
       file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
       sorry_count: 0

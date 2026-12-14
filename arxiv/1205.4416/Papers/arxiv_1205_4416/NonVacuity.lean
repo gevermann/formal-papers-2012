@@ -558,4 +558,7 @@ example :
     (fun _ _ _ _ ↦ intervalIntegrable_const)
     (fun _ _ _ _ _ _ ↦ by norm_num; positivity)
 
+example : hatFuncFT 1 ≤ 1 ∧ hatFuncFT 1 ≤ 1 / (Real.pi * 1) ^ 2 :=
+  ⟨hatFuncFT_le_one 1, hatFuncFT_decay one_ne_zero⟩
+
 end Papers.arxiv_1205_4416
