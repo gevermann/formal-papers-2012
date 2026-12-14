@@ -548,4 +548,14 @@ example :
     (by simp)
     (by simp)
 
+example :
+    ∑ q ∈ Finset.Ico 1 3,
+      ∑ _r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ _β in (-1 / 2 : ℝ)..(1 / 2 : ℝ), ‖(0 : ℂ)‖ ^ 2 ≤
+      2 * (1 : ℝ) ^ 2 * ((3 : ℕ) : ℝ) * (1 : ℝ) ^ 4 * ((2 : ℝ) / 1) * (1 : ℝ) ^ 2 :=
+  thm_7_1_IQ0_inner 3 (fun _ _ _ ↦ 0) 1 1 2 1 1
+    (by norm_num) (by norm_num)
+    (fun _ _ _ _ ↦ intervalIntegrable_const)
+    (fun _ _ _ _ _ _ ↦ by norm_num; positivity)
+
 end Papers.arxiv_1205_4416

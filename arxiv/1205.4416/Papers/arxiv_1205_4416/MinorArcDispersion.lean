@@ -372,4 +372,83 @@ theorem minorArc_pairExpSum_dispersion {ι : Type*} (F : Finset ι)
   have hw_nn : 0 ≤ ‖w f‖ * ‖w f'‖ := mul_nonneg (norm_nonneg _) (norm_nonneg _)
   exact mul_le_mul_of_nonneg_left h1 hw_nn
 
+/-- **Theorem 7.1 (`thm:IQ0` inner major-arc band, `Apoll19.tex:3941-3960`)**:
+For $|\beta| \le K_0 / N$, if
+$\|R(q, r, \beta)\| \le C (N / K_0) U^2 T^{\delta - 1} / \sqrt{q}$, then integrating over
+$\beta \in [-K_0/N, K_0/N]$ and summing over $(r, q) = 1$, $1 \le q < Q_0$ gives
+$$
+\sum_{q \in [1, Q_0)} \sum_{(r, q) = 1} \int_{-K_0/N}^{K_0/N} \|R(q, r, \beta)\|^2 \, d\beta
+  \le 2 C^2 Q_0 U^4 \frac{N}{K_0} T^{2(\delta - 1)}.
+$$ -/
+theorem thm_7_1_IQ0_inner (Q₀ : ℕ) (R : ℕ → ℕ → ℝ → ℂ)
+    (C U N K₀ Tdelta1 : ℝ)
+    (hN : 0 < N) (hK₀ : 0 < K₀)
+    (hR_int : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      IntervalIntegrable (fun β ↦ ‖R q r β‖ ^ 2) volume (-K₀ / N) (K₀ / N))
+    (hR_bnd : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ∀ β ∈ Set.Icc (-K₀ / N) (K₀ / N),
+        ‖R q r β‖ ≤ C * (N / K₀) * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ)) :
+    ∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (-K₀ / N)..(K₀ / N), ‖R q r β‖ ^ 2 ≤
+      2 * C ^ 2 * (Q₀ : ℝ) * U ^ 4 * (N / K₀) * Tdelta1 ^ 2 := by
+  have hle_end : -K₀ / N ≤ K₀ / N := by
+    have : 0 < K₀ / N := div_pos hK₀ hN
+    rw [neg_div]
+    linarith
+  have hterm : ∀ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (-K₀ / N)..(K₀ / N), ‖R q r β‖ ^ 2 ≤
+      2 * C ^ 2 * U ^ 4 * (N / K₀) * Tdelta1 ^ 2 := by
+    intro q hq
+    have hq1 : 1 ≤ q := (Finset.mem_Ico.mp hq).1
+    have hq_pos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr hq1
+    let M : ℝ := C ^ 2 * (N / K₀) ^ 2 * U ^ 4 * Tdelta1 ^ 2 / (q : ℝ)
+    have hper_r : ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (-K₀ / N)..(K₀ / N), ‖R q r β‖ ^ 2 ≤ M * (2 * (K₀ / N)) := by
+      intro r hr
+      have hdom : ∀ β ∈ Set.Icc (-K₀ / N) (K₀ / N), ‖R q r β‖ ^ 2 ≤ M := by
+        intro β hβ
+        have hb := hR_bnd q hq r hr β hβ
+        have hsq : ‖R q r β‖ ^ 2 ≤
+            (C * (N / K₀) * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ)) ^ 2 :=
+          sq_le_sq' (by linarith [norm_nonneg (R q r β)]) hb
+        have hsq_eq : (C * (N / K₀) * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ)) ^ 2 = M := by
+          dsimp [M]
+          rw [div_pow, Real.sq_sqrt hq_pos.le]
+          ring
+        linarith
+      have hmono := intervalIntegral.integral_mono_on hle_end (hR_int q hq r hr)
+        intervalIntegrable_const hdom
+      rw [intervalIntegral.integral_const, smul_eq_mul] at hmono
+      have hlen : K₀ / N - -K₀ / N = 2 * (K₀ / N) := by ring
+      rw [hlen] at hmono
+      linarith
+    have hcard_le : (((Finset.range q).filter (fun r ↦ Nat.Coprime r q)).card : ℝ) ≤ (q : ℝ) := by
+      exact_mod_cast (Finset.card_filter_le _ _).trans (by simp)
+    have hM_nn : 0 ≤ M * (2 * (K₀ / N)) := by
+      dsimp [M]; positivity
+    calc ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+          ∫ β in (-K₀ / N)..(K₀ / N), ‖R q r β‖ ^ 2
+        ≤ ∑ _r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q), M * (2 * (K₀ / N)) :=
+          Finset.sum_le_sum hper_r
+      _ = (((Finset.range q).filter (fun r ↦ Nat.Coprime r q)).card : ℝ) *
+            (M * (2 * (K₀ / N))) := by rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ (q : ℝ) * (M * (2 * (K₀ / N))) := by gcongr
+      _ = 2 * C ^ 2 * U ^ 4 * (N / K₀) * Tdelta1 ^ 2 := by
+          dsimp [M]; field_simp [hq_pos.ne', hN.ne', hK₀.ne']
+  have hIco_card : ((Finset.Ico 1 Q₀).card : ℝ) ≤ (Q₀ : ℝ) := by
+    rw [Nat.card_Ico]
+    exact_mod_cast Nat.sub_le Q₀ 1
+  have hterm_nn : 0 ≤ 2 * C ^ 2 * U ^ 4 * (N / K₀) * Tdelta1 ^ 2 := by positivity
+  calc ∑ q ∈ Finset.Ico 1 Q₀,
+        ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+          ∫ β in (-K₀ / N)..(K₀ / N), ‖R q r β‖ ^ 2
+      ≤ ∑ _q ∈ Finset.Ico 1 Q₀, 2 * C ^ 2 * U ^ 4 * (N / K₀) * Tdelta1 ^ 2 :=
+        Finset.sum_le_sum hterm
+    _ = ((Finset.Ico 1 Q₀).card : ℝ) * (2 * C ^ 2 * U ^ 4 * (N / K₀) * Tdelta1 ^ 2) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ (Q₀ : ℝ) * (2 * C ^ 2 * U ^ 4 * (N / K₀) * Tdelta1 ^ 2) := by gcongr
+    _ = 2 * C ^ 2 * (Q₀ : ℝ) * U ^ 4 * (N / K₀) * Tdelta1 ^ 2 := by ring
+
 end Papers.arxiv_1205_4416
