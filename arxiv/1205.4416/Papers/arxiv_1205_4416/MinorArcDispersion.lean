@@ -451,4 +451,76 @@ theorem thm_7_1_IQ0_inner (Q₀ : ℕ) (R : ℕ → ℕ → ℝ → ℂ)
     _ ≤ (Q₀ : ℝ) * (2 * C ^ 2 * U ^ 4 * (N / K₀) * Tdelta1 ^ 2) := by gcongr
     _ = 2 * C ^ 2 * (Q₀ : ℝ) * U ^ 4 * (N / K₀) * Tdelta1 ^ 2 := by ring
 
+/-- **Theorem 7.1 (`thm:IQ0` full symmetric bound, `Apoll19.tex:3905-3995`)**:
+Combining the inner band `[-K₀/N, K₀/N]` (`thm_7_1_IQ0_inner`) with the positive tail
+`[K₀/N, B q]` (`thm_7_1_IQ0_K0`) and symmetric negative tail `[-B q, -K₀/N]` (via `β ↦ -β`)
+yields the complete small-$q$ minor-arc $L^2$ bound
+$$
+\mathcal{I}_{Q_0, K_0} + \mathcal{I}_{Q_0} \le
+  4 C^2 Q_0 U^4 \frac{N}{K_0} T^{2(\delta - 1)}.
+$$ -/
+theorem thm_7_1_IQ0_full (Q₀ : ℕ) (R : ℕ → ℕ → ℝ → ℂ) (B : ℕ → ℝ)
+    (C U N K₀ Tdelta1 : ℝ)
+    (hN : 0 < N) (hK₀ : 0 < K₀)
+    (hB : ∀ q ∈ Finset.Ico 1 Q₀, K₀ / N ≤ B q)
+    (hR_int_in : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      IntervalIntegrable (fun β ↦ ‖R q r β‖ ^ 2) volume (-K₀ / N) (K₀ / N))
+    (hR_int_pos : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      IntervalIntegrable (fun β ↦ ‖R q r β‖ ^ 2) volume (K₀ / N) (B q))
+    (hR_int_neg : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      IntervalIntegrable (fun β ↦ ‖R q r β‖ ^ 2) volume (-B q) (-K₀ / N))
+    (hR_bnd_in : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ∀ β ∈ Set.Icc (-K₀ / N) (K₀ / N),
+        ‖R q r β‖ ≤ C * (N / K₀) * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ))
+    (hR_bnd_pos : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ∀ β ∈ Set.Icc (K₀ / N) (B q),
+        ‖R q r β‖ ≤ C * U ^ 2 * Tdelta1 / (Real.sqrt (q : ℝ) * β))
+    (hR_bnd_neg : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ∀ β ∈ Set.Icc (-B q) (-K₀ / N),
+        ‖R q r β‖ ≤ C * U ^ 2 * Tdelta1 / (Real.sqrt (q : ℝ) * (-β))) :
+    (∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (-K₀ / N)..(K₀ / N), ‖R q r β‖ ^ 2) +
+    (∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (K₀ / N)..(B q), ‖R q r β‖ ^ 2) +
+    (∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (-B q)..(-K₀ / N), ‖R q r β‖ ^ 2) ≤
+      4 * C ^ 2 * (Q₀ : ℝ) * U ^ 4 * (N / K₀) * Tdelta1 ^ 2 := by
+  have hin := thm_7_1_IQ0_inner Q₀ R C U N K₀ Tdelta1 hN hK₀ hR_int_in hR_bnd_in
+  have hpos := thm_7_1_IQ0_K0 Q₀ R B C U N K₀ Tdelta1 hN hK₀ hB hR_int_pos hR_bnd_pos
+  let Rneg : ℕ → ℕ → ℝ → ℂ := fun q r β ↦ R q r (-β)
+  have hneg_int : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      IntervalIntegrable (fun β ↦ ‖Rneg q r β‖ ^ 2) volume (K₀ / N) (B q) := by
+    intro q hq r hr
+    have h1 := IntervalIntegrable.comp_sub_left (hR_int_neg q hq r hr) 0
+    simpa [Rneg, zero_sub, neg_div, neg_neg] using h1.symm
+  have hneg_bnd : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ∀ β ∈ Set.Icc (K₀ / N) (B q),
+        ‖Rneg q r β‖ ≤ C * U ^ 2 * Tdelta1 / (Real.sqrt (q : ℝ) * β) := by
+    intro q hq r hr β hβ
+    have hβ' : -β ∈ Set.Icc (-B q) (-K₀ / N) := by
+      rw [Set.mem_Icc] at hβ ⊢
+      rw [neg_div]
+      exact ⟨by linarith, by linarith⟩
+    simpa [Rneg, neg_neg] using hR_bnd_neg q hq r hr (-β) hβ'
+  have hneg := thm_7_1_IQ0_K0 Q₀ Rneg B C U N K₀ Tdelta1 hN hK₀ hB hneg_int hneg_bnd
+  have hneg_eq :
+      (∑ q ∈ Finset.Ico 1 Q₀,
+        ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+          ∫ β in (-B q)..(-K₀ / N), ‖R q r β‖ ^ 2) =
+      (∑ q ∈ Finset.Ico 1 Q₀,
+        ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+          ∫ β in (K₀ / N)..(B q), ‖Rneg q r β‖ ^ 2) := by
+    refine Finset.sum_congr rfl fun q _ ↦ Finset.sum_congr rfl fun r _ ↦ ?_
+    have hc := intervalIntegral.integral_comp_neg (fun β ↦ ‖R q r (-β)‖ ^ 2)
+      (a := -B q) (b := -K₀ / N)
+    simp only [neg_neg, neg_div] at hc
+    rw [neg_div]
+    exact hc
+  rw [hneg_eq]
+  have hnonneg : 0 ≤ C ^ 2 * (Q₀ : ℝ) * U ^ 4 * (N / K₀) * Tdelta1 ^ 2 := by positivity
+  linarith [hin, hpos, hneg]
+
 end Papers.arxiv_1205_4416

@@ -158,6 +158,9 @@ status:
     - declaration: "Papers.arxiv_1205_4416.thm_7_1_IQ0_inner"
       file: "Papers/arxiv_1205_4416/MinorArcDispersion.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.thm_7_1_IQ0_full"
+      file: "Papers/arxiv_1205_4416/MinorArcDispersion.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.lemma_4_3_small_q"
       file: "Papers/arxiv_1205_4416/MainTheoremPipeline.lean"
       sorry_count: 0

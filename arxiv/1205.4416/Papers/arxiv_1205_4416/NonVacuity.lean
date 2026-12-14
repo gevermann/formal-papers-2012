@@ -561,4 +561,29 @@ example :
 example : hatFuncFT 1 ≤ 1 ∧ hatFuncFT 1 ≤ 1 / (Real.pi * 1) ^ 2 :=
   ⟨hatFuncFT_le_one 1, hatFuncFT_decay one_ne_zero⟩
 
+example :
+    (∑ _q ∈ Finset.Ico 1 3,
+      ∑ _r ∈ (Finset.range _q).filter (fun r ↦ Nat.Coprime r _q),
+        ∫ _β in (-1 / 2 : ℝ)..(1 / 2 : ℝ), ‖(0 : ℂ)‖ ^ 2) +
+    (∑ _q ∈ Finset.Ico 1 3,
+      ∑ _r ∈ (Finset.range _q).filter (fun r ↦ Nat.Coprime r _q),
+        ∫ _β in (1 / 2 : ℝ)..(1 : ℝ), ‖(0 : ℂ)‖ ^ 2) +
+    (∑ _q ∈ Finset.Ico 1 3,
+      ∑ _r ∈ (Finset.range _q).filter (fun r ↦ Nat.Coprime r _q),
+        ∫ _β in (-1 : ℝ)..(-1 / 2 : ℝ), ‖(0 : ℂ)‖ ^ 2) ≤
+      4 * (1 : ℝ) ^ 2 * ((3 : ℕ) : ℝ) * (1 : ℝ) ^ 4 * ((2 : ℝ) / 1) * (1 : ℝ) ^ 2 :=
+  thm_7_1_IQ0_full 3 (fun _ _ _ ↦ 0) (fun _ ↦ 1) 1 1 2 1 1
+    (by norm_num) (by norm_num)
+    (fun _ _ ↦ by norm_num)
+    (fun _ _ _ _ ↦ intervalIntegrable_const)
+    (fun _ _ _ _ ↦ intervalIntegrable_const)
+    (fun _ _ _ _ ↦ intervalIntegrable_const)
+    (fun _ _ _ _ _ _ ↦ by norm_num; positivity)
+    (fun _ _ _ _ β hβ ↦ by
+      have : 0 < β := by linarith [hβ.1]
+      simp only [norm_zero, one_mul, mul_one]; positivity)
+    (fun _ _ _ _ β hβ ↦ by
+      have : 0 < -β := by linarith [hβ.2]
+      simp only [norm_zero, one_mul, mul_one]; positivity)
+
 end Papers.arxiv_1205_4416
