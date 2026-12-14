@@ -8,6 +8,7 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 module
 
 public import Papers.arxiv_1205_4416.FourierCircleMethod
+public import Papers.arxiv_1205_4416.LocalAnalysis
 public import Papers.arxiv_1205_4416.MinorArcDispersion
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Tactic.Positivity
@@ -754,5 +755,57 @@ theorem prop_7_2_hatRfu_bound {q u q₀ u₀ : ℕ} (hq : 1 ≤ q) (hu : 1 ≤ u
           _ ≤ C_S * ((u : ℝ) / Real.sqrt (q : ℝ)) := mul_le_mul_of_nonneg_left hsqrt_le hC_S
     _ = C_box * C_J * C_S * (u : ℝ) / (Real.sqrt (q : ℝ) * |β| * T) := by
         field_simp [hu_pos.ne', hq_pos.ne', habs_pos.ne', hT.ne']
+
+/-- **Section 9 Diagonal Collision Bound from Proposition 5.14 (`thm:IQM`, `eq:eqeq`)**:
+Combines `prop_5_14` (bounding the number of colliding tuples $(f', m, n, m', n')$ with
+$a_{f'} = a$ and $f(m, -n) = f'(m', -n')$ by $C_{\mathrm{rep}} d(4a^2)(2M^2 + 6aM)$) with
+`norm_pairExpSum_le_card` to bound the diagonal pair-exponential sum over a collision set
+$S \subseteq \iota \times \{0,\dots,M-1\}^4$. -/
+theorem thm_9_1_diag_from_prop_5_14 {ι : Type*} (S : Finset (ι × ℕ × ℕ × ℕ × ℕ))
+    {q₀ u₀ : ℕ} (hq₀ : 1 ≤ q₀)
+    (A B C : ℤ) (a M : ℕ) (ha : 1 ≤ a) (hM : 1 ≤ M)
+    (hprim : Int.gcd A (Int.gcd B C) = 1) (hdisc : A * C - B ^ 2 = (a : ℤ) ^ 2)
+    (A' B' C' : ι → ℤ) (a_fn : ι → ℤ) (a_val : ℤ)
+    (w : ι × ℕ × ℕ × ℕ × ℕ → ℝ) (W_max C_rep : ℝ)
+    (hW_nn : 0 ≤ W_max) (hC_rep : 0 ≤ C_rep)
+    (hw : ∀ x ∈ S, 0 ≤ w x ∧ w x ≤ W_max)
+    (hS_sub : ∀ x ∈ S, x.2.1 < M ∧ x.2.2.1 < M)
+    (hfiber : ∀ m n : ℕ, m < M → n < M →
+      ((S.filter (fun x ↦ x.2.1 = m ∧ x.2.2.1 = n)).card : ℝ) ≤
+        C_rep * Real.sqrt (Nat.gcd (A * (m : ℤ) ^ 2 - 2 * B * (m : ℤ) * (n : ℤ) +
+          C * (n : ℤ) ^ 2).natAbs (4 * a ^ 2))) :
+    ∑ x ∈ S, w x *
+        ‖pairExpSum (q₀ * u₀) q₀ A B C a_val
+          (A' x.1) (B' x.1) (C' x.1) (a_fn x.1)
+          (x.2.1 : ℤ) (x.2.2.1 : ℤ) (x.2.2.2.1 : ℤ) (x.2.2.2.2 : ℤ) (u₀ : ℤ)‖ ≤
+      W_max * ((q₀ * u₀ : ℕ) : ℝ) *
+        (C_rep * ((4 * a ^ 2).divisors.card : ℝ) * (2 * (M : ℝ) ^ 2 + 6 * (a : ℝ) * (M : ℝ))) := by
+  have hterm : ∀ x ∈ S, w x *
+      ‖pairExpSum (q₀ * u₀) q₀ A B C a_val
+        (A' x.1) (B' x.1) (C' x.1) (a_fn x.1)
+        (x.2.1 : ℤ) (x.2.2.1 : ℤ) (x.2.2.2.1 : ℤ) (x.2.2.2.2 : ℤ) (u₀ : ℤ)‖ ≤
+      W_max * ((q₀ * u₀ : ℕ) : ℝ) := by
+    intro x hx
+    have hpb := norm_pairExpSum_le_card (q₀ * u₀) hq₀ A B C a_val
+      (A' x.1) (B' x.1) (C' x.1) (a_fn x.1)
+      (x.2.1 : ℤ) (x.2.2.1 : ℤ) (x.2.2.2.1 : ℤ) (x.2.2.2.2 : ℤ) (u₀ : ℤ)
+    exact mul_le_mul (hw x hx).2 hpb (norm_nonneg _) hW_nn
+  have hsum : ∑ x ∈ S, w x *
+      ‖pairExpSum (q₀ * u₀) q₀ A B C a_val
+        (A' x.1) (B' x.1) (C' x.1) (a_fn x.1)
+        (x.2.1 : ℤ) (x.2.2.1 : ℤ) (x.2.2.2.1 : ℤ) (x.2.2.2.2 : ℤ) (u₀ : ℤ)‖ ≤
+      (S.card : ℝ) * (W_max * ((q₀ * u₀ : ℕ) : ℝ)) := by
+    calc ∑ x ∈ S, w x *
+          ‖pairExpSum (q₀ * u₀) q₀ A B C a_val
+            (A' x.1) (B' x.1) (C' x.1) (a_fn x.1)
+            (x.2.1 : ℤ) (x.2.2.1 : ℤ) (x.2.2.2.1 : ℤ) (x.2.2.2.2 : ℤ) (u₀ : ℤ)‖
+        ≤ ∑ _x ∈ S, W_max * ((q₀ * u₀ : ℕ) : ℝ) := Finset.sum_le_sum hterm
+      _ = (S.card : ℝ) * (W_max * ((q₀ * u₀ : ℕ) : ℝ)) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+  have h514 := prop_5_14 S A B C a M ha hM hprim hdisc C_rep hC_rep hS_sub hfiber
+  have hpre : 0 ≤ W_max * ((q₀ * u₀ : ℕ) : ℝ) := by positivity
+  refine hsum.trans ?_
+  rw [mul_comm (S.card : ℝ)]
+  exact mul_le_mul_of_nonneg_left h514 hpre
 
 end Papers.arxiv_1205_4416
