@@ -1352,4 +1352,121 @@ theorem sum_gcd_Icc_le_divisors_mul {u₀ : ℕ} (hu₀ : 1 ≤ u₀) (L : ℕ) 
       ≤ ∑ _d ∈ u₀.divisors, L := Finset.sum_le_sum hterm
     _ = u₀.divisors.card * L := by rw [Finset.sum_const, smul_eq_mul]
 
+/-- **Sections 8–9 Off-Diagonal Pair-Sum Sum Bound (`Apoll19.tex`)**:
+For $q = q_0 u_0$ with $\gcd(q_0, u_0) = 1$, if $a : \iota \to \mathbb{Z}$ takes values with
+$|a(f') - a(f)| \le L$ and multiplicity $\le M_a$ on $F$, then
+$$\sum_{\substack{f, f' \in F \\ a(f) \neq a(f')}} |\mathcal{S}(q_0 u_0, q_0, f, f'; u_0)| \le
+  2 |F| M_a q_0 d(u_0) L.$$ -/
+theorem offdiag_pairExpSum_sum_le {ι : Type*} (F : Finset ι)
+    {q₀ u₀ : ℕ} (hq₀ : 1 ≤ q₀) (hu₀ : 1 ≤ u₀) (hcop : Nat.Coprime q₀ u₀)
+    (A B C a n m : ι → ℤ) (L M_a : ℕ)
+    (hdiff : ∀ f ∈ F, ∀ f' ∈ F, (a f' - a f).natAbs ≤ L)
+    (hmult : ∀ a₀ : ℤ, (F.filter (fun f ↦ a f = a₀)).card ≤ M_a) :
+    ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
+      ‖pairExpSum (q₀ * u₀) q₀ (A p.1) (B p.1) (C p.1) (a p.1)
+        (A p.2) (B p.2) (C p.2) (a p.2) (n p.1) (m p.1) (n p.2) (m p.2) (u₀ : ℤ)‖ ≤
+      2 * (F.card : ℝ) * (M_a : ℝ) * (q₀ : ℝ) * (u₀.divisors.card : ℝ) * (L : ℝ) := by
+  classical
+  have h1 :
+      ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
+        ‖pairExpSum (q₀ * u₀) q₀ (A p.1) (B p.1) (C p.1) (a p.1)
+          (A p.2) (B p.2) (C p.2) (a p.2) (n p.1) (m p.1) (n p.2) (m p.2) (u₀ : ℤ)‖ ≤
+      ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
+        (q₀ : ℝ) * (Nat.gcd u₀ (a p.2 - a p.1).natAbs : ℝ) := by
+    refine Finset.sum_le_sum fun p _ ↦ ?_
+    exact norm_pairExpSum_mul_coprime_le hq₀ hu₀ hcop _ _ _ _ _ _ _ _ _ _ _ _
+  have hrew :
+      (∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
+        (q₀ : ℝ) * (Nat.gcd u₀ (a p.2 - a p.1).natAbs : ℝ)) =
+      (q₀ : ℝ) * ∑ f ∈ F, ∑ f' ∈ F.filter (fun f' ↦ a f ≠ a f'),
+        (Nat.gcd u₀ (a f' - a f).natAbs : ℝ) := by
+    rw [Finset.mul_sum]
+    rw [Finset.sum_filter, Finset.sum_product]
+    refine Finset.sum_congr rfl fun f _ ↦ ?_
+    rw [Finset.mul_sum, Finset.sum_filter]
+  have hper_f : ∀ f ∈ F,
+      ∑ f' ∈ F.filter (fun f' ↦ a f ≠ a f'), (Nat.gcd u₀ (a f' - a f).natAbs : ℝ) ≤
+        2 * (M_a : ℝ) * (u₀.divisors.card : ℝ) * (L : ℝ) := by
+    intro f hf
+    let S_f := F.filter (fun f' ↦ a f ≠ a f')
+    have hpart : S_f = (Finset.Icc 1 L).biUnion (fun k ↦
+        S_f.filter (fun f' ↦ (a f' - a f).natAbs = k)) := by
+      ext f'
+      simp only [Finset.mem_biUnion, Finset.mem_filter, Finset.mem_Icc, S_f]
+      constructor
+      · rintro ⟨hf', hne⟩
+        have hpos : 1 ≤ (a f' - a f).natAbs := by
+          have : a f' - a f ≠ 0 := sub_ne_zero.mpr hne.symm
+          exact Int.natAbs_pos.mpr this
+        exact ⟨(a f' - a f).natAbs, ⟨hpos, hdiff f hf f' hf'⟩, ⟨hf', hne⟩, rfl⟩
+      · rintro ⟨_, _, ⟨hf', hne⟩, _⟩
+        exact ⟨hf', hne⟩
+    have hdisj : Set.PairwiseDisjoint (Finset.Icc 1 L : Set ℕ)
+        (fun k ↦ S_f.filter (fun f' ↦ (a f' - a f).natAbs = k)) := by
+      intro k₁ _ k₂ _ hne
+      dsimp only [Function.onFun]
+      rw [Finset.disjoint_left]
+      intro f' h1 h2
+      rw [Finset.mem_filter] at h1 h2
+      exact hne (h1.2.symm.trans h2.2)
+    have hfiber : ∀ k ∈ Finset.Icc 1 L,
+        (S_f.filter (fun f' ↦ (a f' - a f).natAbs = k)).card ≤ 2 * M_a := by
+      intro k _
+      have hsub : S_f.filter (fun f' ↦ (a f' - a f).natAbs = k) ⊆
+          F.filter (fun f' ↦ a f' = a f + (k : ℤ)) ∪
+          F.filter (fun f' ↦ a f' = a f - (k : ℤ)) := by
+        intro f' hf'
+        rw [Finset.mem_filter] at hf'
+        have hf'_F : f' ∈ F := (Finset.mem_filter.mp hf'.1).1
+        have hnat : (a f' - a f).natAbs = k := hf'.2
+        rcases Int.natAbs_eq (a f' - a f) with hpos | hneg
+        · rw [hnat] at hpos
+          exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hf'_F, by linarith⟩)
+        · rw [hnat] at hneg
+          exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hf'_F, by linarith⟩)
+      calc (S_f.filter (fun f' ↦ (a f' - a f).natAbs = k)).card
+          ≤ (F.filter (fun f' ↦ a f' = a f + (k : ℤ)) ∪
+              F.filter (fun f' ↦ a f' = a f - (k : ℤ))).card := Finset.card_le_card hsub
+        _ ≤ (F.filter (fun f' ↦ a f' = a f + (k : ℤ))).card +
+              (F.filter (fun f' ↦ a f' = a f - (k : ℤ))).card := Finset.card_union_le _ _
+        _ ≤ M_a + M_a := add_le_add (hmult _) (hmult _)
+        _ = 2 * M_a := by ring
+    calc ∑ f' ∈ S_f, (Nat.gcd u₀ (a f' - a f).natAbs : ℝ)
+        = ∑ k ∈ Finset.Icc 1 L,
+            ∑ f' ∈ S_f.filter (fun f' ↦ (a f' - a f).natAbs = k),
+              (Nat.gcd u₀ (a f' - a f).natAbs : ℝ) := by
+          conv_lhs => rw [hpart]
+          exact Finset.sum_biUnion hdisj
+      _ = ∑ k ∈ Finset.Icc 1 L,
+            ((S_f.filter (fun f' ↦ (a f' - a f).natAbs = k)).card : ℝ) *
+              (Nat.gcd u₀ k : ℝ) := by
+          refine Finset.sum_congr rfl fun k _ ↦ ?_
+          have hcon : ∑ f' ∈ S_f.filter (fun f' ↦ (a f' - a f).natAbs = k),
+              (Nat.gcd u₀ (a f' - a f).natAbs : ℝ) =
+              ∑ _f' ∈ S_f.filter (fun f' ↦ (a f' - a f).natAbs = k),
+                (Nat.gcd u₀ k : ℝ) := by
+            refine Finset.sum_congr rfl fun f' hf' ↦ ?_
+            rw [(Finset.mem_filter.mp hf').2]
+          rw [hcon, Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ∑ k ∈ Finset.Icc 1 L, (2 * (M_a : ℝ)) * (Nat.gcd u₀ k : ℝ) := by
+          refine Finset.sum_le_sum fun k hk ↦ ?_
+          gcongr
+          exact_mod_cast hfiber k hk
+      _ = 2 * (M_a : ℝ) * ((∑ k ∈ Finset.Icc 1 L, Nat.gcd u₀ k : ℕ) : ℝ) := by
+          rw [← Finset.mul_sum, Nat.cast_sum]
+      _ ≤ 2 * (M_a : ℝ) * ((u₀.divisors.card * L : ℕ) : ℝ) := by
+          gcongr
+          exact_mod_cast sum_gcd_Icc_le_divisors_mul hu₀ L
+      _ = 2 * (M_a : ℝ) * (u₀.divisors.card : ℝ) * (L : ℝ) := by
+          push_cast; ring
+  calc ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
+        ‖pairExpSum (q₀ * u₀) q₀ (A p.1) (B p.1) (C p.1) (a p.1)
+          (A p.2) (B p.2) (C p.2) (a p.2) (n p.1) (m p.1) (n p.2) (m p.2) (u₀ : ℤ)‖
+      ≤ (q₀ : ℝ) * ∑ f ∈ F, ∑ f' ∈ F.filter (fun f' ↦ a f ≠ a f'),
+          (Nat.gcd u₀ (a f' - a f).natAbs : ℝ) := h1.trans_eq hrew
+    _ ≤ (q₀ : ℝ) * ∑ _f ∈ F, (2 * (M_a : ℝ) * (u₀.divisors.card : ℝ) * (L : ℝ)) := by
+          refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum hper_f) (Nat.cast_nonneg _)
+    _ = 2 * (F.card : ℝ) * (M_a : ℝ) * (q₀ : ℝ) * (u₀.divisors.card : ℝ) * (L : ℝ) := by
+          rw [Finset.sum_const, nsmul_eq_mul]; ring
+
 end Papers.arxiv_1205_4416
