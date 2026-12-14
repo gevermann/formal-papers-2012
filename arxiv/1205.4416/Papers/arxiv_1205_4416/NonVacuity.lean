@@ -817,4 +817,10 @@ example : ‖(0 : ℂ) - (1 / (1 : ℂ)) * 0‖ ≤
     0 0 0 0 (by simp) (by simp) (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp)
     (fun _ _ _ ↦ by simp)
 
+example : ∃ g : Matrix.SpecialLinearGroup (Fin 2) ℂ,
+    |((xiMat 1 0 0 1 *ᵥ (fun _ : Fin 4 ↦ (1 : ℤ))) 3 : ℝ)| ≤
+      (∑ i : Fin 4, |(((fun _ : Fin 4 ↦ (1 : ℤ)) i) : ℝ)|) *
+        (9 * Real.exp (h3Dist (h3Act g h3Basepoint) h3Basepoint) + 1) :=
+  ⟨_, xiMat_curvature_le_exp_h3Dist 1 0 0 1 (by norm_num) (fun _ ↦ 1)⟩
+
 end Papers.arxiv_1205_4416
