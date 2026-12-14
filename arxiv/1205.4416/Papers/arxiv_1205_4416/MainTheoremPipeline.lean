@@ -1121,4 +1121,85 @@ theorem lemma_4_3_small_q_from_threeRange {Γ Γ₁ Γ₀ : Type*} [DecidableEq 
       _ ≤ (C₀ * T₂ ^ δ) / q ^ 2 := div_le_div_of_nonneg_left (by positivity) hq2_pos hq_Iq
   linarith
 
+/-- **Lemma 4.3 (`lem:spec3`, small-$q$ regime from Effective Hyperbolic Ball Counting)**:
+Composes `lemma_4_1_spec0_from_h3Ball` (hyperbolic ball shift smoothing + annulus bound) with
+`lemma_4_3_small_q` to derive the two-scale small-$q$ congruence counting bound directly from
+effective ball counting on $\mathrm{SL}_2(\mathbb{C})$. -/
+theorem lemma_4_3_small_q_from_h3Ball {Γ₁ Γ₀ : Type*}
+    (F₁ : Finset Γ₁) (G₀ : Finset Γ₀)
+    (satisfies : Γ₁ → Γ₀ → Prop) [∀ g₁, DecidablePred (satisfies g₁)]
+    (Γ_q Γ_1 : Γ₁ → Γ₀ → Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (g_q g_1 : Γ₁ → Γ₀ → ℝ → Matrix.SpecialLinearGroup (Fin 2) ℂ)
+    (w_q w_1 : Γ₁ → Γ₀ → Matrix.SpecialLinearGroup (Fin 2) ℂ → ℂ)
+    (N_q N_1 H_q H_1 : Γ₁ → Γ₀ → ℂ)
+    (I_q q T₁ R δ Θ₀ C₀ C₁ C₂ C_main C_err C_mix : ℝ)
+    (hq : 0 < q) (hIq : 1 ≤ I_q) (hq_Iq : q ^ 2 ≤ I_q)
+    (hT₁ : 0 < T₁) (hR : 1 ≤ R)
+    (hδ0 : 0 ≤ δ) (hδ2 : δ ≤ 2) (hΘ0 : 0 ≤ Θ₀) (hΘδ : Θ₀ < δ)
+    (hC₀ : 0 ≤ C₀) (hC₂ : 0 ≤ C₂) (hC_main : 0 ≤ C_main) (hC_err : 0 ≤ C_err) (hC_mix : 0 ≤ C_mix)
+    (hF₁ : (F₁.card : ℝ) ≤ C₁ * T₁ ^ δ)
+    (hcosets : ∀ g₁ ∈ F₁, ((G₀.filter (satisfies g₁)).card : ℝ) ≤ C₂ * q)
+    (hN1 : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁),
+      ‖N_1 g₁ g₂‖ ≤ C₀ * (Real.exp R) ^ δ)
+    (hw_q : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ g ∈ Γ_q g₁ g₂, ‖w_q g₁ g₂ g‖ ≤ 1)
+    (hw_1 : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ g ∈ Γ_1 g₁ g₂, ‖w_1 g₁ g₂ g‖ ≤ 1)
+    (hg_q : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ η : ℝ, 0 < η → η ≤ 1 →
+      h3Dist (h3Act (g_q g₁ g₂ η) h3Basepoint) h3Basepoint ≤ η)
+    (hg_1 : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ η : ℝ, 0 < η → η ≤ 1 →
+      h3Dist (h3Act (g_1 g₁ g₂ η) h3Basepoint) h3Basepoint ≤ η)
+    (hcount_q : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ r : ℝ, 0 ≤ r →
+      |(((Γ_q g₁ g₂).filter
+          (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (hcount_1 : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ r : ℝ, 0 ≤ r →
+      |(((Γ_1 g₁ g₂).filter
+          (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (hH_q : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), H_q g₁ g₂ = ∑ g ∈ Γ_q g₁ g₂,
+      if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R then w_q g₁ g₂ g else 0)
+    (hH_1 : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), H_1 g₁ g₂ = ∑ g ∈ Γ_1 g₁ g₂,
+      if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R then w_1 g₁ g₂ g else 0)
+    (hN_q : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ η : ℝ, 0 < η → η ≤ 1 →
+      N_q g₁ g₂ = ∑ g ∈ Γ_q g₁ g₂,
+        if h3Dist (h3Act (g_q g₁ g₂ η * g) h3Basepoint) h3Basepoint ≤ R then w_q g₁ g₂ g else 0)
+    (hN_1 : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ η : ℝ, 0 < η → η ≤ 1 →
+      N_1 g₁ g₂ = ∑ g ∈ Γ_1 g₁ g₂,
+        if h3Dist (h3Act (g_1 g₁ g₂ η * g) h3Basepoint) h3Basepoint ≤ R then w_1 g₁ g₂ g else 0)
+    (hmix : ∀ g₁ ∈ F₁, ∀ g₂ ∈ G₀.filter (satisfies g₁), ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ‖H_q g₁ g₂ - (1 / (I_q : ℂ)) * H_1 g₁ g₂‖ ≤
+        C_mix * (Real.exp R) ^ (δ - (δ - Θ₀)) * η ^ (-(10 : ℝ))) :
+    let Y : ℝ := Real.exp R
+    let ε : ℝ := δ - Θ₀
+    let C_bdry : ℝ := C_main * (Real.exp 2 + 1) * δ + 2 * C_err * Real.exp 2
+    ∑ g₁ ∈ F₁, ∑ g₂ ∈ G₀.filter (satisfies g₁), ‖N_q g₁ g₂‖ ≤
+      C₁ * C₂ * (C₀ / q * (T₁ ^ δ * Y ^ δ) +
+        (4 * C_bdry + C_mix) * q * (T₁ ^ δ * Y ^ (δ - ε / 11))) := by
+  intro Y ε C_bdry
+  have hY_pos : 0 < Y := Real.exp_pos R
+  have hC_bdry : 0 ≤ C_bdry := by positivity
+  refine lemma_4_3_small_q F₁ G₀ satisfies (fun g₁ g₂ ↦ ‖N_q g₁ g₂‖) q T₁ Y δ (δ - ε / 11)
+    C₀ C₁ C₂ (4 * C_bdry + C_mix) hq hT₁ hY_pos hC₀ hC₂ (by positivity) hF₁ hcosets ?_
+  intro g₁ hg₁ g₂ hg₂
+  have hspec := lemma_4_1_spec0_from_h3Ball (Γ_q g₁ g₂) (Γ_1 g₁ g₂) (g_q g₁ g₂) (g_1 g₁ g₂)
+    (w_q g₁ g₂) (w_1 g₁ g₂) I_q R δ Θ₀ C_main C_err C_mix hIq hR hδ0 hδ2 hΘ0 hΘδ
+    hC_main hC_err (hw_q g₁ hg₁ g₂ hg₂) (hw_1 g₁ hg₁ g₂ hg₂)
+    (hg_q g₁ hg₁ g₂ hg₂) (hg_1 g₁ hg₁ g₂ hg₂)
+    (hcount_q g₁ hg₁ g₂ hg₂) (hcount_1 g₁ hg₁ g₂ hg₂)
+    (N_q g₁ g₂) (N_1 g₁ g₂) (H_q g₁ g₂) (H_1 g₁ g₂)
+    (hH_q g₁ hg₁ g₂ hg₂) (hH_1 g₁ hg₁ g₂ hg₂)
+    (hN_q g₁ hg₁ g₂ hg₂) (hN_1 g₁ hg₁ g₂ hg₂) (hmix g₁ hg₁ g₂ hg₂)
+  have htri : ‖N_q g₁ g₂‖ ≤
+      ‖(1 / (I_q : ℂ)) * N_1 g₁ g₂‖ + ‖N_q g₁ g₂ - (1 / (I_q : ℂ)) * N_1 g₁ g₂‖ :=
+    norm_le_insert' _ _
+  have hmain : ‖(1 / (I_q : ℂ)) * N_1 g₁ g₂‖ ≤ C₀ * Y ^ δ / q ^ 2 := by
+    have hIq_pos : 0 < I_q := by linarith
+    have hq2_pos : 0 < q ^ 2 := by positivity
+    rw [norm_mul, one_div, norm_inv, Complex.norm_real, Real.norm_of_nonneg hIq_pos.le,
+      inv_mul_eq_div]
+    calc ‖N_1 g₁ g₂‖ / I_q
+        ≤ (C₀ * Y ^ δ) / I_q := div_le_div_of_nonneg_right (hN1 g₁ hg₁ g₂ hg₂) hIq_pos.le
+      _ ≤ (C₀ * Y ^ δ) / q ^ 2 := div_le_div_of_nonneg_left (by positivity) hq2_pos hq_Iq
+  dsimp only at hspec
+  linarith
+
 end Papers.arxiv_1205_4416
