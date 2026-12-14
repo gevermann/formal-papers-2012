@@ -996,4 +996,67 @@ theorem thm_7_1_IQ0_from_prop_7_2 {ι : Type*} (Q₀ U_nat : ℕ)
             Real.sqrt (q : ℝ) := by
           field_simp [hT.ne', hK₀.ne', hN.ne']
 
+/-- **Major-Arc Spike Partition Collapse**: Under $2 K_0 Q_0^2 \le N$, on any single major arc
+$(q, r)$ with $1 \le q < Q_0$, $\gcd(r, q) = 1$, and $\hat{\varphi}(\dots) \ne 0$, the sum of
+all major-arc hat spikes equals the $(q, r)$-term alone. -/
+theorem farey_majorArc_sum_eq_single {Q₀ q r : ℕ} {N K₀ θ : ℝ}
+    (hN : 0 < N) (hK₀ : 0 < K₀)
+    (hq : 1 ≤ q) (hqQ : q < Q₀) (hr : r < q) (hcr : Nat.Coprime r q)
+    (hdisj : 2 * K₀ * (Q₀ : ℝ) ^ 2 ≤ N)
+    (hsupp : hatFunc (N / K₀ * (θ - (r : ℝ) / (q : ℝ))) ≠ 0) :
+    (∑ q' ∈ Finset.Ico 1 Q₀,
+      ∑ r' ∈ (Finset.range q').filter (fun r' ↦ Nat.Coprime r' q'),
+        hatFunc (N / K₀ * (θ - (r' : ℝ) / (q' : ℝ)))) =
+      hatFunc (N / K₀ * (θ - (r : ℝ) / (q : ℝ))) := by
+  have hq_mem : q ∈ Finset.Ico 1 Q₀ := Finset.mem_Ico.mpr ⟨hq, hqQ⟩
+  have hr_mem : r ∈ (Finset.range q).filter (fun r' ↦ Nat.Coprime r' q) :=
+    Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hr, hcr⟩
+  rw [← Finset.add_sum_erase _ _ hq_mem]
+  have hrest_zero :
+      ∑ q' ∈ (Finset.Ico 1 Q₀).erase q,
+        ∑ r' ∈ (Finset.range q').filter (fun r' ↦ Nat.Coprime r' q'),
+          hatFunc (N / K₀ * (θ - (r' : ℝ) / (q' : ℝ))) = 0 := by
+    refine Finset.sum_eq_zero fun q' hq' ↦ ?_
+    have hq'_ne : q' ≠ q := (Finset.mem_erase.mp hq').1
+    have hq'_mem := Finset.mem_Ico.mp (Finset.mem_erase.mp hq').2
+    refine Finset.sum_eq_zero fun r' hr' ↦ ?_
+    have hcr' := (Finset.mem_filter.mp hr').2
+    exact farey_hatFunc_disjoint hN hK₀ hq hqQ hq'_mem.1 hq'_mem.2 hcr hcr'
+      (fun hpair ↦ hq'_ne ((Prod.ext_iff.mp hpair).1.symm)) hdisj hsupp
+  rw [hrest_zero, add_zero, ← Finset.add_sum_erase _ _ hr_mem]
+  have hinner_zero :
+      ∑ r' ∈ ((Finset.range q).filter (fun r' ↦ Nat.Coprime r' q)).erase r,
+        hatFunc (N / K₀ * (θ - (r' : ℝ) / (q : ℝ))) = 0 := by
+    refine Finset.sum_eq_zero fun r' hr' ↦ ?_
+    have hr'_ne : r' ≠ r := (Finset.mem_erase.mp hr').1
+    have hcr' := (Finset.mem_filter.mp (Finset.mem_erase.mp hr').2).2
+    exact farey_hatFunc_disjoint hN hK₀ hq hqQ hq hqQ hcr hcr'
+      (fun hpair ↦ hr'_ne ((Prod.ext_iff.mp hpair).2.symm)) hdisj hsupp
+  rw [hinner_zero, add_zero]
+
+/-- **Major-Arc Spike Bound**: Under $2 K_0 Q_0^2 \le N$, the sum of all hat-function major-arc
+spikes is bounded between $0$ and $1$ everywhere on $\mathbb{R}$. -/
+theorem farey_majorArc_sum_le_one {Q₀ : ℕ} {N K₀ θ : ℝ}
+    (hN : 0 < N) (hK₀ : 0 < K₀) (hdisj : 2 * K₀ * (Q₀ : ℝ) ^ 2 ≤ N) :
+    ∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        hatFunc (N / K₀ * (θ - (r : ℝ) / (q : ℝ))) ≤ 1 := by
+  by_cases hzero : ∀ q ∈ Finset.Ico 1 Q₀,
+      ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        hatFunc (N / K₀ * (θ - (r : ℝ) / (q : ℝ))) = 0
+  · have hsum0 :
+        ∑ q ∈ Finset.Ico 1 Q₀,
+          ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+            hatFunc (N / K₀ * (θ - (r : ℝ) / (q : ℝ))) = 0 :=
+      Finset.sum_eq_zero fun q hq ↦ Finset.sum_eq_zero fun r hr ↦ hzero q hq r hr
+    rw [hsum0]
+    exact zero_le_one
+  · push Not at hzero
+    rcases hzero with ⟨q, hq, r, hr, hsupp⟩
+    have hq_mem := Finset.mem_Ico.mp hq
+    have hr_mem := Finset.mem_filter.mp hr
+    rw [farey_majorArc_sum_eq_single hN hK₀ hq_mem.1 hq_mem.2
+      (Finset.mem_range.mp hr_mem.1) hr_mem.2 hdisj hsupp]
+    exact hatFunc_le_one _
+
 end Papers.arxiv_1205_4416
