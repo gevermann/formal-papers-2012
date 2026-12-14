@@ -619,4 +619,13 @@ example : ∑ r ∈ (Finset.range (2 * 3)).filter (fun r ↦ Nat.Coprime r (2 * 
     (fun _ ↦ 1) 1 0 1 (by norm_num) (fun _ _ ↦ by norm_num) (fun _ _ _ _ ↦ by norm_num)
     (fun a₀ ↦ (Finset.card_filter_le _ _).trans (by simp))
 
+example : ∃ c₂ : ℝ, 0 < c₂ ∧ ∀ (n : ℕ) (P : Finset ℕ) (f : ℕ → ℝ),
+      1 ≤ n → (∀ p ∈ P, 2 ≤ p) →
+      (∀ p ∈ P ∩ ({2} : Finset ℕ), (1 / 2 : ℝ) ≤ f p) →
+      (∀ p ∈ P \ ({2} : Finset ℕ), p ∈ n.primeFactors → 1 - 1 / (p : ℝ) ≤ f p) →
+      (∀ p ∈ P \ ({2} : Finset ℕ), p ∉ n.primeFactors → 1 - 1 / ((p : ℝ) ^ 2) ≤ f p) →
+      c₂ * (n : ℝ) ^ (-(1 / 2 : ℝ)) ≤ ∏ p ∈ P, f p :=
+  singularSeries_euler_rpow_lower ({2} : Finset ℕ) (1 / 2) (1 / 2)
+    (by norm_num) (by norm_num) (by norm_num)
+
 end Papers.arxiv_1205_4416

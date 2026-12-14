@@ -505,4 +505,102 @@ theorem thm_7_1_IQ0_from_decay (Q₀ : ℕ) (R : ℕ → ℕ → ℝ → ℂ) (B
           mul_le_mul_of_nonneg_left hmin hpre
       _ = C * U ^ 2 * Tdelta1 / (Real.sqrt (q : ℝ) * (-β)) := by ring
 
+/-- **Section 9 Integrated Dyadic Incomplete-Sum Dispersion Bound (`thm:IQM`)**:
+Integrates `thm_9_1_incomplete_dispersion` over $\beta \in [-B(q_0, u_0), B(q_0, u_0)]$ and
+sums over coprime modulus factorizations $(q_0, u_0) \in Q_{\mathrm{pairs}}$. -/
+theorem thm_9_1_incomplete_dyadic_integral_bound {ι ν : Type*}
+    (Q_pairs : Finset (ℕ × ℕ)) (U_set : ℕ → ℕ → Finset ν) (F : Finset ι)
+    (A B_f C_f a : ι → ℤ)
+    (S : ℕ → ℕ → ι → ν → Finset (ℤ × ℤ)) (W : ℕ → ℕ → ι → ν → ℝ → ℤ × ℤ → ℂ)
+    (w_f : ℕ → ℕ → ι → ν → ℝ → ℂ)
+    (B Λ_max : ℕ → ℕ → ℝ) (L M_a : ℕ)
+    (hQ : ∀ p ∈ Q_pairs, 1 ≤ p.1 ∧ 1 ≤ p.2 ∧ Nat.Coprime p.1 p.2)
+    (hB : ∀ p ∈ Q_pairs, 0 ≤ B p.1 p.2)
+    (hΛ_nn : ∀ p ∈ Q_pairs, 0 ≤ Λ_max p.1 p.2)
+    (hΛ : ∀ p ∈ Q_pairs, ∀ β ∈ Set.Icc (-B p.1 p.2) (B p.1 p.2),
+      ∀ u ∈ U_set p.1 p.2, ∀ f ∈ F, ∀ n m : ℕ, n < p.1 → m < p.1 →
+        ‖w_f p.1 p.2 f u β * ∑ xy ∈ S p.1 p.2 f u, W p.1 p.2 f u β xy *
+          addCharMod p.1 (-((n : ℤ) * xy.1) - (m : ℤ) * xy.2)‖ ≤ Λ_max p.1 p.2)
+    (hdiff : ∀ f ∈ F, ∀ f' ∈ F, (a f' - a f).natAbs ≤ L)
+    (hmult : ∀ a₀ : ℤ, (F.filter (fun f ↦ a f = a₀)).card ≤ M_a)
+    (hint : ∀ p ∈ Q_pairs,
+      IntervalIntegrable
+        (fun β ↦ ∑ r ∈ (Finset.range (p.1 * p.2)).filter (fun r ↦ Nat.Coprime r (p.1 * p.2)),
+          ‖∑ u ∈ U_set p.1 p.2, ∑ f ∈ F,
+            w_f p.1 p.2 f u β * addCharMod (p.1 * p.2) (-(r : ℤ) * a f) *
+              ∑ xy ∈ S p.1 p.2 f u, W p.1 p.2 f u β xy *
+                addCharMod p.1 ((r : ℤ) * (p.2 : ℤ) *
+                  (A f * xy.1 ^ 2 + 2 * B_f f * xy.1 * xy.2 + C_f f * xy.2 ^ 2))‖ ^ 2)
+        MeasureTheory.volume (-B p.1 p.2) (B p.1 p.2)) :
+    ∑ p ∈ Q_pairs,
+      ∫ β in (-B p.1 p.2)..(B p.1 p.2),
+        ∑ r ∈ (Finset.range (p.1 * p.2)).filter (fun r ↦ Nat.Coprime r (p.1 * p.2)),
+          ‖∑ u ∈ U_set p.1 p.2, ∑ f ∈ F,
+            w_f p.1 p.2 f u β * addCharMod (p.1 * p.2) (-(r : ℤ) * a f) *
+              ∑ xy ∈ S p.1 p.2 f u, W p.1 p.2 f u β xy *
+                addCharMod p.1 ((r : ℤ) * (p.2 : ℤ) *
+                  (A f * xy.1 ^ 2 + 2 * B_f f * xy.1 * xy.2 + C_f f * xy.2 ^ 2))‖ ^ 2 ≤
+      ∑ p ∈ Q_pairs,
+        2 * B p.1 p.2 * ((U_set p.1 p.2).card : ℝ) ^ 2 * Λ_max p.1 p.2 ^ 2 *
+          (F.card : ℝ) * (M_a : ℝ) * (p.1 : ℝ) ^ 5 *
+          ((p.2 : ℝ) + 2 * (p.2.divisors.card : ℝ) * (L : ℝ)) := by
+  refine Finset.sum_le_sum fun p hp ↦ ?_
+  rcases hQ p hp with ⟨hq₀, hu₀, hcop⟩
+  have hBp : 0 ≤ B p.1 p.2 := hB p hp
+  have hle_on : ∀ β ∈ Set.Icc (-B p.1 p.2) (B p.1 p.2),
+      (∑ r ∈ (Finset.range (p.1 * p.2)).filter (fun r ↦ Nat.Coprime r (p.1 * p.2)),
+        ‖∑ u ∈ U_set p.1 p.2, ∑ f ∈ F,
+          w_f p.1 p.2 f u β * addCharMod (p.1 * p.2) (-(r : ℤ) * a f) *
+            ∑ xy ∈ S p.1 p.2 f u, W p.1 p.2 f u β xy *
+              addCharMod p.1 ((r : ℤ) * (p.2 : ℤ) *
+                (A f * xy.1 ^ 2 + 2 * B_f f * xy.1 * xy.2 + C_f f * xy.2 ^ 2))‖ ^ 2) ≤
+      ((U_set p.1 p.2).card : ℝ) ^ 2 * Λ_max p.1 p.2 ^ 2 *
+        (F.card : ℝ) * (M_a : ℝ) * (p.1 : ℝ) ^ 5 *
+        ((p.2 : ℝ) + 2 * (p.2.divisors.card : ℝ) * (L : ℝ)) := by
+    intro β hβ
+    exact thm_9_1_incomplete_dispersion (U_set p.1 p.2) F hq₀ hu₀ hcop A B_f C_f a
+      (S p.1 p.2) (fun f u ↦ W p.1 p.2 f u β) (fun f u ↦ w_f p.1 p.2 f u β)
+      (Λ_max p.1 p.2) L M_a (hΛ_nn p hp) (hΛ p hp β hβ) hdiff hmult
+  calc ∫ β in (-B p.1 p.2)..(B p.1 p.2),
+          ∑ r ∈ (Finset.range (p.1 * p.2)).filter (fun r ↦ Nat.Coprime r (p.1 * p.2)),
+            ‖∑ u ∈ U_set p.1 p.2, ∑ f ∈ F,
+              w_f p.1 p.2 f u β * addCharMod (p.1 * p.2) (-(r : ℤ) * a f) *
+                ∑ xy ∈ S p.1 p.2 f u, W p.1 p.2 f u β xy *
+                  addCharMod p.1 ((r : ℤ) * (p.2 : ℤ) *
+                    (A f * xy.1 ^ 2 + 2 * B_f f * xy.1 * xy.2 + C_f f * xy.2 ^ 2))‖ ^ 2
+      ≤ ∫ _β in (-B p.1 p.2)..(B p.1 p.2),
+          ((U_set p.1 p.2).card : ℝ) ^ 2 * Λ_max p.1 p.2 ^ 2 *
+            (F.card : ℝ) * (M_a : ℝ) * (p.1 : ℝ) ^ 5 *
+            ((p.2 : ℝ) + 2 * (p.2.divisors.card : ℝ) * (L : ℝ)) :=
+          intervalIntegral.integral_mono_on (by linarith) (hint p hp)
+            intervalIntegrable_const hle_on
+    _ = (B p.1 p.2 - (-B p.1 p.2)) *
+          (((U_set p.1 p.2).card : ℝ) ^ 2 * Λ_max p.1 p.2 ^ 2 *
+            (F.card : ℝ) * (M_a : ℝ) * (p.1 : ℝ) ^ 5 *
+            ((p.2 : ℝ) + 2 * (p.2.divisors.card : ℝ) * (L : ℝ))) := by
+          rw [intervalIntegral.integral_const, smul_eq_mul]
+    _ = 2 * B p.1 p.2 * ((U_set p.1 p.2).card : ℝ) ^ 2 * Λ_max p.1 p.2 ^ 2 *
+          (F.card : ℝ) * (M_a : ℝ) * (p.1 : ℝ) ^ 5 *
+          ((p.2 : ℝ) + 2 * (p.2.divisors.card : ℝ) * (L : ℝ)) := by ring
+
+/-- **Sections 7–9 Three-Regime Minor-Arc $L^2$ Assembly (`thm:IQ0`, `thm:IQX`, `thm:IQM`)**:
+Combines the small-$q$ bound ($q < Q_0$), the intermediate dyadic dispersion bounds
+($Q_0 \le Q < X$), and the large-$q$ incomplete-sum dispersion bounds ($X \le Q < M$)
+into a single minor-arc $L^2$ power-saving bound. -/
+theorem minorArc_three_regime_L2_bound {J_mid J_hi : Type*}
+    (S_mid : Finset J_mid) (S_hi : Finset J_hi)
+    (I_Q0 : ℝ) (I_mid : J_mid → ℝ) (I_hi : J_hi → ℝ)
+    (B_Q0 : ℝ) (B_mid : J_mid → ℝ) (B_hi : J_hi → ℝ)
+    (N Tdelta1 η C₃ : ℝ)
+    (h0 : I_Q0 ≤ B_Q0)
+    (hmid : ∀ j ∈ S_mid, I_mid j ≤ B_mid j)
+    (hhi : ∀ j ∈ S_hi, I_hi j ≤ B_hi j)
+    (htot : B_Q0 + ∑ j ∈ S_mid, B_mid j + ∑ j ∈ S_hi, B_hi j ≤
+      C₃ * (N + 1) * Tdelta1 ^ 2 * (N + 1) ^ (-η)) :
+    I_Q0 + ∑ j ∈ S_mid, I_mid j + ∑ j ∈ S_hi, I_hi j ≤
+      C₃ * (N + 1) * Tdelta1 ^ 2 * (N + 1) ^ (-η) := by
+  have h1 := minorArc_dyadic_assembly S_mid I_Q0 I_mid B_Q0 B_mid h0 hmid
+  have h2 := Finset.sum_le_sum hhi
+  linarith
+
 end Papers.arxiv_1205_4416
