@@ -71,6 +71,12 @@ status:
     - declaration: "Papers.arxiv_1205_4416.h3Dist_h3Act"
       file: "Papers/arxiv_1205_4416/HyperbolicSpace.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_5_5_odd"
+      file: "Papers/arxiv_1205_4416/ExponentialSums.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_5_5_general"
+      file: "Papers/arxiv_1205_4416/ExponentialSums.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.lemma_5_10"
       file: "Papers/arxiv_1205_4416/LocalAnalysis.lean"
       sorry_count: 0

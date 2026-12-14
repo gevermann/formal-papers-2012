@@ -8,6 +8,7 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 module
 
 public import Papers.arxiv_1205_4416.CircleMethodReduction
+public import Papers.arxiv_1205_4416.ExponentialSums
 public import Papers.arxiv_1205_4416.HyperbolicSpace
 public import Papers.arxiv_1205_4416.LocalAnalysis
 public import Papers.arxiv_1205_4416.SpectralTransference
@@ -163,5 +164,9 @@ example : (((Finset.range 2 ×ˢ Finset.range 2).filter
 example : h3Dist (h3Act 1 ⟨0, 1, one_pos⟩) (h3Act 1 ⟨0, 2, two_pos⟩) =
     h3Dist ⟨0, 1, one_pos⟩ ⟨0, 2, two_pos⟩ :=
   h3Dist_h3Act 1 ⟨0, 1, one_pos⟩ ⟨0, 2, two_pos⟩
+
+-- Witness for Lemma 5.5 (odd modulus q₀ = 3)
+example : ‖expSumQuad 1 0 1 3 1 0 0‖ ≤ (3 : ℝ) ^ (-(1 / 2 : ℝ)) :=
+  lemma_5_5_odd 1 0 1 (by norm_num) (by decide) 1 0 0 (by decide) (by decide)
 
 end Papers.arxiv_1205_4416
