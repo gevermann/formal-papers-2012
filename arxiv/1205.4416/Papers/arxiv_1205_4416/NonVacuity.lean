@@ -595,4 +595,16 @@ example : sl2NormSq (1 : SpecialLinearGroup (Fin 2) ℂ)⁻¹ = sl2NormSq 1 ∧
       sl2NormSq 1 * sl2NormSq 1 * sl2NormSq (1 : SpecialLinearGroup (Fin 2) ℂ) :=
   ⟨sl2NormSq_inv 1, sl2NormSq_sandwich_le 1 1 1⟩
 
+example : h3Dist h3Basepoint h3Basepoint ≤
+    h3Dist h3Basepoint h3Basepoint + h3Dist h3Basepoint h3Basepoint :=
+  h3Dist_triangle h3Basepoint h3Basepoint h3Basepoint
+
+example : ∑ k ∈ Finset.Icc 1 4, Nat.gcd 3 k ≤ (3 : ℕ).divisors.card * 4 :=
+  sum_gcd_Icc_le_divisors_mul (u₀ := 3) (by norm_num) 4
+
+example : ‖pairExpSum (2 * 3) 2 1 0 1 0 1 0 1 1 0 0 0 0 3‖ ≤
+    (2 : ℝ) * (Nat.gcd 3 (1 - 0 : ℤ).natAbs : ℝ) :=
+  norm_pairExpSum_mul_coprime_le (q₀ := 2) (u₀ := 3) (by norm_num) (by norm_num)
+    (by decide) 1 0 1 0 1 0 1 1 0 0 0 0
+
 end Papers.arxiv_1205_4416
