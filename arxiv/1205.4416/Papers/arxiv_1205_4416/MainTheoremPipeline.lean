@@ -1202,4 +1202,115 @@ theorem lemma_4_3_small_q_from_h3Ball {Γ₁ Γ₀ : Type*}
   dsimp only at hspec
   linarith
 
+/-- **Large-`q` Lemma 4.3 (`lemma_4_3_large_q`) from `h3Dist` Ball Counting**:
+Combines `lemma_4_3_large_q` (via `claim_wStar` mod-`q₀` coset decomposition) with
+`lemma_4_1_spec0_from_h3Ball` on each coset `g₀ ∈ G₀ vStar zStar q₀`, eliminating the
+abstract `cosetCount` bound in favor of hyperbolic-ball counting and mixing. -/
+theorem lemma_4_3_large_q_from_h3Ball {Γ₀ : Type*}
+    (S : Finset (Fin 4 → ℤ)) (v : Fin 4 → ℤ) (r : ℤ) (q T₁ : ℕ)
+    (hT₁ : 1 ≤ T₁) (hq : 120 * T₁ ^ 4 < q) (hcop : IsCoprime (v 0) (q : ℤ))
+    (hbound : ∀ γ ∈ S, ∀ j : Fin 4, (γ j).natAbs ≤ T₁)
+    (hcong : ∀ γ ∈ S, (∑ j : Fin 4, γ j * v j) ≡ r [ZMOD q])
+    (G₀ : (Fin 4 → ℤ) → ℤ → ℕ → Finset Γ₀)
+    (q₀ : ℕ) (hq₀ : 0 < q₀) (R₁ I_q δ Θ₀ C₀ C₂ C_main C_err C_mix : ℝ)
+    (hR₁ : 1 ≤ R₁) (hT₁_eq : (T₁ : ℝ) = Real.exp R₁)
+    (hIq : 1 ≤ I_q) (hq₀_Iq : (q₀ : ℝ) ^ 2 ≤ I_q)
+    (hδ0 : 0 ≤ δ) (hδ2 : δ ≤ 2) (hΘ0 : 0 ≤ Θ₀) (hΘδ : Θ₀ < δ)
+    (hC₀ : 0 ≤ C₀) (hC_main : 0 ≤ C_main) (hC_err : 0 ≤ C_err) (hC_mix : 0 ≤ C_mix)
+    (Γ_q Γ_1 : (Fin 4 → ℤ) → ℤ → Γ₀ → Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (g_q g_1 : (Fin 4 → ℤ) → ℤ → Γ₀ → ℝ → Matrix.SpecialLinearGroup (Fin 2) ℂ)
+    (w_q w_1 : (Fin 4 → ℤ) → ℤ → Γ₀ → Matrix.SpecialLinearGroup (Fin 2) ℂ → ℂ)
+    (N_q N_1 H_q H_1 : (Fin 4 → ℤ) → ℤ → Γ₀ → ℂ)
+    (hcover : ∀ vStar : Fin 4 → ℤ, vStar ≠ 0 → ∀ zStar : ℤ,
+      (∀ γ ∈ S, (∑ j : Fin 4, γ j * vStar j) ≡ zStar [ZMOD q₀]) →
+      (S.card : ℝ) ≤ ∑ g₀ ∈ G₀ vStar zStar q₀, ‖N_q vStar zStar g₀‖)
+    (hcosets : ∀ vStar : Fin 4 → ℤ, vStar ≠ 0 → ∀ zStar : ℤ,
+      ((G₀ vStar zStar q₀).card : ℝ) ≤ C₂ * (q₀ : ℝ))
+    (hN1 : ∀ vStar : Fin 4 → ℤ, vStar ≠ 0 → ∀ zStar : ℤ,
+      ∀ g₀ ∈ G₀ vStar zStar q₀, ‖N_1 vStar zStar g₀‖ ≤ C₀ * (Real.exp R₁) ^ δ)
+    (hw_q : ∀ vStar : Fin 4 → ℤ, vStar ≠ 0 → ∀ zStar : ℤ,
+      ∀ g₀ ∈ G₀ vStar zStar q₀, ∀ g ∈ Γ_q vStar zStar g₀, ‖w_q vStar zStar g₀ g‖ ≤ 1)
+    (hw_1 : ∀ vStar : Fin 4 → ℤ, vStar ≠ 0 → ∀ zStar : ℤ,
+      ∀ g₀ ∈ G₀ vStar zStar q₀, ∀ g ∈ Γ_1 vStar zStar g₀, ‖w_1 vStar zStar g₀ g‖ ≤ 1)
+    (hg_q : ∀ vStar : Fin 4 → ℤ, vStar ≠ 0 → ∀ zStar : ℤ,
+      ∀ g₀ ∈ G₀ vStar zStar q₀, ∀ η : ℝ, 0 < η → η ≤ 1 →
+        h3Dist (h3Act (g_q vStar zStar g₀ η) h3Basepoint) h3Basepoint ≤ η)
+    (hg_1 : ∀ vStar : Fin 4 → ℤ, vStar ≠ 0 → ∀ zStar : ℤ,
+      ∀ g₀ ∈ G₀ vStar zStar q₀, ∀ η : ℝ, 0 < η → η ≤ 1 →
+        h3Dist (h3Act (g_1 vStar zStar g₀ η) h3Basepoint) h3Basepoint ≤ η)
+    (hcount_q : ∀ vStar : Fin 4 → ℤ, vStar ≠ 0 → ∀ zStar : ℤ,
+      ∀ g₀ ∈ G₀ vStar zStar q₀, ∀ r' : ℝ, 0 ≤ r' →
+        |(((Γ_q vStar zStar g₀).filter
+            (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r')).card : ℝ) -
+          C_main * Real.exp (δ * r')| ≤ C_err * Real.exp (Θ₀ * r'))
+    (hcount_1 : ∀ vStar : Fin 4 → ℤ, vStar ≠ 0 → ∀ zStar : ℤ,
+      ∀ g₀ ∈ G₀ vStar zStar q₀, ∀ r' : ℝ, 0 ≤ r' →
+        |(((Γ_1 vStar zStar g₀).filter
+            (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r')).card : ℝ) -
+          C_main * Real.exp (δ * r')| ≤ C_err * Real.exp (Θ₀ * r'))
+    (hH_q : ∀ vStar : Fin 4 → ℤ, vStar ≠ 0 → ∀ zStar : ℤ,
+      ∀ g₀ ∈ G₀ vStar zStar q₀, H_q vStar zStar g₀ = ∑ g ∈ Γ_q vStar zStar g₀,
+        if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R₁ then w_q vStar zStar g₀ g else 0)
+    (hH_1 : ∀ vStar : Fin 4 → ℤ, vStar ≠ 0 → ∀ zStar : ℤ,
+      ∀ g₀ ∈ G₀ vStar zStar q₀, H_1 vStar zStar g₀ = ∑ g ∈ Γ_1 vStar zStar g₀,
+        if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R₁ then w_1 vStar zStar g₀ g else 0)
+    (hN_q : ∀ vStar : Fin 4 → ℤ, vStar ≠ 0 → ∀ zStar : ℤ,
+      ∀ g₀ ∈ G₀ vStar zStar q₀, ∀ η : ℝ, 0 < η → η ≤ 1 →
+        N_q vStar zStar g₀ = ∑ g ∈ Γ_q vStar zStar g₀,
+          if h3Dist (h3Act (g_q vStar zStar g₀ η * g) h3Basepoint) h3Basepoint ≤ R₁
+          then w_q vStar zStar g₀ g else 0)
+    (hN_1 : ∀ vStar : Fin 4 → ℤ, vStar ≠ 0 → ∀ zStar : ℤ,
+      ∀ g₀ ∈ G₀ vStar zStar q₀, ∀ η : ℝ, 0 < η → η ≤ 1 →
+        N_1 vStar zStar g₀ = ∑ g ∈ Γ_1 vStar zStar g₀,
+          if h3Dist (h3Act (g_1 vStar zStar g₀ η * g) h3Basepoint) h3Basepoint ≤ R₁
+          then w_1 vStar zStar g₀ g else 0)
+    (hmix : ∀ vStar : Fin 4 → ℤ, vStar ≠ 0 → ∀ zStar : ℤ,
+      ∀ g₀ ∈ G₀ vStar zStar q₀, ∀ η : ℝ, 0 < η → η ≤ 1 →
+        ‖H_q vStar zStar g₀ - (1 / (I_q : ℂ)) * H_1 vStar zStar g₀‖ ≤
+          C_mix * (Real.exp R₁) ^ (δ - (δ - Θ₀)) * η ^ (-(10 : ℝ))) :
+    let C_bdry : ℝ := C_main * (Real.exp 2 + 1) * δ + 2 * C_err * Real.exp 2
+    (S.card : ℝ) ≤
+      C₂ * (q₀ : ℝ) *
+        (C₀ * (T₁ : ℝ) ^ δ / (q₀ : ℝ) ^ 2 +
+          (4 * C_bdry + C_mix) * (T₁ : ℝ) ^ (δ - (δ - Θ₀) / 11)) := by
+  intro C_bdry
+  have hC_bdry : 0 ≤ C_bdry := by positivity
+  have hCerr_tot : 0 ≤ 4 * C_bdry + C_mix := by positivity
+  refine lemma_4_3_large_q S v r q T₁ hT₁ hq hcop hbound hcong G₀
+    (fun vStar zStar _q₀ g₀ ↦ ‖N_q vStar zStar g₀‖)
+    q₀ hq₀ δ (δ - (δ - Θ₀) / 11) C₀ C₂ (4 * C_bdry + C_mix)
+    hC₀ hCerr_tot hcover hcosets ?_
+  intro vStar hvStar zStar g₀ hg₀
+  have hspec := lemma_4_1_spec0_from_h3Ball
+    (Γ_q vStar zStar g₀) (Γ_1 vStar zStar g₀)
+    (g_q vStar zStar g₀) (g_1 vStar zStar g₀)
+    (w_q vStar zStar g₀) (w_1 vStar zStar g₀)
+    I_q R₁ δ Θ₀ C_main C_err C_mix
+    hIq hR₁ hδ0 hδ2 hΘ0 hΘδ hC_main hC_err
+    (hw_q vStar hvStar zStar g₀ hg₀) (hw_1 vStar hvStar zStar g₀ hg₀)
+    (hg_q vStar hvStar zStar g₀ hg₀) (hg_1 vStar hvStar zStar g₀ hg₀)
+    (hcount_q vStar hvStar zStar g₀ hg₀) (hcount_1 vStar hvStar zStar g₀ hg₀)
+    (N_q vStar zStar g₀) (N_1 vStar zStar g₀) (H_q vStar zStar g₀) (H_1 vStar zStar g₀)
+    (hH_q vStar hvStar zStar g₀ hg₀) (hH_1 vStar hvStar zStar g₀ hg₀)
+    (hN_q vStar hvStar zStar g₀ hg₀) (hN_1 vStar hvStar zStar g₀ hg₀)
+    (hmix vStar hvStar zStar g₀ hg₀)
+  have htri : ‖N_q vStar zStar g₀‖ ≤
+      ‖(1 / (I_q : ℂ)) * N_1 vStar zStar g₀‖ +
+        ‖N_q vStar zStar g₀ - (1 / (I_q : ℂ)) * N_1 vStar zStar g₀‖ :=
+    norm_le_insert' _ _
+  have hmain : ‖(1 / (I_q : ℂ)) * N_1 vStar zStar g₀‖ ≤
+      C₀ * (Real.exp R₁) ^ δ / (q₀ : ℝ) ^ 2 := by
+    have hIq_pos : 0 < I_q := by linarith
+    have hq₀2_pos : (0 : ℝ) < (q₀ : ℝ) ^ 2 := by positivity
+    rw [norm_mul, one_div, norm_inv, Complex.norm_real, Real.norm_of_nonneg hIq_pos.le,
+      inv_mul_eq_div]
+    calc ‖N_1 vStar zStar g₀‖ / I_q
+        ≤ (C₀ * (Real.exp R₁) ^ δ) / I_q :=
+          div_le_div_of_nonneg_right (hN1 vStar hvStar zStar g₀ hg₀) hIq_pos.le
+      _ ≤ (C₀ * (Real.exp R₁) ^ δ) / (q₀ : ℝ) ^ 2 :=
+          div_le_div_of_nonneg_left (by positivity) hq₀2_pos hq₀_Iq
+  dsimp only at hspec
+  rw [← hT₁_eq] at hspec hmain
+  linarith
+
 end Papers.arxiv_1205_4416
