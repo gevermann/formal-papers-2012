@@ -628,4 +628,31 @@ example : ∃ c₂ : ℝ, 0 < c₂ ∧ ∀ (n : ℕ) (P : Finset ℕ) (f : ℕ �
   singularSeries_euler_rpow_lower ({2} : Finset ℕ) (1 / 2) (1 / 2)
     (by norm_num) (by norm_num) (by norm_num)
 
+example : |h3Dist (h3Act ((1 : Matrix.SpecialLinearGroup (Fin 2) ℂ) * 1) h3Basepoint)
+      h3Basepoint - h3Dist (h3Act 1 h3Basepoint) h3Basepoint| ≤
+    h3Dist (h3Act 1 h3Basepoint) h3Basepoint :=
+  abs_h3Dist_basepoint_mul_sub_le 1 1
+
+example : (∑ q ∈ Finset.Ico 1 2,
+      ∑ _r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ _β in (-1 / 1 : ℝ)..(1 / 1 : ℝ), ‖(0 : ℂ)‖ ^ 2) +
+    (∑ q ∈ Finset.Ico 1 2,
+      ∑ _r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ _β in (1 / 1 : ℝ)..(1 : ℝ), ‖(0 : ℂ)‖ ^ 2) +
+    (∑ q ∈ Finset.Ico 1 2,
+      ∑ _r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ _β in (-1 : ℝ)..(-1 / 1 : ℝ), ‖(0 : ℂ)‖ ^ 2) ≤
+    4 * (1 : ℝ) ^ 2 * ((2 : ℕ) : ℝ) * (1 : ℝ) ^ 4 * (1 / 1 : ℝ) * (1 : ℝ) ^ 2 :=
+  thm_7_1_IQ0_from_decay 2 (fun _ _ _ ↦ 0) (fun _ ↦ 1) 1 1 1 1 1
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (fun _ _ ↦ by norm_num)
+    (fun _ _ _ _ ↦ by simp) (fun _ _ _ _ ↦ by simp) (fun _ _ _ _ ↦ by simp)
+    (fun q hq _ _ β _ _ ↦ by
+      simp only [norm_zero]
+      have hq1 : 1 ≤ q := (Finset.mem_Ico.mp hq).1
+      positivity)
+    (fun q hq _ _ ↦ by
+      simp only [norm_zero]
+      positivity)
+
 end Papers.arxiv_1205_4416
