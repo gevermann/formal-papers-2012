@@ -8,6 +8,7 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 module
 
 public import Papers.arxiv_1205_4416.AppendixALocal
+public import Papers.arxiv_1205_4416.AppendixALocalP3
 public import Papers.arxiv_1205_4416.AppendixALocalSmallPrimes
 public import Papers.arxiv_1205_4416.CircleMethodReduction
 public import Papers.arxiv_1205_4416.ExponentialSums
@@ -231,5 +232,9 @@ example : ∃ vStar : Fin 4 → ℤ, vStar ≠ 0 ∧ ∃ zStar : ℤ,
 -- Witness for Lemma A.4 (p = 2, m = 8, congruence kernel A_3 generation on identity matrix)
 example : inVarjuAk (2 ^ 8) 3 (1 : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ 8))) :=
   lemma_A_4_p2_ker 8 le_rfl 1 (map_one _)
+
+-- Witness for Lemma A.4 (p = 3, m = 1, congruence kernel A_3 generation on identity matrix)
+example : inVarjuAk (3 ^ 1) 3 (1 : SpecialLinearGroup (Fin 2) (ZiMod (3 ^ 1))) :=
+  lemma_A_4_p3_ker 1 le_rfl 1 (map_one _)
 
 end Papers.arxiv_1205_4416

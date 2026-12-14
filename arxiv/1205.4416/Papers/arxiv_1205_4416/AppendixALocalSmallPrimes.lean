@@ -81,7 +81,7 @@ $\mathrm{SL}_2(\mathbb{Z}[i]/(2^m))$ for $m \le n$. -/
     (g : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ n))) :
     (sl2ZiProj h g).1 = g.1.map (ziCastPow h) := rfl
 
-private lemma sl2_ext {q : ℕ} {A B : SpecialLinearGroup (Fin 2) (ZiMod q)}
+lemma sl2_ext {q : ℕ} {A B : SpecialLinearGroup (Fin 2) (ZiMod q)}
     (h00 : A.1 0 0 = B.1 0 0) (h01 : A.1 0 1 = B.1 0 1)
     (h10 : A.1 1 0 = B.1 1 0) (h11 : A.1 1 1 = B.1 1 1) : A = B := by
   ext r c
@@ -97,7 +97,7 @@ private lemma sl2ZiProj_comp {k m n : ℕ} (hkm : k ≤ m) (hmn : m ≤ n)
   · simp only [sl2ZiProj_val, Matrix.map_apply, ziCastPow_im]
     rw [← RingHom.comp_apply, ZMod.castHom_comp]
 
-private lemma varjuG3_coe (q : ℕ) :
+lemma varjuG3_coe (q : ℕ) :
     (varjuG3 q).1 = !![(⟨1, 2⟩ : ZiMod q), ⟨4, 0⟩; ⟨1, 0⟩, ⟨1, -2⟩] := by
   ext r c
   · fin_cases r <;> fin_cases c <;>
@@ -473,7 +473,7 @@ private lemma add_scaled_gamma1Mod16 {m : ℕ} (hm : 8 ≤ m)
         simp only [h', hm_im, map_zero, SpecialLinearGroup.coe_one, Matrix.one_apply_eq,
           ZiMod.one_im]
 
-private lemma mat_expand_three {R : Type*} [CommRing R]
+lemma mat_expand_three {R : Type*} [CommRing R]
     (s16 s : R) (h16s : s16 * s = 0) (hss : s * s = 0)
     (H1 H2 H3 R1 R2 R3 A B C Z1 Z2 Z3 : Matrix (Fin 2) (Fin 2) R)
     (h1 : H1 = 1 + s16 • R1) (h2 : H2 = 1 + s16 • R2) (h3 : H3 = 1 + s16 • R3)
@@ -1028,5 +1028,6 @@ theorem lemma_A_4_p2_ker (m : ℕ) (hm : 8 ≤ m)
       group
     · group
   · group
+
 
 end Papers.arxiv_1205_4416
