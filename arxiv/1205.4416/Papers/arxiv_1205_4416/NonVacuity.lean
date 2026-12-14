@@ -689,4 +689,19 @@ example : (((∅ : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)).filter
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (fun _ _ ↦ by simp)
 
+example : ‖(0 : ℂ) - (1 / (1 : ℂ)) * 0‖ ≤
+    (4 * (0 * (Real.exp 2 + 1) * 1 + 2 * 0 * Real.exp 2) + 0) *
+      (Real.exp 1) ^ (1 - (1 - 0 : ℝ) / 11) :=
+  lemma_4_1_spec0_from_h3Ball ∅ ∅ (fun _ ↦ 1) (fun _ ↦ 1) (fun _ ↦ 0) (fun _ ↦ 0)
+    1 1 1 0 0 0 0
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num)
+    (fun _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ h0 _ ↦ by rw [h3Act_one, h3Dist_self]; exact h0.le)
+    (fun _ h0 _ ↦ by rw [h3Act_one, h3Dist_self]; exact h0.le)
+    (fun _ _ ↦ by simp) (fun _ _ ↦ by simp)
+    0 0 0 0 (by simp) (by simp) (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp)
+    (fun _ _ _ ↦ by simp)
+
 end Papers.arxiv_1205_4416
