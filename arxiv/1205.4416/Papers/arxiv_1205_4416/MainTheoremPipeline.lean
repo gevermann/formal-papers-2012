@@ -1369,4 +1369,112 @@ theorem majorArc_coset_equidist_from_h3Ball
     (fun g _ ↦ hw g) (fun g _ ↦ hw g)
     hg_q hg_1 hcount_q hcount_1 N_q N_1 H_q H_1 hH_q hH_1 hN_q hN_1 hmix
 
+/-- **Section 6.1 Major-Arc Lower Bound from `h3Dist` Ball Counting & Archimedean Mass**:
+Composes `majorArc_coset_equidist_from_h3Ball`, `thm_6_1_major_arc_lower`, and
+`archimedeanWeight_ge` to bound the major-arc contribution `fM.re` directly from
+hyperbolic-ball counting/mixing, truncated singular-series lower bound `c_S`, and
+Archimedean curvature mass `c_arch * (N / K₀) * N ^ (δ - 1)`. -/
+theorem majorArc_lower_from_h3Ball_and_arch
+    (F : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (Q₀ : ℕ) (hQ₀ : 1 ≤ Q₀)
+    (G₀ : ℕ → Type*) [∀ q, Fintype (G₀ q)] [∀ q, DecidableEq (G₀ q)]
+    (coset : ∀ q, Matrix.SpecialLinearGroup (Fin 2) ℂ → G₀ q)
+    (phase : ∀ q, G₀ q → ℤ) (idx : ℕ → ℕ)
+    (hG₀_card : ∀ q, 1 ≤ q → q < Q₀ → Fintype.card (G₀ q) ≤ q ^ 2)
+    (val : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℝ)
+    (N K₀ R δ Θ₀ C_main C_err C_mix c_S c_arch : ℝ)
+    (hN : 0 < N) (hK₀ : 0 < K₀) (hR : 1 ≤ R)
+    (hδ0 : 0 ≤ δ) (hδ2 : δ ≤ 2) (hΘ0 : 0 ≤ Θ₀) (hΘδ : Θ₀ < δ)
+    (hC_main : 0 ≤ C_main) (hC_err : 0 ≤ C_err) (hC_mix : 0 ≤ C_mix)
+    (hc_S : 0 ≤ c_S)
+    (hidx : ∀ q, 1 ≤ q → q < Q₀ → 1 ≤ (idx q : ℝ))
+    (g_q g_1 : ∀ q, G₀ q → ℝ → Matrix.SpecialLinearGroup (Fin 2) ℂ)
+    (H_q H_1 : ∀ q, G₀ q → ℂ)
+    (hg_q : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      h3Dist (h3Act (g_q q γ₀ η) h3Basepoint) h3Basepoint ≤ η)
+    (hg_1 : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      h3Dist (h3Act (g_1 q γ₀ η) h3Basepoint) h3Basepoint ≤ η)
+    (hcount_q : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q, ∀ r : ℝ, 0 ≤ r →
+      |(((F.filter (fun γ ↦ coset q γ = γ₀)).filter
+          (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (hcount_1 : ∀ q, 1 ≤ q → q < Q₀ → ∀ _γ₀ : G₀ q, ∀ r : ℝ, 0 ≤ r →
+      |((F.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (hH_q : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q,
+      H_q q γ₀ = ∑ g ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+        if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R
+        then ((hatFuncFT (K₀ / N * val g) : ℝ) : ℂ) else 0)
+    (hH_1 : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q,
+      H_1 q γ₀ = ∑ g ∈ F,
+        if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R
+        then ((hatFuncFT (K₀ / N * val g) : ℝ) : ℂ) else 0)
+    (hN_q : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      (∑ g ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+          ((hatFuncFT (K₀ / N * val g) : ℝ) : ℂ)) =
+        ∑ g ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+          if h3Dist (h3Act (g_q q γ₀ η * g) h3Basepoint) h3Basepoint ≤ R
+          then ((hatFuncFT (K₀ / N * val g) : ℝ) : ℂ) else 0)
+    (hN_1 : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      (∑ g ∈ F, ((hatFuncFT (K₀ / N * val g) : ℝ) : ℂ)) =
+        ∑ g ∈ F,
+          if h3Dist (h3Act (g_1 q γ₀ η * g) h3Basepoint) h3Basepoint ≤ R
+          then ((hatFuncFT (K₀ / N * val g) : ℝ) : ℂ) else 0)
+    (hmix : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ‖H_q q γ₀ - (1 / (idx q : ℂ)) * H_1 q γ₀‖ ≤
+        C_mix * (Real.exp R) ^ (δ - (δ - Θ₀)) * η ^ (-(10 : ℝ)))
+    (hS_re : c_S ≤ (singularSeriesTrunc Q₀ G₀ phase idx).re)
+    (harch_card : c_arch * (N / K₀) * N ^ (δ - 1) ≤
+      ((F.filter (fun γ ↦ |val γ| < N / (2 * K₀))).card : ℝ))
+    (herr : let C_bdry : ℝ := C_main * (Real.exp 2 + 1) * δ + 2 * C_err * Real.exp 2
+      let E_coset : ℝ := (4 * C_bdry + C_mix) * (Real.exp R) ^ (δ - (δ - Θ₀) / 11)
+      (Q₀ : ℝ) ^ 4 * (K₀ / N * E_coset) ≤
+        (1 / 2 : ℝ) * c_S * archimedeanWeight F val N K₀) :
+    let eMod : ℕ → ℤ → ℂ := fun q a ↦
+      Complex.exp (2 * Real.pi * Complex.I * (a : ℝ) / (q : ℝ))
+    let fM : ℂ := ∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ∑ γ ∈ F, eMod q ((r : ℤ) * phase q (coset q γ)) *
+        ∫ β in (-K₀ / N)..(K₀ / N), (hatFunc (N / K₀ * β) : ℂ) *
+          Complex.exp (2 * Real.pi * Complex.I * β * val γ)
+    (1 / 5 : ℝ) * c_S * c_arch * N ^ (δ - 1) ≤ fM.re := by
+  intro eMod fM
+  let C_bdry : ℝ := C_main * (Real.exp 2 + 1) * δ + 2 * C_err * Real.exp 2
+  let E_coset : ℝ := (4 * C_bdry + C_mix) * (Real.exp R) ^ (δ - (δ - Θ₀) / 11)
+  have hC_bdry : 0 ≤ C_bdry := by positivity
+  have hE_nn : 0 ≤ E_coset := by
+    dsimp only [E_coset]
+    have hexp : 0 ≤ Real.exp R := (Real.exp_pos R).le
+    positivity
+  have hcoset : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q,
+      ‖∑ γ ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+          ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ) -
+        (1 / (idx q : ℂ)) * ∑ γ ∈ F, ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ)‖ ≤ E_coset := by
+    intro q hq1 hqQ γ₀
+    exact majorArc_coset_equidist_from_h3Ball
+      (F.filter (fun γ ↦ coset q γ = γ₀)) F
+      (g_q q γ₀) (g_1 q γ₀) val N K₀ (idx q : ℝ) R δ Θ₀ C_main C_err C_mix
+      (hidx q hq1 hqQ) hR hδ0 hδ2 hΘ0 hΘδ hC_main hC_err
+      (hg_q q hq1 hqQ γ₀) (hg_1 q hq1 hqQ γ₀)
+      (hcount_q q hq1 hqQ γ₀) (hcount_1 q hq1 hqQ γ₀)
+      (∑ g ∈ F.filter (fun γ ↦ coset q γ = γ₀), ((hatFuncFT (K₀ / N * val g) : ℝ) : ℂ))
+      (∑ g ∈ F, ((hatFuncFT (K₀ / N * val g) : ℝ) : ℂ))
+      (H_q q γ₀) (H_1 q γ₀)
+      (hH_q q hq1 hqQ γ₀) (hH_1 q hq1 hqQ γ₀)
+      (hN_q q hq1 hqQ γ₀) (hN_1 q hq1 hqQ γ₀)
+      (hmix q hq1 hqQ γ₀)
+  have hlow := thm_6_1_major_arc_lower F Q₀ hQ₀ G₀ coset phase idx hG₀_card val N K₀
+    E_coset c_S hN hK₀ hE_nn hc_S hcoset hS_re herr
+  have hpre : 0 ≤ (1 / 5 : ℝ) * c_S * (K₀ / N) := by positivity
+  have hcomb : (1 / 5 : ℝ) * c_S * c_arch * N ^ (δ - 1) ≤
+      (1 / 5 : ℝ) * c_S * (K₀ / N) *
+        ((F.filter (fun γ ↦ |val γ| < N / (2 * K₀))).card : ℝ) := by
+    calc (1 / 5 : ℝ) * c_S * c_arch * N ^ (δ - 1)
+        = (1 / 5 : ℝ) * c_S * (K₀ / N) * (c_arch * (N / K₀) * N ^ (δ - 1)) := by
+          field_simp [hN.ne', hK₀.ne']
+      _ ≤ (1 / 5 : ℝ) * c_S * (K₀ / N) *
+            ((F.filter (fun γ ↦ |val γ| < N / (2 * K₀))).card : ℝ) :=
+          mul_le_mul_of_nonneg_left harch_card hpre
+  exact hcomb.trans hlow
+
 end Papers.arxiv_1205_4416
