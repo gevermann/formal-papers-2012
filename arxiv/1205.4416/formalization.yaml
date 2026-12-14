@@ -137,6 +137,9 @@ status:
     - declaration: "Papers.arxiv_1205_4416.mainTheorem_of_dyadic_circle_method"
       file: "Papers/arxiv_1205_4416/MainTheoremPipeline.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.dyadic_circle_method_power_saving"
+      file: "Papers/arxiv_1205_4416/MainTheoremPipeline.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.h3Dist_h3Act"
       file: "Papers/arxiv_1205_4416/HyperbolicSpace.lean"
       sorry_count: 0

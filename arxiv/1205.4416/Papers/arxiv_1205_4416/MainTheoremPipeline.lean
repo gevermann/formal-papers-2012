@@ -318,4 +318,170 @@ theorem mainTheorem_of_dyadic_circle_method (v₀ : Fin 4 → ℤ)
     (fun n : ℕ ↦ (n : ℤ) ∈ admissibleCurvatures v₀ ∧ (n : ℤ) ∉ gasketCurvatures v₀)
     C η hC hη1 hdy N hN
 
+/-- **Dyadic Power-Saving Reduction to `MainTheoremStatement`**:
+If for a primitive integral Descartes-zero quadruple $v_0$, every dyadic scale $N \ge 1$
+admits a circle-method decomposition $R_N^U = M_N^U + E_N^U$ with $T = N$, $X = N^\alpha$,
+$U = N^\beta$ ($0 < 2\alpha < \beta$), singular-series lower bound $c_2 N^{-\varepsilon}$,
+minor-arc $L^2$ saving $N^{-\eta}$ ($0 < \eta < 1$), and
+$0 < \varepsilon < \min(\eta/4, (\beta - 2\alpha)/2)$, then `MainTheoremStatement v₀` holds
+with explicit exponent $\eta_0 = \min(\eta - 2\varepsilon, \beta - 2\alpha - \varepsilon)$. -/
+theorem dyadic_circle_method_power_saving (v₀ : Fin 4 → ℤ)
+    (α β δ η ε c₁ c₂ C₂ C₃ : ℝ)
+    (hη1 : η < 1)
+    (hε0 : 0 < ε) (hε1 : ε < η / 4) (hε2 : ε < (β - 2 * α) / 2)
+    (hc₁ : 0 < c₁) (hc₂ : 0 < c₂) (hC₂ : 0 < C₂) (hC₃ : 0 ≤ C₃)
+    (hdata : descartesForm v₀ = 0 →
+      Int.gcd (v₀ 0) (Int.gcd (v₀ 1) (Int.gcd (v₀ 2) (v₀ 3))) = 1 →
+      ∀ N : ℕ, 1 ≤ N →
+        ∃ (R_N R_N_U M_N M_N_U E_N_U singSeries : ℕ → ℝ),
+          (∀ n : ℕ, R_N n ≠ 0 → (n : ℤ) ∈ gasketCurvatures v₀) ∧
+          (∀ n : ℕ, R_N_U n = M_N_U n + E_N_U n) ∧
+          (∀ n : ℕ, n ∈ Finset.Ioc (N / 2) N → (n : ℤ) ∈ admissibleCurvatures v₀ →
+            c₂ * ((N + 1 : ℕ) : ℝ) ^ (-ε) ≤ singSeries n) ∧
+          (∀ n : ℕ, n ∈ Finset.Ioc (N / 2) N → (n : ℤ) ∈ admissibleCurvatures v₀ →
+            2 * c₁ * singSeries n * (N : ℝ) ^ (δ - 1) ≤ M_N n) ∧
+          (open scoped Classical in
+          ∑ n ∈ (Finset.Ioc (N / 2) N).filter (fun n : ℕ ↦ (n : ℤ) ∈ admissibleCurvatures v₀),
+            |M_N n - M_N_U n| ≤ C₂ * (N : ℝ) ^ δ * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β) ∧
+          (∑ n ∈ Finset.range (N + 1), (E_N_U n) ^ 2 ≤
+            C₃ * ((N + 1 : ℕ) : ℝ) * (N : ℝ) ^ (2 * (δ - 1)) * ((N + 1 : ℕ) : ℝ) ^ (-η)) ∧
+          (∑ n ∈ Finset.range (N + 1), |R_N n - R_N_U n| ≤
+            C₂ * (N : ℝ) ^ δ * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β)) :
+    MainTheoremStatement v₀ := by
+  refine mainTheorem_of_dyadic_circle_method v₀ fun hdesc hprim ↦ ?_
+  let η₀ : ℝ := min (η - 2 * ε) (β - 2 * α - ε)
+  have hη₀_pos : 0 < η₀ := lt_min (by linarith) (by linarith)
+  have hη₀_lt1 : η₀ < 1 := lt_of_le_of_lt (min_le_left _ _) (by linarith)
+  let C_tot : ℝ :=
+    3 * (C₂ / (c₁ * c₂)) * (2 : ℝ) ^ ε + (4 * C₃ / (c₁ * c₂) ^ 2) * (2 : ℝ) ^ (1 - η + 2 * ε)
+  have hC_tot_pos : 0 < C_tot := by
+    have h1 : 0 < 3 * (C₂ / (c₁ * c₂)) * (2 : ℝ) ^ ε := by positivity
+    have h2 : 0 ≤ (4 * C₃ / (c₁ * c₂) ^ 2) * (2 : ℝ) ^ (1 - η + 2 * ε) := by positivity
+    linarith
+  refine ⟨η₀, C_tot, hη₀_pos, hη₀_lt1, hC_tot_pos, fun N hN ↦ ?_⟩
+  obtain ⟨R_N, R_N_U, M_N, M_N_U, E_N_U, singSeries,
+    hGasket, hdecomp, hsing, hM_lb, hM_l1, hE_l2, hRN_l1⟩ := hdata hdesc hprim N hN
+  classical
+  let adm := (Finset.Ioc (N / 2) N).filter (fun n : ℕ ↦ (n : ℤ) ∈ admissibleCurvatures v₀)
+  have hadm_lt : ∀ n ∈ adm, n < N + 1 := by
+    intro n hn
+    have hmem := (Finset.mem_Ioc.mp (Finset.mem_filter.mp hn).1).2
+    omega
+  have hpipe := thm_1_2_circle_method_pipeline (N + 1) (by omega) (N : ℝ) ((N : ℝ) ^ α)
+    ((N : ℝ) ^ β) δ ε η c₁ c₂ C₂ C₃ (Nat.cast_pos.mpr hN)
+    (Real.rpow_pos_of_pos (Nat.cast_pos.mpr hN) _) hc₁ hc₂ hC₃
+    R_N R_N_U M_N M_N_U E_N_U singSeries adm hadm_lt hdecomp
+    (fun n hn ↦ hsing n (Finset.mem_filter.mp hn).1 (Finset.mem_filter.mp hn).2)
+    (fun n hn ↦ hM_lb n (Finset.mem_filter.mp hn).1 (Finset.mem_filter.mp hn).2)
+    (by simpa [adm] using hM_l1) hE_l2 hRN_l1
+  have hsub : (Finset.Ioc (N / 2) N).filter (fun n : ℕ ↦
+      (n : ℤ) ∈ admissibleCurvatures v₀ ∧ (n : ℤ) ∉ gasketCurvatures v₀) ⊆
+      adm.filter (fun n ↦ R_N n = 0) := by
+    intro n hn
+    rw [Finset.mem_filter] at hn ⊢
+    refine ⟨Finset.mem_filter.mpr ⟨hn.1, hn.2.1⟩, ?_⟩
+    by_contra hne
+    exact hn.2.2 (hGasket n hne)
+  have hcard_le : (((Finset.Ioc (N / 2) N).filter (fun n : ℕ ↦
+      (n : ℤ) ∈ admissibleCurvatures v₀ ∧ (n : ℤ) ∉ gasketCurvatures v₀)).card : ℝ) ≤
+      ((adm.filter (fun n ↦ R_N n = 0)).card : ℝ) :=
+    Nat.cast_le.mpr (Finset.card_le_card hsub)
+  have hN_ge1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+  have hN_pos : (0 : ℝ) < (N : ℝ) := lt_of_lt_of_le (by norm_num) hN_ge1
+  have hN1_le : ((N + 1 : ℕ) : ℝ) ≤ 2 * (N : ℝ) := by
+    push_cast; linarith
+  have hN1_pos : (0 : ℝ) < ((N + 1 : ℕ) : ℝ) := by positivity
+  have hLmin_eq :
+      2 * (C₂ * (N : ℝ) ^ δ * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β) /
+          (2 * c₁ * (c₂ * ((N + 1 : ℕ) : ℝ) ^ (-ε)) * (N : ℝ) ^ (δ - 1)) =
+        (C₂ / (c₁ * c₂)) * ((N : ℝ) * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β) *
+          ((N + 1 : ℕ) : ℝ) ^ ε := by
+    have hpow_d : (N : ℝ) ^ δ = (N : ℝ) ^ (δ - 1) * (N : ℝ) := by
+      calc (N : ℝ) ^ δ = (N : ℝ) ^ ((δ - 1) + 1) := by congr 1; ring
+        _ = (N : ℝ) ^ (δ - 1) * (N : ℝ) ^ (1 : ℝ) := Real.rpow_add hN_pos _ _
+        _ = (N : ℝ) ^ (δ - 1) * (N : ℝ) := by rw [Real.rpow_one]
+    have hpow_e : (((N + 1 : ℕ) : ℝ) ^ (-ε))⁻¹ = ((N + 1 : ℕ) : ℝ) ^ ε := by
+      rw [Real.rpow_neg hN1_pos.le, inv_inv]
+    have hd1 : (N : ℝ) ^ (δ - 1) ≠ 0 := (Real.rpow_pos_of_pos hN_pos _).ne'
+    have he1 : ((N + 1 : ℕ) : ℝ) ^ (-ε) ≠ 0 := (Real.rpow_pos_of_pos hN1_pos _).ne'
+    have hb1 : (N : ℝ) ^ β ≠ 0 := (Real.rpow_pos_of_pos hN_pos _).ne'
+    rw [hpow_d]
+    calc 2 * (C₂ * ((N : ℝ) ^ (δ - 1) * (N : ℝ)) * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β) /
+          (2 * c₁ * (c₂ * ((N + 1 : ℕ) : ℝ) ^ (-ε)) * (N : ℝ) ^ (δ - 1))
+        = (C₂ / (c₁ * c₂)) * ((N : ℝ) * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β) *
+            (((N + 1 : ℕ) : ℝ) ^ (-ε))⁻¹ := by
+          field_simp [hc₁.ne', hc₂.ne', hd1, he1, hb1]
+      _ = (C₂ / (c₁ * c₂)) * ((N : ℝ) * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β) *
+            ((N + 1 : ℕ) : ℝ) ^ ε := by rw [hpow_e]
+  have hterm_pow1 :
+      ((N : ℝ) * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β) * ((N + 1 : ℕ) : ℝ) ^ ε ≤
+        (2 : ℝ) ^ ε * (N : ℝ) ^ (1 - η₀) := by
+    have hα2 : ((N : ℝ) ^ α) ^ 2 = (N : ℝ) ^ (2 * α) := by
+      rw [← Real.rpow_natCast ((N : ℝ) ^ α) 2, ← Real.rpow_mul hN_pos.le]
+      congr 1; ring
+    have hN1_eps : ((N + 1 : ℕ) : ℝ) ^ ε ≤ (2 : ℝ) ^ ε * (N : ℝ) ^ ε := by
+      calc ((N + 1 : ℕ) : ℝ) ^ ε
+          ≤ (2 * (N : ℝ)) ^ ε := Real.rpow_le_rpow hN1_pos.le hN1_le hε0.le
+        _ = (2 : ℝ) ^ ε * (N : ℝ) ^ ε := Real.mul_rpow (by norm_num) hN_pos.le
+    have hN_main :
+        ((N : ℝ) * (N : ℝ) ^ (2 * α) / (N : ℝ) ^ β) * (N : ℝ) ^ ε =
+          (N : ℝ) ^ (1 - (β - 2 * α - ε)) := by
+      have h1 := Real.rpow_add hN_pos 1 (2 * α)
+      have h2 := Real.rpow_sub hN_pos (1 + 2 * α) β
+      have h3 := Real.rpow_add hN_pos (1 + 2 * α - β) ε
+      calc ((N : ℝ) * (N : ℝ) ^ (2 * α) / (N : ℝ) ^ β) * (N : ℝ) ^ ε
+          = ((N : ℝ) ^ (1 : ℝ) * (N : ℝ) ^ (2 * α) / (N : ℝ) ^ β) * (N : ℝ) ^ ε := by
+              rw [Real.rpow_one]
+        _ = ((N : ℝ) ^ (1 + 2 * α) / (N : ℝ) ^ β) * (N : ℝ) ^ ε := by rw [← h1]
+        _ = (N : ℝ) ^ (1 + 2 * α - β) * (N : ℝ) ^ ε := by rw [← h2]
+        _ = (N : ℝ) ^ (1 + 2 * α - β + ε) := by rw [← h3]
+        _ = (N : ℝ) ^ (1 - (β - 2 * α - ε)) := by congr 1; ring
+    have hN_le : (N : ℝ) ^ (1 - (β - 2 * α - ε)) ≤ (N : ℝ) ^ (1 - η₀) :=
+      Real.rpow_le_rpow_of_exponent_le hN_ge1
+        (by linarith [min_le_right (η - 2 * ε) (β - 2 * α - ε)])
+    calc ((N : ℝ) * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β) * ((N + 1 : ℕ) : ℝ) ^ ε
+        ≤ ((N : ℝ) * (N : ℝ) ^ (2 * α) / (N : ℝ) ^ β) * ((2 : ℝ) ^ ε * (N : ℝ) ^ ε) := by
+          rw [hα2]; gcongr
+      _ = (2 : ℝ) ^ ε * (((N : ℝ) * (N : ℝ) ^ (2 * α) / (N : ℝ) ^ β) * (N : ℝ) ^ ε) := by ring
+      _ = (2 : ℝ) ^ ε * (N : ℝ) ^ (1 - (β - 2 * α - ε)) := by rw [hN_main]
+      _ ≤ (2 : ℝ) ^ ε * (N : ℝ) ^ (1 - η₀) := by gcongr
+  have hterm_pow2 :
+      ((N + 1 : ℕ) : ℝ) ^ (1 - η + 2 * ε) ≤
+        (2 : ℝ) ^ (1 - η + 2 * ε) * (N : ℝ) ^ (1 - η₀) := by
+    have hexp_pos : 0 ≤ 1 - η + 2 * ε := by linarith
+    have hN1_p : ((N + 1 : ℕ) : ℝ) ^ (1 - η + 2 * ε) ≤
+        (2 : ℝ) ^ (1 - η + 2 * ε) * (N : ℝ) ^ (1 - η + 2 * ε) := by
+      calc ((N + 1 : ℕ) : ℝ) ^ (1 - η + 2 * ε)
+          ≤ (2 * (N : ℝ)) ^ (1 - η + 2 * ε) := Real.rpow_le_rpow hN1_pos.le hN1_le hexp_pos
+        _ = (2 : ℝ) ^ (1 - η + 2 * ε) * (N : ℝ) ^ (1 - η + 2 * ε) :=
+            Real.mul_rpow (by norm_num) hN_pos.le
+    have hN_le : (N : ℝ) ^ (1 - η + 2 * ε) ≤ (N : ℝ) ^ (1 - η₀) :=
+      Real.rpow_le_rpow_of_exponent_le hN_ge1
+        (by linarith [min_le_left (η - 2 * ε) (β - 2 * α - ε)])
+    calc ((N + 1 : ℕ) : ℝ) ^ (1 - η + 2 * ε)
+        ≤ (2 : ℝ) ^ (1 - η + 2 * ε) * (N : ℝ) ^ (1 - η + 2 * ε) := hN1_p
+      _ ≤ (2 : ℝ) ^ (1 - η + 2 * ε) * (N : ℝ) ^ (1 - η₀) := by gcongr
+  have hthird_eq :
+      C₂ / ((c₁ / 2) * c₂) * ((N : ℝ) * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β) *
+          ((N + 1 : ℕ) : ℝ) ^ ε =
+        2 * (C₂ / (c₁ * c₂)) *
+          (((N : ℝ) * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β) * ((N + 1 : ℕ) : ℝ) ^ ε) := by
+    field_simp [hc₁.ne', hc₂.ne']
+  calc (((Finset.Ioc (N / 2) N).filter (fun n : ℕ ↦
+          (n : ℤ) ∈ admissibleCurvatures v₀ ∧ (n : ℤ) ∉ gasketCurvatures v₀)).card : ℝ)
+      ≤ ((adm.filter (fun n ↦ R_N n = 0)).card : ℝ) := hcard_le
+    _ ≤ 2 * (C₂ * (N : ℝ) ^ δ * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β) /
+            (2 * c₁ * (c₂ * ((N + 1 : ℕ) : ℝ) ^ (-ε)) * (N : ℝ) ^ (δ - 1)) +
+          4 * C₃ / (c₁ * c₂) ^ 2 * ((N + 1 : ℕ) : ℝ) ^ (1 - η + 2 * ε) +
+          C₂ / ((c₁ / 2) * c₂) * ((N : ℝ) * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β) *
+            ((N + 1 : ℕ) : ℝ) ^ ε := hpipe
+    _ = 3 * (C₂ / (c₁ * c₂)) *
+            (((N : ℝ) * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β) * ((N + 1 : ℕ) : ℝ) ^ ε) +
+          (4 * C₃ / (c₁ * c₂) ^ 2) * ((N + 1 : ℕ) : ℝ) ^ (1 - η + 2 * ε) := by
+          rw [hLmin_eq, hthird_eq]; ring
+    _ ≤ 3 * (C₂ / (c₁ * c₂)) * ((2 : ℝ) ^ ε * (N : ℝ) ^ (1 - η₀)) +
+          (4 * C₃ / (c₁ * c₂) ^ 2) * ((2 : ℝ) ^ (1 - η + 2 * ε) * (N : ℝ) ^ (1 - η₀)) := by
+          gcongr
+    _ = C_tot * (N : ℝ) ^ (1 - η₀) := by dsimp [C_tot]; ring
+
 end Papers.arxiv_1205_4416
