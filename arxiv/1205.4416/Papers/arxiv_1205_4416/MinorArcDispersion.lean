@@ -7,7 +7,7 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 -/
 module
 
-public import Papers.arxiv_1205_4416.ExponentialSumsSection5
+public import Papers.arxiv_1205_4416.ExponentialSumsLemma59
 public import Papers.arxiv_1205_4416.SingularSeries
 import Mathlib.Analysis.Complex.Norm
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -245,5 +245,131 @@ theorem minorArc_dispersion_norm_bound {ι Ridx : Type*}
           exact hpair p.1 hmem.1 p.2 hmem.2
       _ ≤ O_bound := hoff
   exact add_le_add hdiag_le hoff_le
+
+private lemma norm_addCharMod (q : ℕ) (x : ℤ) : ‖addCharMod q x‖ = 1 := by
+  unfold addCharMod
+  rw [show 2 * ↑Real.pi * Complex.I * (x : ℂ) / (q : ℂ) =
+      ((2 * Real.pi * (x : ℝ) / (q : ℝ) : ℝ) : ℂ) * Complex.I by push_cast; ring]
+  exact Complex.norm_exp_ofReal_mul_I _
+
+/-- Trivial triangle-inequality bound $|\mathcal{S}_f(q_0, r; n, m)| \le 1$ for $q_0 \ge 1$. -/
+theorem norm_expSumQuad_le_one (A B C : ℤ) {q₀ : ℕ} (hq₀ : 1 ≤ q₀) (r n m : ℤ) :
+    ‖expSumQuad A B C q₀ r n m‖ ≤ 1 := by
+  unfold expSumQuad
+  have hq₀_pos : (0 : ℝ) < (q₀ : ℝ) := Nat.cast_pos.mpr hq₀
+  rw [norm_mul, Complex.norm_div, norm_one, Complex.norm_pow, Complex.norm_natCast]
+  have hsum : ‖∑ k ∈ Finset.range q₀, ∑ ℓ ∈ Finset.range q₀,
+      addCharMod q₀ (r * (A * (k : ℤ) ^ 2 + 2 * B * (k : ℤ) * (ℓ : ℤ) + C * (ℓ : ℤ) ^ 2) +
+        n * (k : ℤ) + m * (ℓ : ℤ))‖ ≤ (q₀ : ℝ) ^ 2 := by
+    calc ‖∑ k ∈ Finset.range q₀, ∑ ℓ ∈ Finset.range q₀, _‖
+        ≤ ∑ k ∈ Finset.range q₀, ‖∑ ℓ ∈ Finset.range q₀, _‖ := norm_sum_le _ _
+      _ ≤ ∑ k ∈ Finset.range q₀, ∑ ℓ ∈ Finset.range q₀,
+            ‖addCharMod q₀ (r * (A * (k : ℤ) ^ 2 + 2 * B * (k : ℤ) * (ℓ : ℤ) +
+              C * (ℓ : ℤ) ^ 2) + n * (k : ℤ) + m * (ℓ : ℤ))‖ :=
+          Finset.sum_le_sum fun _ _ ↦ norm_sum_le _ _
+      _ = ∑ _k ∈ Finset.range q₀, ∑ _ℓ ∈ Finset.range q₀, (1 : ℝ) := by
+          simp_rw [norm_addCharMod]
+      _ = (q₀ : ℝ) ^ 2 := by simp; ring
+  calc (1 / (q₀ : ℝ) ^ 2) * ‖∑ k ∈ Finset.range q₀, ∑ ℓ ∈ Finset.range q₀, _‖
+      ≤ (1 / (q₀ : ℝ) ^ 2) * (q₀ : ℝ) ^ 2 := by gcongr
+    _ = 1 := by field_simp [hq₀_pos.ne']
+
+/-- Trivial bound $|\mathcal{S}(q, q_0, f, f', n, m, n', m'; u_0)| \le q$ for $q_0 \ge 1$. -/
+theorem norm_pairExpSum_le_card (q : ℕ) {q₀ : ℕ} (hq₀ : 1 ≤ q₀)
+    (A B C a A' B' C' a' n m n' m' u₀ : ℤ) :
+    ‖pairExpSum q q₀ A B C a A' B' C' a' n m n' m' u₀‖ ≤ (q : ℝ) := by
+  unfold pairExpSum
+  calc ‖∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+          expSumQuad A B C q₀ ((r : ℤ) * u₀) n m *
+            starRingEnd ℂ (expSumQuad A' B' C' q₀ ((r : ℤ) * u₀) n' m') *
+            addCharMod q ((r : ℤ) * (a' - a))‖
+      ≤ ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+          ‖expSumQuad A B C q₀ ((r : ℤ) * u₀) n m *
+            starRingEnd ℂ (expSumQuad A' B' C' q₀ ((r : ℤ) * u₀) n' m') *
+            addCharMod q ((r : ℤ) * (a' - a))‖ := norm_sum_le _ _
+    _ ≤ ∑ _r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q), (1 : ℝ) := by
+          refine Finset.sum_le_sum fun r _ ↦ ?_
+          rw [norm_mul, norm_mul, Complex.norm_conj, norm_addCharMod, mul_one]
+          have h1 := norm_expSumQuad_le_one A B C hq₀ ((r : ℤ) * u₀) n m
+          have h2 := norm_expSumQuad_le_one A' B' C' hq₀ ((r : ℤ) * u₀) n' m'
+          calc ‖expSumQuad A B C q₀ ((r : ℤ) * u₀) n m‖ *
+                ‖expSumQuad A' B' C' q₀ ((r : ℤ) * u₀) n' m'‖
+              ≤ 1 * 1 := mul_le_mul h1 h2 (norm_nonneg _) (by norm_num)
+            _ = 1 := one_mul 1
+    _ = (((Finset.range q).filter (fun r ↦ Nat.Coprime r q)).card : ℝ) := by simp
+    _ ≤ (q : ℝ) := by
+          exact_mod_cast (Finset.card_filter_le _ _).trans (by simp)
+
+/-- **Sections 8–9 Pair-Sum Dispersion Bound (`thm:IQX`, `thm:IQM`)**:
+For any finite family $F$ of quadratic-form tuples $(A_f, B_f, C_f, a_f, n_f, m_f)$ with
+weights $w_f \in \mathbb{C}$ and odd squarefree modulus $q \ge 1$, the dispersion sum
+$\sum_{(r, q) = 1} \left|\sum_{f \in F} w_f \, \mathcal{S}_f(q, r u_0; n_f, m_f) \,
+e_q(-r a_f)\right|^2$
+is bounded by the sum of diagonal ($a_f = a_{f'}$) and off-diagonal ($a_f \neq a_{f'}$)
+weighted `pairExpSum` bounds. -/
+theorem minorArc_pairExpSum_dispersion {ι : Type*} (F : Finset ι)
+    (q : ℕ)
+    (A B C a n m : ι → ℤ) (w : ι → ℂ) (u₀ : ℤ)
+    (pairBound : ι → ι → ℝ) (D_bound O_bound : ℝ)
+    (hpair : ∀ f ∈ F, ∀ f' ∈ F,
+      ‖pairExpSum q q (A f) (B f) (C f) (a f) (A f') (B f') (C f') (a f')
+        (n f) (m f) (n f') (m f') u₀‖ ≤ pairBound f f')
+    (hdiag : ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 = a p.2),
+      ‖w p.1‖ * ‖w p.2‖ * pairBound p.1 p.2 ≤ D_bound)
+    (hoff : ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
+      ‖w p.1‖ * ‖w p.2‖ * pairBound p.1 p.2 ≤ O_bound) :
+    ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ‖∑ f ∈ F, w f * expSumQuad (A f) (B f) (C f) q ((r : ℤ) * u₀) (n f) (m f) *
+        addCharMod q (-(r : ℤ) * a f)‖ ^ 2 ≤ D_bound + O_bound := by
+  let R := (Finset.range q).filter (fun r ↦ Nat.Coprime r q)
+  let c : ι → ℕ → ℂ := fun f r ↦
+    w f * expSumQuad (A f) (B f) (C f) q ((r : ℤ) * u₀) (n f) (m f) *
+      addCharMod q (-(r : ℤ) * a f)
+  refine minorArc_dispersion_norm_bound F R a c
+    (fun f f' ↦ ‖w f‖ * ‖w f'‖ * pairBound f f') D_bound O_bound ?_ hdiag hoff
+  intro f hf f' hf'
+  have hsum_eq :
+      ∑ r ∈ R, c f r * starRingEnd ℂ (c f' r) =
+        w f * starRingEnd ℂ (w f') *
+          pairExpSum q q (A f) (B f) (C f) (a f) (A f') (B f') (C f') (a f')
+            (n f) (m f) (n f') (m f') u₀ := by
+    unfold pairExpSum
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun r _ ↦ ?_
+    dsimp only [c]
+    have hconj_add : starRingEnd ℂ (addCharMod q (-(r : ℤ) * a f')) =
+        addCharMod q ((r : ℤ) * a f') := by
+      unfold addCharMod
+      rw [← Complex.exp_conj]
+      congr 1
+      simp only [map_div₀, map_mul, Complex.conj_ofReal, Complex.conj_I,
+        map_intCast, map_natCast, map_ofNat]
+      push_cast
+      ring
+    have hadd_mul : addCharMod q (-(r : ℤ) * a f) * addCharMod q ((r : ℤ) * a f') =
+        addCharMod q ((r : ℤ) * (a f' - a f)) := by
+      unfold addCharMod
+      rw [← Complex.exp_add]
+      congr 1
+      push_cast
+      ring
+    rw [map_mul, map_mul, hconj_add]
+    calc w f * expSumQuad (A f) (B f) (C f) q ((r : ℤ) * u₀) (n f) (m f) *
+          addCharMod q (-(r : ℤ) * a f) *
+          (starRingEnd ℂ (w f') *
+            starRingEnd ℂ (expSumQuad (A f') (B f') (C f') q ((r : ℤ) * u₀) (n f') (m f')) *
+            addCharMod q ((r : ℤ) * a f'))
+        = w f * starRingEnd ℂ (w f') *
+            (expSumQuad (A f) (B f) (C f) q ((r : ℤ) * u₀) (n f) (m f) *
+              starRingEnd ℂ (expSumQuad (A f') (B f') (C f') q ((r : ℤ) * u₀) (n f') (m f')) *
+              (addCharMod q (-(r : ℤ) * a f) * addCharMod q ((r : ℤ) * a f'))) := by ring
+      _ = w f * starRingEnd ℂ (w f') *
+            (expSumQuad (A f) (B f) (C f) q ((r : ℤ) * u₀) (n f) (m f) *
+              starRingEnd ℂ (expSumQuad (A f') (B f') (C f') q ((r : ℤ) * u₀) (n f') (m f')) *
+              addCharMod q ((r : ℤ) * (a f' - a f))) := by rw [hadd_mul]
+  rw [hsum_eq, norm_mul, norm_mul, Complex.norm_conj]
+  have h1 := hpair f hf f' hf'
+  have hw_nn : 0 ≤ ‖w f‖ * ‖w f'‖ := mul_nonneg (norm_nonneg _) (norm_nonneg _)
+  exact mul_le_mul_of_nonneg_left h1 hw_nn
 
 end Papers.arxiv_1205_4416

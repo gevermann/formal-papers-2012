@@ -537,4 +537,15 @@ example :
       c * (n : ℝ) ^ (-(1 / 2 : ℝ)) ≤ ∏ p ∈ n.primeFactors, (1 - 1 / (p : ℝ)) :=
   prod_one_sub_inv_ge_rpow (1 / 2) (by norm_num)
 
+example :
+    ∑ r ∈ (Finset.range 5).filter (fun r ↦ Nat.Coprime r 5),
+      ‖∑ _f ∈ ({0} : Finset ℕ), (1 : ℂ) *
+        expSumQuad 1 0 1 5 ((r : ℤ) * 1) 0 0 * addCharMod 5 (-(r : ℤ) * 1)‖ ^ 2 ≤ 5 + 0 :=
+  minorArc_pairExpSum_dispersion ({0} : Finset ℕ) 5
+    (fun _ ↦ 1) (fun _ ↦ 0) (fun _ ↦ 1) (fun _ ↦ 1) (fun _ ↦ 0) (fun _ ↦ 0)
+    (fun _ ↦ 1) 1 (fun _ _ ↦ 5) 5 0
+    (fun _ _ _ _ ↦ norm_pairExpSum_le_card 5 (by decide) 1 0 1 1 1 0 1 1 0 0 0 0 1)
+    (by simp)
+    (by simp)
+
 end Papers.arxiv_1205_4416

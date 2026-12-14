@@ -140,6 +140,15 @@ status:
     - declaration: "Papers.arxiv_1205_4416.minorArc_dispersion_norm_bound"
       file: "Papers/arxiv_1205_4416/MinorArcDispersion.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.norm_expSumQuad_le_one"
+      file: "Papers/arxiv_1205_4416/MinorArcDispersion.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.norm_pairExpSum_le_card"
+      file: "Papers/arxiv_1205_4416/MinorArcDispersion.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.minorArc_pairExpSum_dispersion"
+      file: "Papers/arxiv_1205_4416/MinorArcDispersion.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.lemma_4_3_small_q"
       file: "Papers/arxiv_1205_4416/MainTheoremPipeline.lean"
       sorry_count: 0
