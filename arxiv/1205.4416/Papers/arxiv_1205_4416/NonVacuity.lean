@@ -532,4 +532,9 @@ example :
       subst hp3; norm_num)
     (fun _ _ _ ↦ le_rfl)
 
+example :
+    ∃ c : ℝ, 0 < c ∧ ∀ n : ℕ, 1 ≤ n →
+      c * (n : ℝ) ^ (-(1 / 2 : ℝ)) ≤ ∏ p ∈ n.primeFactors, (1 - 1 / (p : ℝ)) :=
+  prod_one_sub_inv_ge_rpow (1 / 2) (by norm_num)
+
 end Papers.arxiv_1205_4416

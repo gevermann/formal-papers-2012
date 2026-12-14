@@ -780,4 +780,91 @@ theorem singularSeries_euler_lower (P P₀ D : Finset ℕ) (f : ℕ → ℝ) (c�
     show (∏ p ∈ P ∩ P₀, f p) * ((∏ p ∈ Q₁, f p) * ∏ p ∈ Q₂, f p) =
       ((∏ p ∈ P ∩ P₀, f p) * ∏ p ∈ Q₂, f p) * ∏ p ∈ Q₁, f p by ring]
 
+/-- **Divisor-Prime Euler Factor Lower Bound (`thm:cMNis`)**:
+For any $\varepsilon > 0$, there exists $c(\varepsilon) > 0$ such that for every $n \ge 1$,
+$$
+c(\varepsilon) \cdot n^{-\varepsilon} \le
+  \prod_{p \in n.\mathrm{primeFactors}} \left(1 - \frac{1}{p}\right).
+$$ -/
+theorem prod_one_sub_inv_ge_rpow (ε : ℝ) (hε : 0 < ε) :
+    ∃ c : ℝ, 0 < c ∧ ∀ n : ℕ, 1 ≤ n →
+      c * (n : ℝ) ^ (-ε) ≤ ∏ p ∈ n.primeFactors, (1 - 1 / (p : ℝ)) := by
+  let M : ℕ := Nat.ceil ((2 : ℝ) ^ (1 / ε))
+  refine ⟨(1 / 2 : ℝ) ^ M, by positivity, fun n hn ↦ ?_⟩
+  let S₁ := n.primeFactors.filter (fun p ↦ p < M)
+  let S₂ := n.primeFactors.filter (fun p ↦ ¬ p < M)
+  have hsplit : n.primeFactors = S₁ ∪ S₂ :=
+    (Finset.filter_union_filter_not_eq (fun p ↦ p < M) n.primeFactors).symm
+  have hdisj : Disjoint S₁ S₂ := Finset.disjoint_filter_filter_not _ _ _
+  have hS₁_sub : S₁ ⊆ Finset.range M := fun p hp ↦
+    Finset.mem_range.mpr (Finset.mem_filter.mp hp).2
+  have hS₁_card : S₁.card ≤ M := by
+    calc S₁.card ≤ (Finset.range M).card := Finset.card_le_card hS₁_sub
+      _ = M := Finset.card_range M
+  have hp_ge2 : ∀ p ∈ n.primeFactors, 2 ≤ p := fun p hp ↦
+    (Nat.prime_of_mem_primeFactors hp).two_le
+  have hp_half : ∀ p ∈ n.primeFactors, (1 / 2 : ℝ) ≤ 1 - 1 / (p : ℝ) := by
+    intro p hp
+    have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp_ge2 p hp
+    have : 1 / (p : ℝ) ≤ 1 / 2 := one_div_le_one_div_of_le (by norm_num) hp2
+    linarith
+  have hS₁_prod : (1 / 2 : ℝ) ^ M ≤ ∏ p ∈ S₁, (1 - 1 / (p : ℝ)) := by
+    have h1 : (1 / 2 : ℝ) ^ S₁.card ≤ ∏ p ∈ S₁, (1 - 1 / (p : ℝ)) := by
+      calc (1 / 2 : ℝ) ^ S₁.card
+          = ∏ _p ∈ S₁, (1 / 2 : ℝ) := (Finset.prod_const _).symm
+        _ ≤ ∏ p ∈ S₁, (1 - 1 / (p : ℝ)) := prod_le_prod_real _ _ _ (fun _ _ ↦ by norm_num)
+            (fun p hp ↦ hp_half p (Finset.mem_filter.mp hp).1)
+    have h2 : (1 / 2 : ℝ) ^ M ≤ (1 / 2 : ℝ) ^ S₁.card :=
+      pow_le_pow_of_le_one (by norm_num) (by norm_num) hS₁_card
+    exact h2.trans h1
+  have hS₂_prod : (∏ p ∈ S₂, (p : ℝ)) ^ (-ε) ≤ ∏ p ∈ S₂, (1 - 1 / (p : ℝ)) := by
+    have hpow_prod : (∏ p ∈ S₂, (p : ℝ)) ^ (-ε) = ∏ p ∈ S₂, (p : ℝ) ^ (-ε) := by
+      clear hsplit hdisj hS₁_sub hS₁_card hS₁_prod
+      induction S₂ using Finset.induction_on with
+      | empty => simp
+      | @insert a s ha ih =>
+        rw [Finset.prod_insert ha, Finset.prod_insert ha,
+          Real.mul_rpow (Nat.cast_nonneg _) (Finset.prod_nonneg fun _ _ ↦ Nat.cast_nonneg _), ih]
+    rw [hpow_prod]
+    refine prod_le_prod_real _ _ _ (fun p _ ↦ by positivity) fun p hp ↦ ?_
+    have hp_mem := Finset.mem_filter.mp hp
+    have hp_geM : (M : ℝ) ≤ (p : ℝ) := by exact_mod_cast Nat.le_of_not_lt hp_mem.2
+    have h2_le_pε : (2 : ℝ) ^ (1 / ε) ≤ (p : ℝ) := (Nat.le_ceil _).trans hp_geM
+    have h2_le_peps : (2 : ℝ) ≤ (p : ℝ) ^ ε := by
+      calc (2 : ℝ) = ((2 : ℝ) ^ (1 / ε)) ^ ε := by
+            rw [← Real.rpow_mul (by norm_num), one_div_mul_cancel hε.ne', Real.rpow_one]
+        _ ≤ (p : ℝ) ^ ε := Real.rpow_le_rpow (by positivity) h2_le_pε hε.le
+    have hp_pos : (0 : ℝ) < (p : ℝ) := by
+      exact_mod_cast (Nat.prime_of_mem_primeFactors hp_mem.1).pos
+    have hpeps_inv : (p : ℝ) ^ (-ε) ≤ 1 / 2 := by
+      rw [Real.rpow_neg hp_pos.le, one_div]
+      exact inv_anti₀ (by norm_num) h2_le_peps
+    exact hpeps_inv.trans (hp_half p hp_mem.1)
+  have hprod_S₂_le_n : (∏ p ∈ S₂, (p : ℝ)) ≤ (n : ℝ) := by
+    have hsub_pf : S₂ ⊆ n.primeFactors := Finset.filter_subset _ _
+    have hnat_dvd : (∏ p ∈ S₂, p) ∣ n :=
+      Finset.prod_primes_dvd _ (fun p hp ↦ (Nat.prime_of_mem_primeFactors (hsub_pf hp)).prime)
+        (fun p hp ↦ Nat.dvd_of_mem_primeFactors (hsub_pf hp))
+    have hnat_le : ∏ p ∈ S₂, p ≤ n := Nat.le_of_dvd hn hnat_dvd
+    simpa using (Nat.cast_le (α := ℝ).mpr hnat_le)
+  have hprod_S₂_pos : 0 < ∏ p ∈ S₂, (p : ℝ) := by
+    refine Finset.prod_pos fun p hp ↦ ?_
+    exact_mod_cast (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1).pos
+  have hn_rpow : (n : ℝ) ^ (-ε) ≤ (∏ p ∈ S₂, (p : ℝ)) ^ (-ε) := by
+    rw [Real.rpow_neg (Nat.cast_nonneg _), Real.rpow_neg hprod_S₂_pos.le]
+    exact inv_anti₀ (Real.rpow_pos_of_pos hprod_S₂_pos _)
+      (Real.rpow_le_rpow hprod_S₂_pos.le hprod_S₂_le_n hε.le)
+  have h_eq : ∏ p ∈ n.primeFactors, (1 - 1 / (p : ℝ)) =
+      (∏ p ∈ S₁, (1 - 1 / (p : ℝ))) * ∏ p ∈ S₂, (1 - 1 / (p : ℝ)) := by
+    conv_lhs => rw [hsplit]
+    exact Finset.prod_union hdisj
+  rw [h_eq]
+  have h2 : (1 / 2 : ℝ) ^ M * (n : ℝ) ^ (-ε) ≤ (1 / 2 : ℝ) ^ M * (∏ p ∈ S₂, (p : ℝ)) ^ (-ε) :=
+    mul_le_mul_of_nonneg_left hn_rpow (by positivity)
+  have h3 : (1 / 2 : ℝ) ^ M * (∏ p ∈ S₂, (p : ℝ)) ^ (-ε) ≤
+      (∏ p ∈ S₁, (1 - 1 / (p : ℝ))) * ∏ p ∈ S₂, (1 - 1 / (p : ℝ)) :=
+    (mul_le_mul hS₁_prod hS₂_prod (by positivity)
+      ((by positivity : 0 ≤ (1 / 2 : ℝ) ^ M).trans hS₁_prod))
+  exact h2.trans h3
+
 end Papers.arxiv_1205_4416
