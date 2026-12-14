@@ -523,4 +523,54 @@ theorem thm_7_1_IQ0_full (Q₀ : ℕ) (R : ℕ → ℕ → ℝ → ℂ) (B : ℕ
   have hnonneg : 0 ≤ C ^ 2 * (Q₀ : ℝ) * U ^ 4 * (N / K₀) * Tdelta1 ^ 2 := by positivity
   linarith [hin, hpos, hneg]
 
+/-- **Sections 8–9 Integrated Pair-Sum Dispersion Bound (`thm:IQX`, `thm:IQM`)**:
+Integrating `minorArc_pairExpSum_dispersion` over $\beta \in [-B(q), B(q)]$ and summing
+over $q \in [Q_1, Q_2)$ bounds the dyadic minor-arc $L^2$ integral by
+$\sum_{q \in [Q_1, Q_2)} 2 B(q) (D(q) + O(q))$. -/
+theorem minorArc_pairExpSum_integral_bound {ι : Type*} (Q₁ Q₂ : ℕ) (F : Finset ι)
+    (B : ℕ → ℝ) (A B_f C_f a n m : ι → ℤ) (w : ℕ → ι → ℝ → ℂ) (u₀ : ℤ)
+    (pairBound : ℕ → ι → ι → ℝ) (D_bound O_bound : ℕ → ℝ)
+    (hB : ∀ q ∈ Finset.Ico Q₁ Q₂, 0 ≤ B q)
+    (hint : ∀ q ∈ Finset.Ico Q₁ Q₂,
+      IntervalIntegrable
+        (fun β ↦ ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+          ‖∑ f ∈ F, w q f β * expSumQuad (A f) (B_f f) (C_f f) q ((r : ℤ) * u₀)
+            (n f) (m f) * addCharMod q (-(r : ℤ) * a f)‖ ^ 2)
+        volume (-B q) (B q))
+    (hpair : ∀ q ∈ Finset.Ico Q₁ Q₂, ∀ f ∈ F, ∀ f' ∈ F,
+      ‖pairExpSum q q (A f) (B_f f) (C_f f) (a f)
+        (A f') (B_f f') (C_f f') (a f') (n f) (m f) (n f') (m f') u₀‖ ≤ pairBound q f f')
+    (hdiag : ∀ q ∈ Finset.Ico Q₁ Q₂, ∀ β ∈ Set.Icc (-B q) (B q),
+      ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 = a p.2),
+        ‖w q p.1 β‖ * ‖w q p.2 β‖ * pairBound q p.1 p.2 ≤ D_bound q)
+    (hoff : ∀ q ∈ Finset.Ico Q₁ Q₂, ∀ β ∈ Set.Icc (-B q) (B q),
+      ∑ p ∈ (F ×ˢ F).filter (fun p ↦ a p.1 ≠ a p.2),
+        ‖w q p.1 β‖ * ‖w q p.2 β‖ * pairBound q p.1 p.2 ≤ O_bound q) :
+    ∑ q ∈ Finset.Ico Q₁ Q₂,
+      ∫ β in (-B q)..(B q),
+        ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+          ‖∑ f ∈ F, w q f β * expSumQuad (A f) (B_f f) (C_f f) q ((r : ℤ) * u₀)
+            (n f) (m f) * addCharMod q (-(r : ℤ) * a f)‖ ^ 2 ≤
+      ∑ q ∈ Finset.Ico Q₁ Q₂, 2 * B q * (D_bound q + O_bound q) := by
+  refine Finset.sum_le_sum fun q hq ↦ ?_
+  have hBq : 0 ≤ B q := hB q hq
+  have hle_on : ∀ β ∈ Set.Icc (-B q) (B q),
+      (∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ‖∑ f ∈ F, w q f β * expSumQuad (A f) (B_f f) (C_f f) q ((r : ℤ) * u₀)
+          (n f) (m f) * addCharMod q (-(r : ℤ) * a f)‖ ^ 2) ≤
+      D_bound q + O_bound q := by
+    intro β hβ
+    exact minorArc_pairExpSum_dispersion F q A B_f C_f a n m (fun f ↦ w q f β) u₀
+      (pairBound q) (D_bound q) (O_bound q) (hpair q hq) (hdiag q hq β hβ) (hoff q hq β hβ)
+  calc ∫ β in (-B q)..(B q),
+          ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+            ‖∑ f ∈ F, w q f β * expSumQuad (A f) (B_f f) (C_f f) q ((r : ℤ) * u₀)
+              (n f) (m f) * addCharMod q (-(r : ℤ) * a f)‖ ^ 2
+      ≤ ∫ _β in (-B q)..(B q), (D_bound q + O_bound q) :=
+          intervalIntegral.integral_mono_on (by linarith) (hint q hq)
+            intervalIntegrable_const hle_on
+    _ = (B q - (-B q)) * (D_bound q + O_bound q) := by
+          rw [intervalIntegral.integral_const, smul_eq_mul]
+    _ = 2 * B q * (D_bound q + O_bound q) := by ring
+
 end Papers.arxiv_1205_4416
