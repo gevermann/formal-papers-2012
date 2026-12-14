@@ -1057,5 +1057,252 @@ theorem lemma_A_4_unit_c_in_A36 {p : ℕ} (hp : Nat.Prime p) (hp5 : 5 ≤ p) (m 
       (lowerUnip_inVarjuAk_12 hp hp5 m hm b))
     (upperUnip_inVarjuAk_12 hp hp5 m hm c)
 
+private lemma ziMod_isUnit_of_norm_isUnit {q : ℕ} (z : ZiMod q)
+    (h : IsUnit (z.re ^ 2 + z.im ^ 2)) : IsUnit z := by
+  rcases h with ⟨u, hu⟩
+  let invN : ZMod q := (u⁻¹ : (ZMod q)ˣ)
+  have hN : (z.re ^ 2 + z.im ^ 2) * invN = 1 := by rw [← hu]; exact u.mul_inv
+  let zinv : ZiMod q := ⟨z.re * invN, -z.im * invN⟩
+  refine ⟨⟨z, zinv, ?_, ?_⟩, rfl⟩ <;>
+  · ext
+    · simp only [ZiMod.mul_re, ZiMod.one_re, zinv]
+      linear_combination hN
+    · simp only [ZiMod.mul_im, ZiMod.one_im, zinv]
+      ring
+
+private lemma ziMod_norm_cast_ne_zero_of_sl2 {p m : ℕ} (hp : Nat.Prime p) (hp5 : 5 ≤ p)
+    (hm : 1 ≤ m) (g : SpecialLinearGroup (Fin 2) (ZiMod (p ^ m))) :
+    let castZ : ZMod (p ^ m) →+* ZMod p := ZMod.castHom (dvd_pow_self p (by omega)) (ZMod p)
+    let a1 := castZ (g.1 0 0).re
+    let a2 := castZ (g.1 0 0).im
+    let c1 := castZ (g.1 1 0).re
+    let c2 := castZ (g.1 1 0).im
+    (Finset.filter (fun t : Fin 5 ↦
+      ((t : ZMod p) * a1 + c1) ^ 2 + ((t : ZMod p) * a2 + c2) ^ 2 = 0) Finset.univ).card ≤ 2 := by
+  intro castZ a1 a2 c1 c2
+  have : Fact p.Prime := ⟨hp⟩
+  let S := Finset.filter (fun t : Fin 5 ↦
+    ((t : ZMod p) * a1 + c1) ^ 2 + ((t : ZMod p) * a2 + c2) ^ 2 = 0) Finset.univ
+  by_contra hgt
+  push Not at hgt
+  have hcard3 : 3 ≤ S.card := hgt
+  rw [Finset.two_lt_card_iff] at hgt
+  rcases hgt with ⟨t1, t2, t3, ht1, ht2, ht3, h12, h13, h23⟩
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht1 ht2 ht3
+  have hcast_inj : ∀ x y : Fin 5, x ≠ y → (x : ZMod p) ≠ (y : ZMod p) := by
+    intro x y hxy hEq
+    have hx_lt : (x : ℕ) < p := lt_of_lt_of_le x.isLt hp5
+    have hy_lt : (y : ℕ) < p := lt_of_lt_of_le y.isLt hp5
+    have hval := congrArg ZMod.val hEq
+    simp only [ZMod.val_natCast, Nat.mod_eq_of_lt hx_lt, Nat.mod_eq_of_lt hy_lt] at hval
+    exact hxy (Fin.ext hval)
+  let u : ZMod p := a1 ^ 2 + a2 ^ 2
+  let v : ZMod p := 2 * (a1 * c1 + a2 * c2)
+  let w : ZMod p := c1 ^ 2 + c2 ^ 2
+  have hpoly : ∀ t : Fin 5,
+      ((t : ZMod p) * a1 + c1) ^ 2 + ((t : ZMod p) * a2 + c2) ^ 2 =
+        u * (t : ZMod p) ^ 2 + v * (t : ZMod p) + w := by
+    intro t; dsimp only [u, v, w]; ring
+  rw [hpoly] at ht1 ht2 ht3
+  have hd12 : (t1 : ZMod p) - (t2 : ZMod p) ≠ 0 := sub_ne_zero.mpr (hcast_inj t1 t2 h12)
+  have hd13 : (t1 : ZMod p) - (t3 : ZMod p) ≠ 0 := sub_ne_zero.mpr (hcast_inj t1 t3 h13)
+  have hd23 : (t2 : ZMod p) - (t3 : ZMod p) ≠ 0 := sub_ne_zero.mpr (hcast_inj t2 t3 h23)
+  have hlin12 : u * ((t1 : ZMod p) + (t2 : ZMod p)) + v = 0 := by
+    have hmul :
+        ((t1 : ZMod p) - (t2 : ZMod p)) * (u * ((t1 : ZMod p) + (t2 : ZMod p)) + v) = 0 := by
+      linear_combination ht1 - ht2
+    exact (mul_eq_zero.mp hmul).resolve_left hd12
+  have hlin13 : u * ((t1 : ZMod p) + (t3 : ZMod p)) + v = 0 := by
+    have hmul :
+        ((t1 : ZMod p) - (t3 : ZMod p)) * (u * ((t1 : ZMod p) + (t3 : ZMod p)) + v) = 0 := by
+      linear_combination ht1 - ht3
+    exact (mul_eq_zero.mp hmul).resolve_left hd13
+  have hu0 : u = 0 := by
+    have hmul : u * ((t2 : ZMod p) - (t3 : ZMod p)) = 0 := by linear_combination hlin12 - hlin13
+    exact (mul_eq_zero.mp hmul).resolve_right hd23
+  have hv0 : v = 0 := by linear_combination hlin12 - ((t1 : ZMod p) + (t2 : ZMod p)) * hu0
+  have hw0 : w = 0 := by linear_combination ht1 - (t1 : ZMod p) ^ 2 * hu0 - (t1 : ZMod p) * hv0
+  have h2ne : (2 : ZMod p) ≠ 0 := by
+    rw [← Nat.cast_two, Ne, ZMod.natCast_eq_zero_iff]
+    exact @Nat.not_dvd_of_pos_of_lt 2 p (by norm_num) (by omega)
+  have hdot : a1 * c1 + a2 * c2 = 0 := (mul_eq_zero.mp hv0).resolve_left h2ne
+  have hcross_sq : (a2 * c1 - a1 * c2) ^ 2 = 0 := by
+    calc (a2 * c1 - a1 * c2) ^ 2 = u * w - (a1 * c1 + a2 * c2) ^ 2 := by
+          dsimp only [u, w]; ring
+      _ = 0 := by rw [hu0, hw0, hdot]; ring
+  have hcross : a2 * c1 - a1 * c2 = 0 := sq_eq_zero_iff.mp hcross_sq
+  have hdet : g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 := by
+    rw [← Matrix.det_fin_two]; exact g.2
+  let castZi : ZiMod (p ^ m) →+* ZiMod p := {
+    toFun := fun z ↦ ⟨castZ z.re, castZ z.im⟩
+    map_one' := by ext <;> simp
+    map_mul' := fun x y ↦ by ext <;> simp [map_mul, map_add, map_sub]
+    map_zero' := by ext <;> simp
+    map_add' := fun x y ↦ by ext <;> simp [map_add] }
+  have hdet_p : castZi (g.1 0 0) * castZi (g.1 1 1) - castZi (g.1 0 1) * castZi (g.1 1 0) = 1 := by
+    have h := congrArg castZi hdet
+    simpa only [map_sub, map_mul, map_one] using h
+  let abar : ZiMod p := ⟨a1, -a2⟩
+  let cbar : ZiMod p := ⟨c1, -c2⟩
+  have haa : abar * castZi (g.1 0 0) = 0 := by
+    ext
+    · change a1 * a1 - (-a2) * a2 = 0; linear_combination hu0
+    · change a1 * a2 + (-a2) * a1 = 0; ring
+  have hac : abar * castZi (g.1 1 0) = 0 := by
+    ext
+    · change a1 * c1 - (-a2) * c2 = 0; linear_combination hdot
+    · change a1 * c2 + (-a2) * c1 = 0; linear_combination -hcross
+  have hca : cbar * castZi (g.1 0 0) = 0 := by
+    ext
+    · change c1 * a1 - (-c2) * a2 = 0; linear_combination hdot
+    · change c1 * a2 + (-c2) * a1 = 0; linear_combination hcross
+  have hcc : cbar * castZi (g.1 1 0) = 0 := by
+    ext
+    · change c1 * c1 - (-c2) * c2 = 0; linear_combination hw0
+    · change c1 * c2 + (-c2) * c1 = 0; ring
+  have habar0 : abar = 0 := by
+    have h := congrArg (abar * ·) hdet_p
+    rw [mul_one] at h
+    calc abar = abar * (castZi (g.1 0 0) * castZi (g.1 1 1) -
+            castZi (g.1 0 1) * castZi (g.1 1 0)) := h.symm
+      _ = (abar * castZi (g.1 0 0)) * castZi (g.1 1 1) -
+            castZi (g.1 0 1) * (abar * castZi (g.1 1 0)) := by ring
+      _ = 0 := by rw [haa, hac]; ring
+  have hcbar0 : cbar = 0 := by
+    have h := congrArg (cbar * ·) hdet_p
+    rw [mul_one] at h
+    calc cbar = cbar * (castZi (g.1 0 0) * castZi (g.1 1 1) -
+            castZi (g.1 0 1) * castZi (g.1 1 0)) := h.symm
+      _ = (cbar * castZi (g.1 0 0)) * castZi (g.1 1 1) -
+            castZi (g.1 0 1) * (cbar * castZi (g.1 1 0)) := by ring
+      _ = 0 := by rw [hca, hcc]; ring
+  have ha1_0 : a1 = 0 := congrArg ZiMod.re habar0
+  have ha2_0 : a2 = 0 := neg_eq_zero.mp (congrArg ZiMod.im habar0)
+  have hc1_0 : c1 = 0 := congrArg ZiMod.re hcbar0
+  have hc2_0 : c2 = 0 := neg_eq_zero.mp (congrArg ZiMod.im hcbar0)
+  have ha0 : castZi (g.1 0 0) = 0 := ZiMod.ext ha1_0 ha2_0
+  have hc0 : castZi (g.1 1 0) = 0 := ZiMod.ext hc1_0 hc2_0
+  rw [ha0, hc0, zero_mul, mul_zero, sub_zero] at hdet_p
+  have h10 : (1 : ZiMod p) ≠ 0 := by
+    intro h0
+    have hre := congrArg ZiMod.re h0
+    simp only [ZiMod.one_re, ZiMod.zero_re] at hre
+    exact one_ne_zero hre
+  exact h10 hdet_p.symm
+
+/-- **Lemma A.4 (`p ≥ 5` full generation)** (`Apoll19.tex:5310-5314`):
+for every prime $p \ge 5$ and $m \ge 1$, $A_{72}(p^m) = \mathrm{SL}_2(\mathbb{Z}[i]/(p^m))$. -/
+theorem lemma_A_4 {p : ℕ} (hp : Nat.Prime p) (hp5 : 5 ≤ p) (m : ℕ) (hm : 1 ≤ m)
+    (g : SpecialLinearGroup (Fin 2) (ZiMod (p ^ m))) :
+    inVarjuAk (p ^ m) 72 g := by
+  classical
+  have : NeZero (p ^ m) := ⟨(pow_pos hp.pos m).ne'⟩
+  have : NeZero p := ⟨hp.ne_zero⟩
+  have : Fact p.Prime := ⟨hp⟩
+  let G := SpecialLinearGroup (Fin 2) (ZiMod (p ^ m))
+  let : Fintype (ZiMod (p ^ m)) :=
+    Fintype.ofEquiv (ZMod (p ^ m) × ZMod (p ^ m))
+      { toFun := fun p ↦ ⟨p.1, p.2⟩
+        invFun := fun z ↦ (z.re, z.im)
+        left_inv := fun _ ↦ rfl
+        right_inv := fun ⟨_, _⟩ ↦ rfl }
+  let : Fintype G := Fintype.ofFinite G
+  let good : Finset G := Finset.univ.filter (fun x ↦ IsUnit (x.1 1 0))
+  let bad : Finset G := Finset.univ.filter (fun x ↦ ¬ IsUnit (x.1 1 0))
+  have hsplit : good.card + bad.card = Fintype.card G := by
+    rw [← Finset.card_union_of_disjoint]
+    · congr 1
+      ext x
+      simp only [good, bad, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and,
+        iff_true]
+      exact em _
+    · rw [Finset.disjoint_left]
+      intro x hx1 hx2
+      simp only [good, bad, Finset.mem_filter, Finset.mem_univ, true_and] at hx1 hx2
+      exact hx2 hx1
+  let castZ : ZMod (p ^ m) →+* ZMod p := ZMod.castHom (dvd_pow_self p (by omega)) (ZMod p)
+  have hcast_unit : ∀ x : ZMod (p ^ m), castZ x ≠ 0 → IsUnit x := by
+    intro x hx
+    rw [← ZMod.natCast_zmod_val x, ZMod.isUnit_iff_coprime]
+    have hndvd : ¬ p ∣ x.val := by
+      intro hdiv
+      apply hx
+      have hx0 : (x.val : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff x.val p).mpr hdiv
+      simpa [castZ] using hx0
+    exact (hp.coprime_iff_not_dvd.mpr hndvd).symm.pow_right m
+  let mkL : Fin 5 → G := fun t ↦
+    ⟨!![1, 0; ((t : ℕ) : ZiMod (p ^ m)), 1], by simp [Matrix.det_fin_two]⟩
+  let pairs := (Finset.univ : Finset (Fin 5 × G)).filter (fun p ↦ mkL p.1 * p.2 ∈ bad)
+  have hpairs_eq : pairs.card = 5 * bad.card := by
+    rw [Finset.card_filter, Fintype.sum_prod_type]
+    have hconst : ∀ t : Fin 5,
+        (∑ x : G, if mkL t * x ∈ bad then 1 else 0) = bad.card := by
+      intro t
+      have heq : (∑ x : G, if mkL t * x ∈ bad then 1 else 0) =
+          ∑ y : G, if y ∈ bad then 1 else 0 :=
+        Fintype.sum_equiv (Equiv.mulLeft (mkL t)) _ _ (fun x ↦ rfl)
+      rw [heq, Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.univ_inter]
+      simp
+    simp only [hconst, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+  have hpairs_le : pairs.card ≤ 2 * Fintype.card G := by
+    rw [Finset.card_filter, Fintype.sum_prod_type, Finset.sum_comm]
+    have hle_each : ∀ x : G, (∑ t : Fin 5, if mkL t * x ∈ bad then 1 else 0) ≤ 2 := by
+      intro x
+      have hsub : (Finset.univ.filter (fun t : Fin 5 ↦ mkL t * x ∈ bad)).card ≤
+          (Finset.univ.filter (fun t : Fin 5 ↦
+            ((t : ZMod p) * castZ (x.1 0 0).re + castZ (x.1 1 0).re) ^ 2 +
+            ((t : ZMod p) * castZ (x.1 0 0).im + castZ (x.1 1 0).im) ^ 2 = 0)).card := by
+        refine Finset.card_le_card fun t ht ↦ ?_
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, bad] at ht ⊢
+        by_contra hne
+        apply ht
+        refine ziMod_isUnit_of_norm_isUnit _ (hcast_unit _ ?_)
+        have hre : ((mkL t * x).1 1 0).re =
+            (t : ZMod (p ^ m)) * (x.1 0 0).re + (x.1 1 0).re := by
+          have hmul_coe : ((mkL t * x : G) : Matrix (Fin 2) (Fin 2) (ZiMod (p ^ m))) =
+              (mkL t : Matrix (Fin 2) (Fin 2) (ZiMod (p ^ m))) *
+                (x : Matrix (Fin 2) (Fin 2) (ZiMod (p ^ m))) :=
+            SpecialLinearGroup.coe_mul _ _
+          rw [hmul_coe]
+          simp [mkL, Matrix.mul_apply, Fin.sum_univ_two, ZiMod.add_re, ZiMod.mul_re]
+        have him : ((mkL t * x).1 1 0).im =
+            (t : ZMod (p ^ m)) * (x.1 0 0).im + (x.1 1 0).im := by
+          have hmul_coe : ((mkL t * x : G) : Matrix (Fin 2) (Fin 2) (ZiMod (p ^ m))) =
+              (mkL t : Matrix (Fin 2) (Fin 2) (ZiMod (p ^ m))) *
+                (x : Matrix (Fin 2) (Fin 2) (ZiMod (p ^ m))) :=
+            SpecialLinearGroup.coe_mul _ _
+          rw [hmul_coe]
+          simp [mkL, Matrix.mul_apply, Fin.sum_univ_two, ZiMod.add_im, ZiMod.mul_im]
+        rw [hre, him]
+        simpa [map_add, map_mul, map_pow, map_natCast] using hne
+      have h2 := ziMod_norm_cast_ne_zero_of_sl2 hp hp5 hm x
+      rw [← Finset.card_filter]
+      exact hsub.trans h2
+    calc (∑ x : G, ∑ t : Fin 5, if mkL t * x ∈ bad then 1 else 0)
+        ≤ ∑ _x : G, 2 := Finset.sum_le_sum (fun x _ ↦ hle_each x)
+      _ = 2 * Fintype.card G := by
+          rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm]
+  have hpos : 0 < Fintype.card G := Fintype.card_pos
+  have hgood_maj : Fintype.card G < 2 * good.card := by omega
+  let goodInv : Finset G := good.image (fun s ↦ g * s⁻¹)
+  have hgoodInv_card : goodInv.card = good.card := by
+    refine Finset.card_image_of_injective good ?_
+    intro s1 s2 hs
+    exact inv_injective (mul_left_cancel hs)
+  have hnot_disj : ¬ Disjoint good goodInv := by
+    intro hdisj
+    have hle := Finset.card_le_univ (good ∪ goodInv)
+    rw [Finset.card_union_of_disjoint hdisj, hgoodInv_card] at hle
+    omega
+  rw [Finset.not_disjoint_iff] at hnot_disj
+  rcases hnot_disj with ⟨s1, hs1, hs1_inv⟩
+  rw [Finset.mem_image] at hs1_inv
+  rcases hs1_inv with ⟨s2, hs2, hs2_eq⟩
+  have hg_eq : g = s1 * s2 := by rw [← hs2_eq]; group
+  simp only [good, Finset.mem_filter, Finset.mem_univ, true_and] at hs1 hs2
+  rw [hg_eq, show (72 : ℕ) = 36 + 36 by norm_num]
+  exact inVarjuAk_mul (lemma_A_4_unit_c_in_A36 hp hp5 m hm s1 hs1)
+    (lemma_A_4_unit_c_in_A36 hp hp5 m hm s2 hs2)
+
 end Papers.arxiv_1205_4416
 

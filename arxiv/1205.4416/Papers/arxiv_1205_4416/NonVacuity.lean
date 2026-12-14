@@ -209,4 +209,8 @@ example : ∑ p ∈ Finset.range 2 ×ˢ Finset.range 2,
       (((4 * 1 ^ 2 : ℕ).divisors.card : ℝ)) * (2 * (2 : ℝ) ^ 2 + 6 * (1 : ℝ) * (2 : ℝ)) := by
   simpa using prop_5_14_divisor_sum 1 0 1 1 2 le_rfl (by norm_num) (by decide) (by norm_num)
 
+-- Witness for Lemma A.4 (p = 5, m = 1, full A_72 generation on identity matrix)
+example : inVarjuAk (5 ^ 1) 72 (1 : SpecialLinearGroup (Fin 2) (ZiMod (5 ^ 1))) :=
+  lemma_A_4 (by decide) (by norm_num) 1 le_rfl 1
+
 end Papers.arxiv_1205_4416
