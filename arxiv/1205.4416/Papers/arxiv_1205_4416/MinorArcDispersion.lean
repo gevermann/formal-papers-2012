@@ -1097,4 +1097,190 @@ theorem norm_pairExpSum_q0_one_le_gcd {q : ℕ} (hq : 1 ≤ q)
   rw [pairExpSum_q0_one_eq_ramanujanSum]
   exact ramanujanSum_norm_le_gcd q hq (a' - a)
 
+private lemma expSumQuad_mod_eq {q₀ : ℕ} (hq₀ : 1 ≤ q₀) (A B C : ℤ)
+    {r₁ r₂ : ℤ} (h : (q₀ : ℤ) ∣ r₁ - r₂) (n m : ℤ) :
+    expSumQuad A B C q₀ r₁ n m = expSumQuad A B C q₀ r₂ n m := by
+  unfold expSumQuad
+  congr 1
+  refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun ℓ _ ↦ ?_
+  refine addCharMod_eq_of_dvd hq₀ ?_
+  rcases h with ⟨t, ht⟩
+  refine ⟨t * (A * (k : ℤ) ^ 2 + 2 * B * (k : ℤ) * (ℓ : ℤ) + C * (ℓ : ℤ) ^ 2), ?_⟩
+  linear_combination (A * (k : ℤ) ^ 2 + 2 * B * (k : ℤ) * (ℓ : ℤ) + C * (ℓ : ℤ) ^ 2) * ht
+
+/-- **CRT Factorization of Pair Exponential Sums (`Apoll19.tex`, Sections 8–9)**:
+When $q = q_0 u_0$ with $\gcd(q_0, u_0) = 1$, $\mathcal{S}(q_0 u_0, q_0, f, f'; u_0)$ factors
+into a $q_0$-part (with argument $r_0 u_0^2$) times the Ramanujan sum $c_{u_0}(a' - a)$. -/
+theorem pairExpSum_mul_coprime_ramanujan {q₀ u₀ : ℕ} (hq₀ : 1 ≤ q₀) (hu₀ : 1 ≤ u₀)
+    (hcop : Nat.Coprime q₀ u₀) (A B C a A' B' C' a' n m n' m' : ℤ) :
+    pairExpSum (q₀ * u₀) q₀ A B C a A' B' C' a' n m n' m' (u₀ : ℤ) =
+      pairExpSum q₀ q₀ A B C a A' B' C' a' n m n' m' ((u₀ : ℤ) ^ 2) *
+        ramanujanSum u₀ (a' - a) := by
+  let S₁ := (Finset.range q₀).filter (fun r ↦ Nat.Coprime r q₀)
+  let S₂ := (Finset.range u₀).filter (fun r ↦ Nat.Coprime r u₀)
+  let S₁₂ := (Finset.range (q₀ * u₀)).filter (fun r ↦ Nat.Coprime r (q₀ * u₀))
+  let f : ℕ × ℕ → ℕ := fun p ↦ (p.1 * u₀ + p.2 * q₀) % (q₀ * u₀)
+  have hq₁₂_pos : 0 < q₀ * u₀ := Nat.mul_pos hq₀ hu₀
+  have hsub : (S₁ ×ˢ S₂).image f ⊆ S₁₂ := by
+    intro r hr
+    rcases Finset.mem_image.mp hr with ⟨⟨r₁, r₂⟩, hmem, rfl⟩
+    rcases Finset.mem_product.mp hmem with ⟨hr₁, hr₂⟩
+    have hc₁ : Nat.Coprime r₁ q₀ := (Finset.mem_filter.mp hr₁).2
+    have hc₂ : Nat.Coprime r₂ u₀ := (Finset.mem_filter.mp hr₂).2
+    refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.mod_lt _ hq₁₂_pos), ?_⟩
+    refine Nat.coprime_of_dvd fun p hp hp1 hp2 ↦ ?_
+    have hp_sum : p ∣ r₁ * u₀ + r₂ * q₀ := by
+      rw [← Nat.mod_add_div (r₁ * u₀ + r₂ * q₀) (q₀ * u₀)]
+      exact dvd_add hp1 (dvd_mul_of_dvd_left hp2 _)
+    rcases hp.dvd_mul.mp hp2 with hpq₀ | hpu₀
+    · have hp_dvd : p ∣ r₁ * u₀ := by
+        have hsub_dvd : p ∣ (r₁ * u₀ + r₂ * q₀) - r₂ * q₀ :=
+          Nat.dvd_sub hp_sum (dvd_mul_of_dvd_right hpq₀ r₂)
+        simpa using hsub_dvd
+      rcases hp.dvd_mul.mp hp_dvd with hpr₁ | hpu₀'
+      · exact hp.not_dvd_one (hc₁.gcd_eq_one ▸ Nat.dvd_gcd hpr₁ hpq₀)
+      · exact hp.not_dvd_one (hcop.gcd_eq_one ▸ Nat.dvd_gcd hpq₀ hpu₀')
+    · have hp_dvd : p ∣ r₂ * q₀ := by
+        have hsub_dvd : p ∣ (r₁ * u₀ + r₂ * q₀) - r₁ * u₀ :=
+          Nat.dvd_sub hp_sum (dvd_mul_of_dvd_right hpu₀ r₁)
+        simpa using hsub_dvd
+      rcases hp.dvd_mul.mp hp_dvd with hpr₂ | hpq₀'
+      · exact hp.not_dvd_one (hc₂.gcd_eq_one ▸ Nat.dvd_gcd hpr₂ hpu₀)
+      · exact hp.not_dvd_one (hcop.gcd_eq_one ▸ Nat.dvd_gcd hpq₀' hpu₀)
+  have hinj : Set.InjOn f (S₁ ×ˢ S₂ : Finset (ℕ × ℕ)) := by
+    rintro ⟨r₁, r₂⟩ h1 ⟨s₁, s₂⟩ h2 heq
+    rcases Finset.mem_product.mp h1 with ⟨hr₁, hr₂⟩
+    rcases Finset.mem_product.mp h2 with ⟨hs₁, hs₂⟩
+    have hr₁_lt : r₁ < q₀ := Finset.mem_range.mp (Finset.mem_filter.mp hr₁).1
+    have hr₂_lt : r₂ < u₀ := Finset.mem_range.mp (Finset.mem_filter.mp hr₂).1
+    have hs₁_lt : s₁ < q₀ := Finset.mem_range.mp (Finset.mem_filter.mp hs₁).1
+    have hs₂_lt : s₂ < u₀ := Finset.mem_range.mp (Finset.mem_filter.mp hs₂).1
+    have hdvd : (q₀ : ℤ) * (u₀ : ℤ) ∣ (r₁ * u₀ + r₂ * q₀ : ℤ) - (s₁ * u₀ + s₂ * q₀ : ℤ) := by
+      have hdiv_r : (f (r₁, r₂) : ℤ) + (q₀ : ℤ) * (u₀ : ℤ) *
+          (((r₁ * u₀ + r₂ * q₀) / (q₀ * u₀) : ℕ) : ℤ) = (r₁ * u₀ + r₂ * q₀ : ℤ) := by
+        exact_mod_cast Nat.mod_add_div (r₁ * u₀ + r₂ * q₀) (q₀ * u₀)
+      have hdiv_s : (f (s₁, s₂) : ℤ) + (q₀ : ℤ) * (u₀ : ℤ) *
+          (((s₁ * u₀ + s₂ * q₀) / (q₀ * u₀) : ℕ) : ℤ) = (s₁ * u₀ + s₂ * q₀ : ℤ) := by
+        exact_mod_cast Nat.mod_add_div (s₁ * u₀ + s₂ * q₀) (q₀ * u₀)
+      have hfeqZ : (f (r₁, r₂) : ℤ) = (f (s₁, s₂) : ℤ) := by exact_mod_cast heq
+      refine ⟨(((r₁ * u₀ + r₂ * q₀) / (q₀ * u₀) : ℕ) : ℤ) -
+          (((s₁ * u₀ + s₂ * q₀) / (q₀ * u₀) : ℕ) : ℤ), ?_⟩
+      linarith
+    have hdvd1 : (q₀ : ℤ) ∣ ((r₁ : ℤ) - (s₁ : ℤ)) * (u₀ : ℤ) := by
+      have h1 : (q₀ : ℤ) ∣ (r₁ * u₀ + r₂ * q₀ : ℤ) - (s₁ * u₀ + s₂ * q₀ : ℤ) :=
+        (dvd_mul_right (q₀ : ℤ) (u₀ : ℤ)).trans (by simpa using hdvd)
+      have heq1 : (r₁ * u₀ + r₂ * q₀ : ℤ) - (s₁ * u₀ + s₂ * q₀ : ℤ) =
+          ((r₁ : ℤ) - (s₁ : ℤ)) * (u₀ : ℤ) + ((r₂ : ℤ) - (s₂ : ℤ)) * (q₀ : ℤ) := by ring
+      rw [heq1] at h1
+      exact (dvd_add_left (dvd_mul_left (q₀ : ℤ) _)).mp h1
+    have hcopZ : IsCoprime (q₀ : ℤ) (u₀ : ℤ) := Nat.isCoprime_iff_coprime.mpr hcop
+    have h1_eq : r₁ = s₁ := by
+      have hd : (q₀ : ℤ) ∣ (r₁ : ℤ) - (s₁ : ℤ) := hcopZ.dvd_of_dvd_mul_right hdvd1
+      rcases hd with ⟨t, ht⟩
+      have hlt : |(r₁ : ℤ) - (s₁ : ℤ)| < q₀ := abs_sub_lt_iff.mpr ⟨by omega, by omega⟩
+      have ht0 : t = 0 := by
+        by_contra hne
+        have h1t : 1 ≤ |t| := Int.one_le_abs hne
+        have : (q₀ : ℤ) ≤ |(r₁ : ℤ) - (s₁ : ℤ)| := by
+          rw [ht, abs_mul, abs_of_nonneg (by omega : (0 : ℤ) ≤ q₀)]
+          nlinarith
+        omega
+      subst ht0
+      omega
+    have hdvd2 : (u₀ : ℤ) ∣ ((r₂ : ℤ) - (s₂ : ℤ)) * (q₀ : ℤ) := by
+      have h1 : (u₀ : ℤ) ∣ (r₁ * u₀ + r₂ * q₀ : ℤ) - (s₁ * u₀ + s₂ * q₀ : ℤ) :=
+        (dvd_mul_left (u₀ : ℤ) (q₀ : ℤ)).trans (by simpa using hdvd)
+      have heq1 : (r₁ * u₀ + r₂ * q₀ : ℤ) - (s₁ * u₀ + s₂ * q₀ : ℤ) =
+          ((r₁ : ℤ) - (s₁ : ℤ)) * (u₀ : ℤ) + ((r₂ : ℤ) - (s₂ : ℤ)) * (q₀ : ℤ) := by ring
+      rw [heq1] at h1
+      exact (dvd_add_right (dvd_mul_left (u₀ : ℤ) _)).mp h1
+    have h2_eq : r₂ = s₂ := by
+      have hd : (u₀ : ℤ) ∣ (r₂ : ℤ) - (s₂ : ℤ) := hcopZ.symm.dvd_of_dvd_mul_right hdvd2
+      rcases hd with ⟨t, ht⟩
+      have hlt : |(r₂ : ℤ) - (s₂ : ℤ)| < u₀ := abs_sub_lt_iff.mpr ⟨by omega, by omega⟩
+      have ht0 : t = 0 := by
+        by_contra hne
+        have h1t : 1 ≤ |t| := Int.one_le_abs hne
+        have : (u₀ : ℤ) ≤ |(r₂ : ℤ) - (s₂ : ℤ)| := by
+          rw [ht, abs_mul, abs_of_nonneg (by omega : (0 : ℤ) ≤ u₀)]
+          nlinarith
+        omega
+      subst ht0
+      omega
+    exact Prod.ext h1_eq h2_eq
+  have hcard : ((S₁ ×ˢ S₂).image f).card = S₁₂.card := by
+    rw [Finset.card_image_of_injOn hinj, Finset.card_product]
+    have hS₁ : S₁.card = Nat.totient q₀ := by
+      simp [S₁, Nat.totient_eq_card_coprime, Nat.coprime_comm]
+    have hS₂ : S₂.card = Nat.totient u₀ := by
+      simp [S₂, Nat.totient_eq_card_coprime, Nat.coprime_comm]
+    have hS₁₂ : S₁₂.card = Nat.totient (q₀ * u₀) := by
+      simp [S₁₂, Nat.totient_eq_card_coprime, Nat.coprime_comm]
+    rw [hS₁, hS₂, hS₁₂, Nat.totient_mul hcop]
+  have himg : (S₁ ×ˢ S₂).image f = S₁₂ := Finset.eq_of_subset_of_card_le hsub (by omega)
+  unfold pairExpSum ramanujanSum
+  change (∑ r ∈ S₁₂, expSumQuad A B C q₀ ((r : ℤ) * (u₀ : ℤ)) n m *
+      starRingEnd ℂ (expSumQuad A' B' C' q₀ ((r : ℤ) * (u₀ : ℤ)) n' m') *
+      addCharMod (q₀ * u₀) ((r : ℤ) * (a' - a))) =
+    (∑ r₁ ∈ S₁, expSumQuad A B C q₀ ((r₁ : ℤ) * ((u₀ : ℤ) ^ 2)) n m *
+      starRingEnd ℂ (expSumQuad A' B' C' q₀ ((r₁ : ℤ) * ((u₀ : ℤ) ^ 2)) n' m') *
+      addCharMod q₀ ((r₁ : ℤ) * (a' - a))) *
+    (∑ r₂ ∈ S₂,
+      Complex.exp (2 * Real.pi * Complex.I * (((r₂ : ℤ) * (a' - a) : ℤ) : ℝ) / (u₀ : ℝ)))
+  rw [← himg, Finset.sum_image (fun x hx y hy hxy ↦ hinj hx hy hxy)]
+  rw [Finset.sum_product, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun r₁ _ ↦ ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun r₂ _ ↦ ?_
+  let k : ℤ := (((r₁ * u₀ + r₂ * q₀) / (q₀ * u₀) : ℕ) : ℤ)
+  have hdiv : (r₁ : ℤ) * (u₀ : ℤ) + (r₂ : ℤ) * (q₀ : ℤ) =
+      (f (r₁, r₂) : ℤ) + ((q₀ : ℤ) * (u₀ : ℤ)) * k := by
+    dsimp only [f, k]
+    exact_mod_cast (Nat.mod_add_div (r₁ * u₀ + r₂ * q₀) (q₀ * u₀)).symm
+  have hq_dvd : (q₀ : ℤ) ∣ (f (r₁, r₂) : ℤ) * (u₀ : ℤ) - (r₁ : ℤ) * (u₀ : ℤ) ^ 2 := by
+    refine ⟨(r₂ : ℤ) * (u₀ : ℤ) - (u₀ : ℤ) ^ 2 * k, ?_⟩
+    linear_combination -(u₀ : ℤ) * hdiv
+  have hS1 : expSumQuad A B C q₀ ((f (r₁, r₂) : ℤ) * (u₀ : ℤ)) n m =
+      expSumQuad A B C q₀ ((r₁ : ℤ) * (u₀ : ℤ) ^ 2) n m :=
+    expSumQuad_mod_eq hq₀ A B C hq_dvd n m
+  have hS2 : expSumQuad A' B' C' q₀ ((f (r₁, r₂) : ℤ) * (u₀ : ℤ)) n' m' =
+      expSumQuad A' B' C' q₀ ((r₁ : ℤ) * (u₀ : ℤ) ^ 2) n' m' :=
+    expSumQuad_mod_eq hq₀ A' B' C' hq_dvd n' m'
+  have hmod_exp : addCharMod (q₀ * u₀) ((f (r₁, r₂) : ℤ) * (a' - a)) =
+      addCharMod q₀ ((r₁ : ℤ) * (a' - a)) *
+        Complex.exp (2 * Real.pi * Complex.I * (((r₂ : ℤ) * (a' - a) : ℤ) : ℝ) / (u₀ : ℝ)) := by
+    unfold addCharMod
+    have hq₀C : (q₀ : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+    have hu₀C : (u₀ : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+    have hf_eq : ((f (r₁, r₂) : ℕ) : ℂ) =
+        (r₁ : ℂ) * (u₀ : ℂ) + (r₂ : ℂ) * (q₀ : ℂ) - (q₀ : ℂ) * (u₀ : ℂ) * (k : ℂ) := by
+      have hZ : (f (r₁, r₂) : ℤ) = (r₁ : ℤ) * (u₀ : ℤ) + (r₂ : ℤ) * (q₀ : ℤ) -
+          (q₀ : ℤ) * (u₀ : ℤ) * k := by linear_combination -hdiv
+      exact_mod_cast hZ
+    trans Complex.exp
+        (2 * ↑Real.pi * Complex.I * (((r₁ : ℤ) * (a' - a) : ℤ) : ℝ) / (q₀ : ℝ) +
+         2 * ↑Real.pi * Complex.I * (((r₂ : ℤ) * (a' - a) : ℤ) : ℝ) / (u₀ : ℝ) -
+         ((k * (a' - a) : ℤ) : ℂ) * (2 * Real.pi * Complex.I))
+    · congr 1
+      push_cast
+      rw [hf_eq]
+      field_simp [hq₀C, hu₀C]
+    · rw [Complex.exp_sub, Complex.exp_int_mul_two_pi_mul_I, div_one, Complex.exp_add]
+      push_cast
+      rfl
+  rw [hS1, hS2, hmod_exp]
+  ring
+
+/-- **Sections 8–9 Off-Diagonal Pair-Sum Bound (`Apoll19.tex`)**:
+When $q = q_0 u_0$ with $\gcd(q_0, u_0) = 1$,
+$$|\mathcal{S}(q_0 u_0, q_0, f, f'; u_0)| \le q_0 \cdot \gcd(u_0, |a' - a|).$$ -/
+theorem norm_pairExpSum_mul_coprime_le {q₀ u₀ : ℕ} (hq₀ : 1 ≤ q₀) (hu₀ : 1 ≤ u₀)
+    (hcop : Nat.Coprime q₀ u₀) (A B C a A' B' C' a' n m n' m' : ℤ) :
+    ‖pairExpSum (q₀ * u₀) q₀ A B C a A' B' C' a' n m n' m' (u₀ : ℤ)‖ ≤
+      (q₀ : ℝ) * (Nat.gcd u₀ (a' - a).natAbs : ℝ) := by
+  rw [pairExpSum_mul_coprime_ramanujan hq₀ hu₀ hcop, norm_mul]
+  have h1 := norm_pairExpSum_le_card q₀ hq₀ A B C a A' B' C' a' n m n' m' ((u₀ : ℤ) ^ 2)
+  have h2 := ramanujanSum_norm_le_gcd u₀ hu₀ (a' - a)
+  exact mul_le_mul h1 h2 (norm_nonneg _) (Nat.cast_nonneg _)
+
 end Papers.arxiv_1205_4416
