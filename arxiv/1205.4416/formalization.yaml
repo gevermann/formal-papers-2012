@@ -77,6 +77,9 @@ status:
     - declaration: "Papers.arxiv_1205_4416.h3Dist_h3Act"
       file: "Papers/arxiv_1205_4416/HyperbolicSpace.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.claim_wStar"
+      file: "Papers/arxiv_1205_4416/InfiniteVolumeCounting.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.lemma_5_5_odd"
       file: "Papers/arxiv_1205_4416/ExponentialSums.lean"
       sorry_count: 0

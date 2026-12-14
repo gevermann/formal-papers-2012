@@ -12,6 +12,7 @@ public import Papers.arxiv_1205_4416.CircleMethodReduction
 public import Papers.arxiv_1205_4416.ExponentialSums
 public import Papers.arxiv_1205_4416.FourierCircleMethod
 public import Papers.arxiv_1205_4416.HyperbolicSpace
+public import Papers.arxiv_1205_4416.InfiniteVolumeCounting
 public import Papers.arxiv_1205_4416.LocalAnalysis
 public import Papers.arxiv_1205_4416.SpectralTransference
 
@@ -212,5 +213,18 @@ example : ∑ p ∈ Finset.range 2 ×ˢ Finset.range 2,
 -- Witness for Lemma A.4 (p = 5, m = 1, full A_72 generation on identity matrix)
 example : inVarjuAk (5 ^ 1) 72 (1 : SpecialLinearGroup (Fin 2) (ZiMod (5 ^ 1))) :=
   lemma_A_4 (by decide) (by norm_num) 1 le_rfl 1
+
+-- Witness for Section 5.1 Claim (eq:wStar) with T₁ = 1, q = 121
+example : ∃ vStar : Fin 4 → ℤ, vStar ≠ 0 ∧ ∃ zStar : ℤ,
+    ∀ γ ∈ ({![1, 0, 0, 0]} : Finset (Fin 4 → ℤ)), ∑ j : Fin 4, γ j * vStar j = zStar :=
+  claim_wStar {![1, 0, 0, 0]} ![1, 0, 0, 0] 1 121 1 le_rfl (by norm_num) isCoprime_one_left
+    (fun γ hγ j ↦ by
+      simp only [Finset.mem_singleton] at hγ
+      subst hγ
+      fin_cases j <;> decide)
+    (fun γ hγ ↦ by
+      simp only [Finset.mem_singleton] at hγ
+      subst hγ
+      simp [Fin.sum_univ_four])
 
 end Papers.arxiv_1205_4416
