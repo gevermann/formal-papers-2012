@@ -226,4 +226,131 @@ theorem minorArc_fareySpike_L2_le (Q₀ : ℕ) (N K₀ : ℝ)
     exact (h1.mul hexp).intervalIntegrable 0 1
   exact minorArc_L2_le (fareySpike Q₀ N K₀) Rhat S hE_sq hE_coeff
 
+/-- Global $[0, 1]$ $L^2$ upper bound for the minor-arc coefficients of `fareySpike Q₀ N K₀`
+when $2 \le Q_0$ and $2 K_0 Q_0^2 \le N$. -/
+theorem minorArc_fareySpike_L2_le_unit {Q₀ : ℕ} {N K₀ : ℝ}
+    (hQ₀ : 2 ≤ Q₀) (hN : 0 < N) (hK₀ : 0 < K₀) (hdisj : 2 * K₀ * (Q₀ : ℝ) ^ 2 ≤ N)
+    (Rhat : ℝ → ℂ) (hRhat : Continuous Rhat) (S : Finset ℤ) :
+    ∑ n ∈ S, ‖minorArcTerm (fareySpike Q₀ N K₀) Rhat n‖ ^ 2 ≤
+      ∫ θ in (0 : ℝ)..1, ‖Rhat θ‖ ^ 2 := by
+  refine (minorArc_fareySpike_L2_le Q₀ N K₀ Rhat hRhat S).trans ?_
+  refine intervalIntegral.integral_mono_on (by norm_num) ?_
+    ((hRhat.norm.pow 2).intervalIntegrable 0 1) fun θ _ ↦ ?_
+  · have h1 : Continuous (fun θ : ℝ ↦ ‖1 - fareySpike Q₀ N K₀ θ‖ ^ 2 * ‖Rhat θ‖ ^ 2) :=
+      (((continuous_const.sub (fareySpike_continuous Q₀ N K₀)).norm.pow 2).mul
+        (hRhat.norm.pow 2))
+    exact h1.intervalIntegrable 0 1
+  · have hnorm : ‖1 - fareySpike Q₀ N K₀ θ‖ ≤ 1 :=
+      one_sub_fareySpike_norm_le_one hQ₀ hN hK₀ hdisj
+    have hsq : ‖1 - fareySpike Q₀ N K₀ θ‖ ^ 2 ≤ 1 := by
+      have hnn : 0 ≤ ‖1 - fareySpike Q₀ N K₀ θ‖ := norm_nonneg _
+      nlinarith
+    exact mul_le_of_le_one_left (sq_nonneg _) hsq
+
+private lemma cexp_modEq {q : ℕ} (hq : 1 ≤ q) {a b : ℤ} (hab : a ≡ b [ZMOD q]) :
+    Complex.exp (2 * Real.pi * Complex.I * (a : ℝ) / (q : ℝ)) =
+      Complex.exp (2 * Real.pi * Complex.I * (b : ℝ) / (q : ℝ)) := by
+  have hq0 : (q : ℂ) ≠ 0 := by exact_mod_cast (Nat.cast_pos.mpr hq).ne'
+  obtain ⟨k, hk⟩ := Int.modEq_iff_dvd.mp hab
+  have ha : (a : ℂ) = (b : ℂ) + (-k : ℤ) * (q : ℂ) := by
+    exact_mod_cast (by linarith : a = b + (-k) * (q : ℤ))
+  have harg : 2 * Real.pi * Complex.I * (a : ℝ) / (q : ℝ) =
+      2 * Real.pi * Complex.I * (b : ℝ) / (q : ℝ) +
+        ((-k : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
+    calc 2 * Real.pi * Complex.I * (a : ℝ) / (q : ℝ)
+        = 2 * Real.pi * Complex.I * (a : ℂ) / (q : ℂ) := by norm_cast
+      _ = 2 * Real.pi * Complex.I * ((b : ℂ) + (-k : ℤ) * (q : ℂ)) / (q : ℂ) := by rw [ha]
+      _ = 2 * Real.pi * Complex.I * (b : ℂ) / (q : ℂ) +
+            ((-k : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by field_simp [hq0]
+      _ = 2 * Real.pi * Complex.I * (b : ℝ) / (q : ℝ) +
+            ((-k : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by norm_cast
+  rw [harg, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+
+/-- Connects the explicit `fareySpike` major-arc integral `majorArcTerm (fareySpike Q₀ N K₀) Rhat n`
+to the Section 4 $\mathbb{H}^3$-ball + Archimedean major-arc lower bound
+`majorArc_lower_from_h3Ball_and_arch`. -/
+theorem majorArc_lower_with_fareySpike
+    (F : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (n_γ : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℤ) (n : ℤ)
+    (Q₀ : ℕ) (hQ₀ : 2 ≤ Q₀)
+    (G₀ : ℕ → Type*) [∀ q, Fintype (G₀ q)] [∀ q, DecidableEq (G₀ q)]
+    (coset : ∀ q, Matrix.SpecialLinearGroup (Fin 2) ℂ → G₀ q)
+    (phase : ∀ q, G₀ q → ℤ) (idx : ℕ → ℕ)
+    (hphase_mod : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ ∈ F,
+      n_γ γ - n ≡ phase q (coset q γ) [ZMOD q])
+    (hG₀_card : ∀ q, 1 ≤ q → q < Q₀ → Fintype.card (G₀ q) ≤ q ^ 2)
+    (N K₀ R δ Θ₀ C_main C_err C_mix c_S c_arch : ℝ)
+    (hN : 0 < N) (hK₀ : 0 < K₀) (hdisj : 2 * K₀ * (Q₀ : ℝ) ^ 2 ≤ N) (hR : 1 ≤ R)
+    (hδ0 : 0 ≤ δ) (hδ2 : δ ≤ 2) (hΘ0 : 0 ≤ Θ₀) (hΘδ : Θ₀ < δ)
+    (hC_main : 0 ≤ C_main) (hC_err : 0 ≤ C_err) (hC_mix : 0 ≤ C_mix)
+    (hc_S : 0 ≤ c_S)
+    (hidx : ∀ q, 1 ≤ q → q < Q₀ → 1 ≤ (idx q : ℝ))
+    (g_q g_1 : ∀ q, G₀ q → ℝ → Matrix.SpecialLinearGroup (Fin 2) ℂ)
+    (H_q H_1 : ∀ q, G₀ q → ℂ)
+    (hg_q : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      h3Dist (h3Act (g_q q γ₀ η) h3Basepoint) h3Basepoint ≤ η)
+    (hg_1 : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      h3Dist (h3Act (g_1 q γ₀ η) h3Basepoint) h3Basepoint ≤ η)
+    (hcount_q : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q, ∀ r : ℝ, 0 ≤ r →
+      |(((F.filter (fun γ ↦ coset q γ = γ₀)).filter
+          (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (hcount_1 : ∀ q, 1 ≤ q → q < Q₀ → ∀ _γ₀ : G₀ q, ∀ r : ℝ, 0 ≤ r →
+      |((F.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (hH_q : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q,
+      H_q q γ₀ = ∑ g ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+        if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R
+        then ((hatFuncFT (K₀ / N * ((n_γ g - n : ℤ) : ℝ)) : ℝ) : ℂ) else 0)
+    (hH_1 : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q,
+      H_1 q γ₀ = ∑ g ∈ F,
+        if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R
+        then ((hatFuncFT (K₀ / N * ((n_γ g - n : ℤ) : ℝ)) : ℝ) : ℂ) else 0)
+    (hN_q : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      (∑ g ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+          ((hatFuncFT (K₀ / N * ((n_γ g - n : ℤ) : ℝ)) : ℝ) : ℂ)) =
+        ∑ g ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+          if h3Dist (h3Act (g_q q γ₀ η * g) h3Basepoint) h3Basepoint ≤ R
+          then ((hatFuncFT (K₀ / N * ((n_γ g - n : ℤ) : ℝ)) : ℝ) : ℂ) else 0)
+    (hN_1 : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      (∑ g ∈ F, ((hatFuncFT (K₀ / N * ((n_γ g - n : ℤ) : ℝ)) : ℝ) : ℂ)) =
+        ∑ g ∈ F,
+          if h3Dist (h3Act (g_1 q γ₀ η * g) h3Basepoint) h3Basepoint ≤ R
+          then ((hatFuncFT (K₀ / N * ((n_γ g - n : ℤ) : ℝ)) : ℝ) : ℂ) else 0)
+    (hmix : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ‖H_q q γ₀ - (1 / (idx q : ℂ)) * H_1 q γ₀‖ ≤
+        C_mix * (Real.exp R) ^ (δ - (δ - Θ₀)) * η ^ (-(10 : ℝ)))
+    (hS_re : c_S ≤ (singularSeriesTrunc Q₀ G₀ phase idx).re)
+    (harch_card : c_arch * (N / K₀) * N ^ (δ - 1) ≤
+      ((F.filter (fun γ ↦ |((n_γ γ - n : ℤ) : ℝ)| < N / (2 * K₀))).card : ℝ))
+    (herr : let C_bdry : ℝ := C_main * (Real.exp 2 + 1) * δ + 2 * C_err * Real.exp 2
+      let E_coset : ℝ := (4 * C_bdry + C_mix) * (Real.exp R) ^ (δ - (δ - Θ₀) / 11)
+      (Q₀ : ℝ) ^ 4 * (K₀ / N * E_coset) ≤
+        (1 / 2 : ℝ) * c_S * archimedeanWeight F (fun γ ↦ ((n_γ γ - n : ℤ) : ℝ)) N K₀) :
+    let Rhat : ℝ → ℂ := fun θ ↦
+      ∑ γ ∈ F, Complex.exp (2 * Real.pi * Complex.I * θ * (n_γ γ : ℝ))
+    (1 / 5 : ℝ) * c_S * c_arch * N ^ (δ - 1) ≤
+      (majorArcTerm (fareySpike Q₀ N K₀) Rhat n).re := by
+  intro Rhat
+  have hlow := majorArc_lower_from_h3Ball_and_arch F Q₀ (by omega) G₀ coset phase idx hG₀_card
+    (fun γ ↦ ((n_γ γ - n : ℤ) : ℝ)) N K₀ R δ Θ₀ C_main C_err C_mix c_S c_arch
+    hN hK₀ hR hδ0 hδ2 hΘ0 hΘδ hC_main hC_err hC_mix hc_S hidx g_q g_1 H_q H_1
+    hg_q hg_1 hcount_q hcount_1 hH_q hH_1 hN_q hN_1 hmix hS_re harch_card herr
+  have heq : majorArcTerm (fareySpike Q₀ N K₀) Rhat n =
+      ∑ q ∈ Finset.Ico 1 Q₀,
+        ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+          ∑ γ ∈ F,
+            Complex.exp (2 * Real.pi * Complex.I *
+              (((r : ℤ) * phase q (coset q γ) : ℤ) : ℝ) / (q : ℝ)) *
+            ∫ β in (-K₀ / N)..(K₀ / N), (hatFunc (N / K₀ * β) : ℂ) *
+              Complex.exp (2 * Real.pi * Complex.I * β * ((n_γ γ - n : ℤ) : ℝ)) := by
+    rw [majorArcTerm_eq_local_sum F n_γ n Q₀ N K₀ hQ₀ hN hK₀ hdisj]
+    refine Finset.sum_congr rfl fun q hq ↦ Finset.sum_congr rfl fun r _ ↦
+      Finset.sum_congr rfl fun γ hγ ↦ ?_
+    have hq_mem := Finset.mem_Ico.mp hq
+    have hmod := (hphase_mod q hq_mem.1 hq_mem.2 γ hγ).mul_left (r : ℤ)
+    rw [cexp_modEq hq_mem.1 hmod]
+  rw [heq]
+  exact hlow
+
 end Papers.arxiv_1205_4416
