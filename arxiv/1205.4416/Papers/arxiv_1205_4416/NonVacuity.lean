@@ -846,4 +846,10 @@ example : (1 / 5 : ℝ) * 0 * 0 * (1 : ℝ) ^ (1 - 1 : ℝ) ≤
     (fun _ _ _ _ _ _ _ ↦ by simp)
     (by simp [singularSeriesTrunc]) (by simp) (by simp [archimedeanWeight])
 
+example : hatFunc (100 / 1 * (0 - ((1 : ℕ) : ℝ) / ((2 : ℕ) : ℝ))) = 0 :=
+  farey_hatFunc_disjoint (Q₀ := 3) (q₁ := 1) (q₂ := 2) (r₁ := 0) (r₂ := 1)
+    (N := 100) (K₀ := 1) (θ := 0)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by decide) (by decide) (by decide) (by norm_num) (by simp [hatFunc])
+
 end Papers.arxiv_1205_4416
