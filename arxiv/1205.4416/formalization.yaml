@@ -77,6 +77,12 @@ status:
     - declaration: "Papers.arxiv_1205_4416.majorArc_decomp"
       file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.archimedeanWeight_ge"
+      file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.majorArc_singularSeries_approx"
+      file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.h3Dist_h3Act"
       file: "Papers/arxiv_1205_4416/HyperbolicSpace.lean"
       sorry_count: 0

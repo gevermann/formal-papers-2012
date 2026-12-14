@@ -246,4 +246,20 @@ example : ∃ fM fS fW : ℂ, ‖fM - fS * fW‖ ≤ ((2 : ℕ) : ℝ) ^ 4 * (1 
       subst h0
       simp)⟩
 
+-- Witness for Section 6.1 Archimedean Lower Bound and Singular Series Approximation
+example : (2 / 5 : ℝ) * (1 / 1) *
+      ((({0} : Finset ℤ).filter (fun _ ↦ |(0 : ℝ)| < 1 / (2 * 1))).card : ℝ) ≤
+    archimedeanWeight ({0} : Finset ℤ) (fun _ ↦ 0) 1 1 :=
+  archimedeanWeight_ge ({0} : Finset ℤ) (fun _ ↦ 0) zero_lt_one zero_lt_one
+
+example : ∃ fM : ℂ, ‖fM - singularSeriesTrunc 2 (fun _ ↦ Fin 1) (fun _ _ ↦ 0) (fun _ ↦ 1) *
+      (archimedeanWeight ({0} : Finset ℤ) (fun _ ↦ 0) 1 1 : ℂ)‖ ≤
+    ((2 : ℕ) : ℝ) ^ 4 * (1 / 1 * 0) :=
+  ⟨_, majorArc_singularSeries_approx ({0} : Finset ℤ) 2 (by omega) (fun _ ↦ Fin 1) (fun _ _ ↦ 0)
+    (fun _ _ ↦ 0) (fun _ ↦ 1) (fun q hq _ ↦ by simp; nlinarith) (fun _ ↦ 0) 1 1
+    zero_lt_one zero_lt_one 0 le_rfl (fun q _ _ γ₀ ↦ by
+      have h0 : γ₀ = 0 := Subsingleton.elim γ₀ 0
+      subst h0
+      simp)⟩
+
 end Papers.arxiv_1205_4416

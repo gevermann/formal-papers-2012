@@ -10,6 +10,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
@@ -732,5 +734,257 @@ theorem majorArc_decomp {G : Type*} (F : Finset G)
     _ ≤ (K₀ / N) * ((Q₀ : ℝ) ^ 4 * E_coset) := by
       exact mul_le_mul_of_nonneg_left h_sum_err hKN_nn
     _ = (Q₀ : ℝ) ^ 4 * (K₀ / N * E_coset) := by ring
+
+/-! ### Section 6.1: Ramanujan Sums, Truncated Singular Series, and Archimedean Lower Bound -/
+
+/-- The Ramanujan sum $c_q(m) = \sum_{r \pmod q, \gcd(r,q)=1} e_q(rm)$. -/
+@[expose] noncomputable def ramanujanSum (q : ℕ) (m : ℤ) : ℂ :=
+  ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+    Complex.exp (2 * Real.pi * Complex.I * (((r : ℤ) * m : ℤ) : ℝ) / (q : ℝ))
+
+theorem ramanujanSum_one (m : ℤ) : ramanujanSum 1 m = 1 := by
+  simp [ramanujanSum]
+
+theorem ramanujanSum_norm_le (q : ℕ) (m : ℤ) :
+    ‖ramanujanSum q m‖ ≤ (Nat.totient q : ℝ) := by
+  rw [ramanujanSum]
+  refine (norm_sum_le _ _).trans ?_
+  have hterm : ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ‖Complex.exp (2 * Real.pi * Complex.I * (((r : ℤ) * m : ℤ) : ℝ) / (q : ℝ))‖ ≤ 1 := by
+    intro r _
+    rw [show 2 * Real.pi * Complex.I * (((r : ℤ) * m : ℤ) : ℝ) / (q : ℝ) =
+        ((2 * Real.pi * (((r : ℤ) * m : ℤ) : ℝ) / (q : ℝ) : ℝ) : ℂ) * Complex.I by
+      push_cast; ring]
+    rw [Complex.norm_exp_ofReal_mul_I]
+  refine (Finset.sum_le_sum hterm).trans ?_
+  simp only [Finset.sum_const, nsmul_eq_mul, mul_one]
+  rw [show ((Finset.range q).filter (fun r ↦ Nat.Coprime r q)) =
+      ((Finset.range q).filter (fun r ↦ Nat.Coprime q r)) by
+    ext r; simp [Nat.coprime_comm]]
+  rw [← Nat.totient_eq_card_coprime]
+
+theorem ramanujanSum_isReal (q : ℕ) (m : ℤ) : (ramanujanSum q m).im = 0 := by
+  by_cases hq0 : q = 0
+  · subst hq0; simp [ramanujanSum]
+  by_cases hq1 : q = 1
+  · subst hq1; simp [ramanujanSum]
+  have hconj : starRingEnd ℂ (ramanujanSum q m) = ramanujanSum q m := by
+    rw [ramanujanSum, map_sum]
+    refine Finset.sum_bij (fun r _ ↦ q - r) ?_ ?_ ?_ ?_
+    · intro r hr
+      simp only [Finset.mem_filter, Finset.mem_range] at hr ⊢
+      have hr0 : 0 < r := by
+        rcases Nat.eq_zero_or_pos r with rfl | hpos
+        · simp [hq1] at hr
+        · exact hpos
+      refine ⟨Nat.sub_lt (Nat.pos_of_ne_zero hq0) hr0, ?_⟩
+      refine Nat.coprime_of_dvd fun k hk h1 h2 ↦ ?_
+      have hkr : k ∣ r := by
+        rw [← Nat.sub_sub_self hr.1.le]
+        exact Nat.dvd_sub h2 h1
+      have hkd : k ∣ Nat.gcd r q := Nat.dvd_gcd hkr h2
+      rw [hr.2.gcd_eq_one] at hkd
+      exact hk.not_dvd_one hkd
+    · intro r₁ hr₁ r₂ hr₂ h
+      simp only [Finset.mem_filter, Finset.mem_range] at hr₁ hr₂
+      omega
+    · intro r hr
+      simp only [Finset.mem_filter, Finset.mem_range] at hr
+      have hr0 : 0 < r := by
+        rcases Nat.eq_zero_or_pos r with rfl | hpos
+        · simp [hq1] at hr
+        · exact hpos
+      refine ⟨q - r, ?_, by omega⟩
+      simp only [Finset.mem_filter, Finset.mem_range]
+      refine ⟨Nat.sub_lt (Nat.pos_of_ne_zero hq0) hr0, ?_⟩
+      refine Nat.coprime_of_dvd fun k hk h1 h2 ↦ ?_
+      have hkr : k ∣ r := by
+        rw [← Nat.sub_sub_self hr.1.le]
+        exact Nat.dvd_sub h2 h1
+      have hkd : k ∣ Nat.gcd r q := Nat.dvd_gcd hkr h2
+      rw [hr.2.gcd_eq_one] at hkd
+      exact hk.not_dvd_one hkd
+    · intro r hr
+      simp only [Finset.mem_filter, Finset.mem_range] at hr
+      rw [← Complex.exp_conj]
+      have harg : (starRingEnd ℂ)
+          (2 * Real.pi * Complex.I * (((r : ℤ) * m : ℤ) : ℝ) / (q : ℝ)) =
+          2 * Real.pi * Complex.I * ((((q - r : ℕ) : ℤ) * m : ℤ) : ℝ) / (q : ℝ) -
+            (2 * Real.pi * Complex.I * (m : ℤ)) := by
+        have hqr : ((q - r : ℕ) : ℂ) = (q : ℂ) - (r : ℂ) := by
+          rw [Nat.cast_sub hr.1.le]
+        simp only [map_div₀, map_mul, map_ofNat, Complex.conj_ofReal, Complex.conj_I]
+        push_cast
+        rw [hqr]
+        have hqne : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hq0
+        field_simp
+        ring
+      rw [harg, Complex.exp_sub]
+      have hexp1 : Complex.exp (2 * Real.pi * Complex.I * (m : ℤ)) = 1 := by
+        rw [show (2 * Real.pi * Complex.I * (m : ℤ) : ℂ) = (m : ℤ) * (2 * Real.pi * Complex.I) by
+          ring]
+        exact Complex.exp_int_mul_two_pi_mul_I m
+      rw [hexp1, div_one]
+  exact Complex.conj_eq_iff_im.mp hconj
+
+/-- The truncated singular series $\mathfrak{S}_{Q_0}(n)$ in Section 6.1. -/
+@[expose] noncomputable def singularSeriesTrunc (Q₀ : ℕ) (G₀ : ℕ → Type*)
+    [∀ q, Fintype (G₀ q)] (phase : ∀ q, G₀ q → ℤ) (idx : ℕ → ℕ) : ℂ :=
+  ∑ q ∈ Finset.Ico 1 Q₀, (1 / (idx q : ℂ)) * ∑ γ₀ : G₀ q, ramanujanSum q (phase q γ₀)
+
+theorem majorArc_modular_eq_singularSeries (Q₀ : ℕ) (G₀ : ℕ → Type*)
+    [∀ q, Fintype (G₀ q)] (phase : ∀ q, G₀ q → ℤ) (idx : ℕ → ℕ) :
+    (∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ∑ γ₀ : G₀ q,
+        Complex.exp (2 * Real.pi * Complex.I * (((r : ℤ) * phase q γ₀ : ℤ) : ℝ) / (q : ℝ)) /
+          (idx q : ℂ)) =
+      singularSeriesTrunc Q₀ G₀ phase idx := by
+  rw [singularSeriesTrunc]
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  rw [Finset.sum_comm, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun γ₀ _ ↦ ?_
+  rw [ramanujanSum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  ring
+
+theorem hatFuncFT_gt_two_fifths {y : ℝ} (hy : |y| < 1 / 2) :
+    (2 / 5 : ℝ) < hatFuncFT y := by
+  by_cases hy0 : y = 0
+  · subst hy0; simp [hatFuncFT]; norm_num
+  have hsym : ∀ z : ℝ, 0 < z → z < 1 / 2 → (2 / 5 : ℝ) < hatFuncFT z := by
+    intro z hz0 hz1
+    have hθ_pos : 0 < Real.pi * z := mul_pos Real.pi_pos hz0
+    have hθ_half : Real.pi * z < Real.pi / 2 := by nlinarith [Real.pi_pos]
+    have hsin_ge : (2 / Real.pi) * (Real.pi * z) ≤ Real.sin (Real.pi * z) := by
+      by_contra hlt
+      push Not at hlt
+      let g : ℝ → ℝ := fun x ↦ Real.sin x - (2 / Real.pi) * x
+      have hg_deriv : ∀ x : ℝ, HasDerivAt g (Real.cos x - 2 / Real.pi) x := fun x ↦ by
+        have h := (Real.hasDerivAt_sin x).sub ((hasDerivAt_id x).const_mul (2 / Real.pi))
+        convert h using 1
+        · ext y; simp [g]
+        · simp
+      have hg0 : g 0 = 0 := by simp [g]
+      have hgpi2 : g (Real.pi / 2) = 0 := by
+        simp [g, Real.sin_pi_div_two]
+      have hgθ : g (Real.pi * z) < 0 := sub_lt_zero.mpr hlt
+      have hg_cont : Continuous g := by fun_prop
+      have hg_diff : Differentiable ℝ g := fun x ↦ (hg_deriv x).differentiableAt
+      obtain ⟨c₁, hc₁, hslope₁⟩ := exists_deriv_eq_slope g hθ_pos
+        hg_cont.continuousOn hg_diff.differentiableOn
+      obtain ⟨c₂, hc₂, hslope₂⟩ := exists_deriv_eq_slope g hθ_half
+        hg_cont.continuousOn hg_diff.differentiableOn
+      rw [(hg_deriv c₁).deriv] at hslope₁
+      rw [(hg_deriv c₂).deriv] at hslope₂
+      have hc₁_lt : Real.cos c₁ < 2 / Real.pi := by
+        have : (g (Real.pi * z) - g 0) / (Real.pi * z - 0) < 0 := by
+          rw [hg0, sub_zero, sub_zero]
+          exact div_neg_of_neg_of_pos hgθ hθ_pos
+        linarith
+      have hc₂_gt : 2 / Real.pi < Real.cos c₂ := by
+        have : 0 < (g (Real.pi / 2) - g (Real.pi * z)) / (Real.pi / 2 - Real.pi * z) := by
+          rw [hgpi2, zero_sub]
+          exact div_pos (neg_pos.mpr hgθ) (sub_pos.mpr hθ_half)
+        linarith
+      have hcos_le : Real.cos c₂ ≤ Real.cos c₁ :=
+        Real.cos_le_cos_of_nonneg_of_le_pi hc₁.1.le (by linarith [hc₂.2, Real.pi_pos])
+          (by linarith [hc₁.2, hc₂.1])
+      linarith
+    have hdiv : 2 / Real.pi ≤ Real.sin (Real.pi * z) / (Real.pi * z) := by
+      rw [le_div_iff₀ hθ_pos]
+      exact hsin_ge
+    have hsq : (2 / Real.pi) ^ 2 ≤ (Real.sin (Real.pi * z) / (Real.pi * z)) ^ 2 := by
+      exact pow_le_pow_left₀ (by positivity) hdiv 2
+    have hpi_sq : Real.pi ^ 2 < 10 := by
+      have hpi_lt : Real.pi < 3.15 := Real.pi_lt_d2
+      nlinarith [Real.pi_pos]
+    have h25 : (2 / 5 : ℝ) < (2 / Real.pi) ^ 2 := by
+      rw [div_pow, lt_div_iff₀ (sq_pos_of_pos Real.pi_pos)]
+      nlinarith
+    simp only [hatFuncFT, hz0.ne', ↓reduceIte]
+    exact h25.trans_le hsq
+  rcases lt_or_gt_of_ne hy0 with hneg | hpos
+  · rw [← hatFuncFT_neg]
+    exact hsym (-y) (neg_pos.mpr hneg) (by rw [abs_of_neg hneg] at hy; exact hy)
+  · exact hsym y hpos (by rw [abs_of_pos hpos] at hy; exact hy)
+
+/-- The archimedean component $\mathfrak{W}(n)$ in Section 6.1. -/
+@[expose] noncomputable def archimedeanWeight {G : Type*} (F : Finset G) (val : G → ℝ)
+    (N K₀ : ℝ) : ℝ :=
+  (K₀ / N) * ∑ γ ∈ F, hatFuncFT (K₀ / N * val γ)
+
+theorem archimedeanWeight_nonneg {G : Type*} (F : Finset G) (val : G → ℝ)
+    {N K₀ : ℝ} (hN : 0 < N) (hK₀ : 0 < K₀) :
+    0 ≤ archimedeanWeight F val N K₀ := by
+  refine mul_nonneg (div_pos hK₀ hN).le ?_
+  exact Finset.sum_nonneg fun γ _ ↦ hatFuncFT_nonneg _
+
+theorem archimedeanWeight_ge {G : Type*} (F : Finset G) (val : G → ℝ)
+    {N K₀ : ℝ} (hN : 0 < N) (hK₀ : 0 < K₀) :
+    (2 / 5 : ℝ) * (K₀ / N) *
+        ((F.filter (fun γ ↦ |val γ| < N / (2 * K₀))).card : ℝ) ≤
+      archimedeanWeight F val N K₀ := by
+  rw [archimedeanWeight]
+  have hKN : 0 ≤ K₀ / N := (div_pos hK₀ hN).le
+  have hsum : (2 / 5 : ℝ) * ((F.filter (fun γ ↦ |val γ| < N / (2 * K₀))).card : ℝ) ≤
+      ∑ γ ∈ F, hatFuncFT (K₀ / N * val γ) := by
+    have hsub : ∑ γ ∈ F.filter (fun γ ↦ |val γ| < N / (2 * K₀)), (2 / 5 : ℝ) ≤
+        ∑ γ ∈ F.filter (fun γ ↦ |val γ| < N / (2 * K₀)), hatFuncFT (K₀ / N * val γ) := by
+      refine Finset.sum_le_sum fun γ hγ ↦ ?_
+      rw [Finset.mem_filter] at hγ
+      have harg : |K₀ / N * val γ| < 1 / 2 := by
+        rw [abs_mul, abs_of_nonneg hKN]
+        calc (K₀ / N) * |val γ| < (K₀ / N) * (N / (2 * K₀)) :=
+              mul_lt_mul_of_pos_left hγ.2 (div_pos hK₀ hN)
+          _ = 1 / 2 := by field_simp [hN.ne', hK₀.ne']
+      exact (hatFuncFT_gt_two_fifths harg).le
+    have hle_full : ∑ γ ∈ F.filter (fun γ ↦ |val γ| < N / (2 * K₀)),
+          hatFuncFT (K₀ / N * val γ) ≤
+        ∑ γ ∈ F, hatFuncFT (K₀ / N * val γ) :=
+      Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+        (fun γ _ _ ↦ hatFuncFT_nonneg _)
+    calc (2 / 5 : ℝ) * ((F.filter (fun γ ↦ |val γ| < N / (2 * K₀))).card : ℝ)
+      _ = ∑ γ ∈ F.filter (fun γ ↦ |val γ| < N / (2 * K₀)), (2 / 5 : ℝ) := by
+        simp [Finset.sum_const, nsmul_eq_mul, mul_comm]
+      _ ≤ ∑ γ ∈ F.filter (fun γ ↦ |val γ| < N / (2 * K₀)), hatFuncFT (K₀ / N * val γ) := hsub
+      _ ≤ ∑ γ ∈ F, hatFuncFT (K₀ / N * val γ) := hle_full
+  calc (2 / 5 : ℝ) * (K₀ / N) *
+        ((F.filter (fun γ ↦ |val γ| < N / (2 * K₀))).card : ℝ)
+    _ = (K₀ / N) * ((2 / 5 : ℝ) *
+        ((F.filter (fun γ ↦ |val γ| < N / (2 * K₀))).card : ℝ)) := by ring
+    _ ≤ (K₀ / N) * ∑ γ ∈ F, hatFuncFT (K₀ / N * val γ) :=
+      mul_le_mul_of_nonneg_left hsum hKN
+
+/-- Combined Section 6.1 major-arc approximation. -/
+theorem majorArc_singularSeries_approx {G : Type*} (F : Finset G)
+    (Q₀ : ℕ) (hQ₀ : 1 ≤ Q₀)
+    (G₀ : ℕ → Type*) [∀ q, Fintype (G₀ q)] [∀ q, DecidableEq (G₀ q)]
+    (coset : ∀ q, G → G₀ q) (phase : ∀ q, G₀ q → ℤ) (idx : ℕ → ℕ)
+    (hG₀_card : ∀ q, 1 ≤ q → q < Q₀ → Fintype.card (G₀ q) ≤ q ^ 2)
+    (val : G → ℝ) (N K₀ : ℝ) (hN : 0 < N) (hK₀ : 0 < K₀)
+    (E_coset : ℝ) (hE_nn : 0 ≤ E_coset)
+    (hspec : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q,
+      ‖∑ γ ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+          ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ) -
+        (1 / (idx q : ℂ)) * ∑ γ ∈ F, ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ)‖ ≤ E_coset) :
+    let eMod : ℕ → ℤ → ℂ := fun q a ↦
+      Complex.exp (2 * Real.pi * Complex.I * (a : ℝ) / (q : ℝ))
+    let fM : ℂ := ∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ∑ γ ∈ F, eMod q ((r : ℤ) * phase q (coset q γ)) *
+        ∫ β in (-K₀ / N)..(K₀ / N), (hatFunc (N / K₀ * β) : ℂ) *
+          Complex.exp (2 * Real.pi * Complex.I * β * val γ)
+    ‖fM - singularSeriesTrunc Q₀ G₀ phase idx * (archimedeanWeight F val N K₀ : ℂ)‖ ≤
+      (Q₀ : ℝ) ^ 4 * (K₀ / N * E_coset) := by
+  have h := majorArc_decomp F Q₀ hQ₀ G₀ coset phase idx hG₀_card val N K₀ hN hK₀
+    E_coset hE_nn hspec
+  dsimp only at h ⊢
+  rw [← majorArc_modular_eq_singularSeries Q₀ G₀ phase idx]
+  have hW : ((archimedeanWeight F val N K₀ : ℝ) : ℂ) =
+      ((K₀ / N : ℝ) : ℂ) * ∑ γ ∈ F, ((hatFuncFT (K₀ / N * val γ) : ℝ) : ℂ) := by
+    simp only [archimedeanWeight, Complex.ofReal_mul, Complex.ofReal_sum]
+  rw [hW]
+  exact h
 
 end Papers.arxiv_1205_4416
