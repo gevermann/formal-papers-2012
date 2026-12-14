@@ -9,6 +9,7 @@ module
 
 public import Papers.arxiv_1205_4416.CircleMethodReduction
 public import Papers.arxiv_1205_4416.ExponentialSums
+public import Papers.arxiv_1205_4416.FourierCircleMethod
 public import Papers.arxiv_1205_4416.HyperbolicSpace
 public import Papers.arxiv_1205_4416.LocalAnalysis
 public import Papers.arxiv_1205_4416.SpectralTransference
@@ -173,5 +174,12 @@ example : h3Dist (h3Act 1 ⟨0, 1, one_pos⟩) (h3Act 1 ⟨0, 2, two_pos⟩) =
 -- Witness for Lemma 5.5 (odd modulus q₀ = 3)
 example : ‖expSumQuad 1 0 1 3 1 0 0‖ ≤ (3 : ℝ) ^ (-(1 / 2 : ℝ)) :=
   lemma_5_5_odd 1 0 1 (by norm_num) (by decide) 1 0 0 (by decide) (by decide)
+
+-- Witness for Section 3.2 Bessel / minor-arc L² bound (T = 0, Rhat = 1, S = {0})
+example : ∑ n ∈ ({0} : Finset ℤ), ‖minorArcTerm (fun _ ↦ 0) (fun _ ↦ 1) n‖ ^ 2 ≤
+    ∫ _θ in (0 : ℝ)..1, ‖(1 : ℂ) - 0‖ ^ 2 * ‖(1 : ℂ)‖ ^ 2 :=
+  minorArc_L2_le (fun _ ↦ 0) (fun _ ↦ 1) {0}
+    (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (fun _ _ ↦ Continuous.intervalIntegrable (by fun_prop) _ _)
 
 end Papers.arxiv_1205_4416
