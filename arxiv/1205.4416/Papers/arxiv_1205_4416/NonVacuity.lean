@@ -823,4 +823,27 @@ example : ∃ g : Matrix.SpecialLinearGroup (Fin 2) ℂ,
         (9 * Real.exp (h3Dist (h3Act g h3Basepoint) h3Basepoint) + 1) :=
   ⟨_, xiMat_curvature_le_exp_h3Dist 1 0 0 1 (by norm_num) (fun _ ↦ 1)⟩
 
+example : (1 / 5 : ℝ) * 0 * 0 * (1 : ℝ) ^ (1 - 1 : ℝ) ≤
+    (∑ q ∈ Finset.Ico 1 1,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ∑ _γ ∈ (∅ : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)),
+        Complex.exp (2 * Real.pi * Complex.I * (((r : ℤ) * 0 : ℤ) : ℝ) / (q : ℝ)) *
+          ∫ β in (-1 / 1)..(1 / 1), (hatFunc (1 / 1 * β) : ℂ) *
+            Complex.exp (2 * Real.pi * Complex.I * β * 0)).re :=
+  majorArc_lower_from_h3Ball_and_arch
+    ∅ 1 (by norm_num) (fun _ ↦ Unit) (fun _ _ ↦ ()) (fun _ _ ↦ 0) (fun _ ↦ 1)
+    (fun _ h1 hlt ↦ absurd (lt_of_le_of_lt h1 hlt) (lt_irrefl _))
+    (fun _ ↦ 0) 1 1 1 1 0 0 0 0 0 0
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (fun _ _ _ ↦ by norm_num)
+    (fun _ _ _ ↦ 1) (fun _ _ _ ↦ 1) (fun _ _ ↦ 0) (fun _ _ ↦ 0)
+    (fun _ _ _ _ _ h0 _ ↦ by rw [h3Act_one, h3Dist_self]; exact h0.le)
+    (fun _ _ _ _ _ h0 _ ↦ by rw [h3Act_one, h3Dist_self]; exact h0.le)
+    (fun _ _ _ _ _ _ ↦ by simp) (fun _ _ _ _ _ _ ↦ by simp)
+    (fun _ _ _ _ ↦ by simp) (fun _ _ _ _ ↦ by simp)
+    (fun _ _ _ _ _ _ ↦ by simp) (fun _ _ _ _ _ _ ↦ by simp)
+    (fun _ _ _ _ _ _ _ ↦ by simp)
+    (by simp [singularSeriesTrunc]) (by simp) (by simp [archimedeanWeight])
+
 end Papers.arxiv_1205_4416
