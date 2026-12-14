@@ -250,4 +250,132 @@ theorem bisector_h3BallCard_bounds
     have hdiff := (abs_le.mp (abs_h3Dist_sandwich_sub_le g₁ γ g₂)).1
     linarith
 
+/-- Möbius action of $g \in \mathrm{SL}_2(\mathbb{C})$ on $\xi \in \mathbb{C}$
+(away from the pole $c \xi + d = 0$). -/
+@[expose] noncomputable def mobiusAct (g : SpecialLinearGroup (Fin 2) ℂ) (ξ : ℂ) : ℂ :=
+  (g.1 0 0 * ξ + g.1 0 1) / (g.1 1 0 * ξ + g.1 1 1)
+
+/-- **$\mathrm{SL}_2(\mathbb{C})$-equivariance of the upper half-space Poisson kernel**:
+$P(g \cdot p, g \cdot \xi) = |c \xi + d|^2 P(p, \xi)$ whenever $c \xi + d \ne 0$. -/
+theorem h3PoissonKernel_h3Act (g : SpecialLinearGroup (Fin 2) ℂ) (p : H3Point) {ξ : ℂ}
+    (hξ : g.1 1 0 * ξ + g.1 1 1 ≠ 0) :
+    h3PoissonKernel (h3Act g p) (mobiusAct g ξ) =
+      Complex.normSq (g.1 1 0 * ξ + g.1 1 1) * h3PoissonKernel p ξ := by
+  let a := g.1 0 0
+  let b := g.1 0 1
+  let c := g.1 1 0
+  let d := g.1 1 1
+  have hdet : a * d - b * c = 1 := by
+    have h := g.prop
+    rw [Matrix.det_fin_two] at h
+    exact h
+  let D := h3Denom g p
+  have hD_pos : 0 < D := h3Denom_pos g p
+  have hD_ne : (D : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hD_pos.ne'
+  let w : ℂ := starRingEnd ℂ (c * p.z + d) * (p.z - ξ) + starRingEnd ℂ c * (p.r ^ 2 : ℂ)
+  have hdiff : (h3Act g p).z - mobiusAct g ξ = w / ((D : ℂ) * (c * ξ + d)) := by
+    dsimp only [h3Act, mobiusAct, D, w, a, b, c, d]
+    rw [div_sub_div _ _ hD_ne hξ]
+    congr 1
+    have hD_eq : (D : ℂ) =
+        (c * p.z + d) * starRingEnd ℂ (c * p.z + d) +
+          c * starRingEnd ℂ c * (p.r ^ 2 : ℂ) := by
+      dsimp only [D, h3Denom, a, b, c, d]
+      push_cast
+      rw [Complex.mul_conj, Complex.mul_conj]
+    rw [hD_eq]
+    have halg :
+        ((a * p.z + b) * starRingEnd ℂ (c * p.z + d) +
+            a * starRingEnd ℂ c * (p.r : ℂ) ^ 2) * (c * ξ + d) -
+          (a * ξ + b) * ((c * p.z + d) * starRingEnd ℂ (c * p.z + d) +
+            c * starRingEnd ℂ c * (p.r : ℂ) ^ 2) =
+        starRingEnd ℂ (c * p.z + d) * (p.z - ξ) + starRingEnd ℂ c * (p.r : ℂ) ^ 2 := by
+      have h1 :
+          ((a * p.z + b) * starRingEnd ℂ (c * p.z + d) +
+              a * starRingEnd ℂ c * (p.r : ℂ) ^ 2) * (c * ξ + d) -
+            (a * ξ + b) * ((c * p.z + d) * starRingEnd ℂ (c * p.z + d) +
+              c * starRingEnd ℂ c * (p.r : ℂ) ^ 2) =
+          (starRingEnd ℂ (c * p.z + d) * (p.z - ξ) +
+            starRingEnd ℂ c * (p.r : ℂ) ^ 2) * (a * d - b * c) := by ring
+      rw [h1, hdet, mul_one]
+    rw [mul_comm _ (g.1 0 0 * ξ + g.1 0 1)]
+    exact halg
+  have hnorm_id :
+      Complex.normSq w + p.r ^ 2 * Complex.normSq (c * ξ + d) =
+        D * (Complex.normSq (p.z - ξ) + p.r ^ 2) := by
+    have hc_eq :
+        w * starRingEnd ℂ w +
+          (p.r ^ 2 : ℂ) * ((c * ξ + d) * starRingEnd ℂ (c * ξ + d)) =
+        (D : ℂ) * ((p.z - ξ) * starRingEnd ℂ (p.z - ξ) + (p.r ^ 2 : ℂ)) := by
+      have hD_eq : (D : ℂ) = (c * p.z + d) * starRingEnd ℂ (c * p.z + d) +
+          c * starRingEnd ℂ c * (p.r ^ 2 : ℂ) := by
+        dsimp only [D, h3Denom, a, b, c, d]
+        push_cast
+        rw [Complex.mul_conj, Complex.mul_conj]
+      rw [hD_eq]
+      dsimp only [w]
+      simp only [map_add, map_sub, map_mul, RingHomCompTriple.comp_apply, RingHom.id_apply,
+        Complex.conj_ofReal, map_pow]
+      ring
+    have hre := congrArg Complex.re hc_eq
+    simpa only [Complex.add_re, Complex.mul_conj, Complex.ofReal_re,
+      ← Complex.ofReal_pow, ← Complex.ofReal_mul, ← Complex.ofReal_add] using hre
+  unfold h3PoissonKernel
+  rw [hdiff]
+  dsimp only [h3Act]
+  rw [← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq]
+  rw [Complex.normSq_div, Complex.normSq_mul, Complex.normSq_ofReal]
+  have hcξ_pos : 0 < Complex.normSq (c * ξ + d) := Complex.normSq_pos.mpr hξ
+  have hden_pos : 0 < Complex.normSq (p.z - ξ) + p.r ^ 2 := by
+    have := p.hr
+    have := Complex.normSq_nonneg (p.z - ξ)
+    positivity
+  calc (p.r / D) / (Complex.normSq w / (D * D * Complex.normSq (c * ξ + d)) + (p.r / D) ^ 2)
+      = (p.r * D * Complex.normSq (c * ξ + d)) /
+          (Complex.normSq w + p.r ^ 2 * Complex.normSq (c * ξ + d)) := by
+        field_simp [hD_pos.ne', hcξ_pos.ne']
+    _ = (p.r * D * Complex.normSq (c * ξ + d)) /
+          (D * (Complex.normSq (p.z - ξ) + p.r ^ 2)) := by rw [hnorm_id]
+    _ = Complex.normSq (c * ξ + d) * (p.r / (Complex.normSq (p.z - ξ) + p.r ^ 2)) := by
+        field_simp [hD_pos.ne', hden_pos.ne']
+
+/-- **$\mathrm{SL}_2(\mathbb{C})$-invariance of the Busemann cocycle**:
+$\beta_{g \cdot \xi}(g \cdot p_1, g \cdot p_2) = \beta_\xi(p_1, p_2)$ whenever
+$c \xi + d \ne 0$. -/
+theorem h3Busemann_h3Act (g : SpecialLinearGroup (Fin 2) ℂ) (p₁ p₂ : H3Point) {ξ : ℂ}
+    (hξ : g.1 1 0 * ξ + g.1 1 1 ≠ 0) :
+    h3Busemann (mobiusAct g ξ) (h3Act g p₁) (h3Act g p₂) = h3Busemann ξ p₁ p₂ := by
+  unfold h3Busemann
+  rw [h3PoissonKernel_h3Act g p₁ hξ, h3PoissonKernel_h3Act g p₂ hξ]
+  have hcs : Complex.normSq (g.1 1 0 * ξ + g.1 1 1) ≠ 0 :=
+    (Complex.normSq_pos.mpr hξ).ne'
+  rw [mul_div_mul_left _ _ hcs]
+
+/-- **Patterson–Sullivan Harnack inequality** for the Poincaré series at a shifted basepoint
+$p \in \mathbb{H}^3$: for any $s \ge 0$,
+$$e^{-s \, d(p, o)} P_F(s) \le \sum_{\gamma \in F} e^{-s \, d(p, \gamma o)}
+  \le e^{s \, d(p, o)} P_F(s).$$ -/
+theorem patterson_harnack (F : Finset (SpecialLinearGroup (Fin 2) ℂ))
+    (p : H3Point) {s : ℝ} (hs : 0 ≤ s) :
+    Real.exp (-s * h3Dist p h3Basepoint) * poincarePartial F s ≤
+      ∑ γ ∈ F, Real.exp (-s * h3Dist p (h3Act γ h3Basepoint)) ∧
+    ∑ γ ∈ F, Real.exp (-s * h3Dist p (h3Act γ h3Basepoint)) ≤
+      Real.exp (s * h3Dist p h3Basepoint) * poincarePartial F s := by
+  unfold poincarePartial
+  rw [Finset.mul_sum, Finset.mul_sum]
+  constructor
+  · refine Finset.sum_le_sum fun γ _ ↦ ?_
+    rw [← Real.exp_add]
+    refine Real.exp_le_exp.mpr ?_
+    have htri := h3Dist_triangle p h3Basepoint (h3Act γ h3Basepoint)
+    have hsymm := h3Dist_symm (h3Act γ h3Basepoint) h3Basepoint
+    nlinarith
+  · refine Finset.sum_le_sum fun γ _ ↦ ?_
+    rw [← Real.exp_add]
+    refine Real.exp_le_exp.mpr ?_
+    have htri := h3Dist_triangle h3Basepoint p (h3Act γ h3Basepoint)
+    have hsymm1 := h3Dist_symm h3Basepoint p
+    have hsymm2 := h3Dist_symm h3Basepoint (h3Act γ h3Basepoint)
+    nlinarith
+
 end Papers.arxiv_1205_4416
