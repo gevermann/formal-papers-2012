@@ -720,4 +720,29 @@ example : inVarjuGamma12Prod 5 (72 + 768 ^ 8) (varjuG1Bar 5) :=
   inVarjuAk_to_inVarjuGamma12Prod_of_odd (q := 5) (by decide) (72 + 768 ^ 8) (varjuG1Bar 5)
     (lemma_A_4_generation 5 (by decide) (varjuG1 5) (varjuG1Bar 5).prop)
 
+example : ‖∑ _g₁ ∈ (∅ : Finset Unit), (0 : ℂ) -
+      (1 / (1 : ℂ)) * ∑ _g₁ ∈ (∅ : Finset Unit), (0 : ℂ)‖ ≤
+    0 * (4 * (0 * (Real.exp 2 + 1) * 1 + 2 * 0 * Real.exp 2) + 0) *
+      (1 : ℝ) ^ (10 / 11 : ℝ) * (1 : ℝ) ^ (1 : ℝ) *
+      (Real.exp 1) ^ (1 - (1 - 0 : ℝ) / 11) :=
+  lemma_4_4_spec1_from_h3Ball (∅ : Finset Unit) (fun _ ↦ ∅) (fun _ ↦ ∅)
+    (fun _ _ ↦ 1) (fun _ _ ↦ 1) (fun _ _ ↦ 0) (fun _ _ ↦ 0)
+    1 1 1 1 1 0 0 0 0 0
+    (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by simp)
+    (by norm_num) (by norm_num) (by norm_num) (by simp)
+    (fun _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ ↦ 0) (fun _ ↦ 0) (fun _ ↦ 0) (fun _ ↦ 0)
+    (fun _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ h ↦ absurd h (Finset.notMem_empty _))
+
 end Papers.arxiv_1205_4416
