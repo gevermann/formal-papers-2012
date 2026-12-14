@@ -502,4 +502,13 @@ example :
     (by simp)
     (by simp)
 
+example :
+    ∏ p ∈ ({2, 3} : Finset ℕ), (1 + (fun _ : ℕ ↦ (1 : ℂ)) p) =
+      ∑ S ∈ ({2, 3} : Finset ℕ).powerset, (fun _ : ℕ ↦ (1 : ℂ)) (∏ p ∈ S, p) :=
+  squarefree_euler_product ({2, 3} : Finset ℕ)
+    (fun p hp ↦ by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hp
+      rcases hp with rfl | rfl <;> decide)
+    (fun _ ↦ 1) rfl (fun _ _ _ ↦ by ring)
+
 end Papers.arxiv_1205_4416

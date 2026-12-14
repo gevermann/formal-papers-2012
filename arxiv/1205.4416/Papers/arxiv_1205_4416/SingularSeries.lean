@@ -488,4 +488,125 @@ theorem mobiusTail_l1_bound (S : Finset ℕ) (U X : ℕ) (hU : 1 ≤ U)
     _ ≤ B * (4 * (X : ℝ) ^ 2 / (U : ℝ)) := by gcongr
     _ = 4 * B * (X : ℝ) ^ 2 / (U : ℝ) := by ring
 
+/-- Congruence invariance of the Ramanujan sum: if $a \equiv b \pmod q$ ($q \ge 1$), then
+$c_q(a) = c_q(b)$. -/
+theorem ramanujanSum_modEq {q : ℕ} (hq : 1 ≤ q) {a b : ℤ} (h : a ≡ b [ZMOD q]) :
+    ramanujanSum q a = ramanujanSum q b := by
+  unfold ramanujanSum
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  have hdvd : (q : ℤ) ∣ a - b := Int.modEq_iff_dvd.mp h.symm
+  rcases hdvd with ⟨k, hk⟩
+  have ha : a = b + (q : ℤ) * k := by linarith
+  have hqC : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  have harg : 2 * ↑Real.pi * Complex.I * (((r : ℤ) * a : ℤ) : ℝ) / (q : ℝ) =
+      2 * ↑Real.pi * Complex.I * (((r : ℤ) * b : ℤ) : ℝ) / (q : ℝ) +
+        (((r : ℤ) * k : ℤ) : ℂ) * (2 * ↑Real.pi * Complex.I) := by
+    rw [ha]
+    push_cast
+    field_simp [hqC]
+  rw [harg, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+
+/-- **CRT Multiplicativity of Local Modular Densities**:
+If $\gcd(q_1, q_2) = 1$ and $G_0(q_1 q_2) \simeq G_0(q_1) \times G_0(q_2)$ via a bijection $e$
+preserving the phase modulo $q_1$ and $q_2$, then
+$$
+\delta_{G_0}(q_1 q_2) = \delta_{G_0}(q_1) \cdot \delta_{G_0}(q_2).
+$$ -/
+theorem localModularDensity_mul_coprime {Γ₀ : ℕ → Type*}
+    (G₀ : ∀ q, Finset (Γ₀ q)) (phase : ∀ q, Γ₀ q → ℤ)
+    {q₁ q₂ : ℕ} (hq₁ : 1 ≤ q₁) (hq₂ : 1 ≤ q₂) (hcop : Nat.Coprime q₁ q₂)
+    (e : Γ₀ (q₁ * q₂) ≃ Γ₀ q₁ × Γ₀ q₂)
+    (he_mem : ∀ g, g ∈ G₀ (q₁ * q₂) ↔ (e g).1 ∈ G₀ q₁ ∧ (e g).2 ∈ G₀ q₂)
+    (hphase₁ : ∀ g ∈ G₀ (q₁ * q₂), phase (q₁ * q₂) g ≡ phase q₁ (e g).1 [ZMOD q₁])
+    (hphase₂ : ∀ g ∈ G₀ (q₁ * q₂), phase (q₁ * q₂) g ≡ phase q₂ (e g).2 [ZMOD q₂]) :
+    ((1 / ((G₀ (q₁ * q₂)).card : ℂ)) *
+        ∑ g ∈ G₀ (q₁ * q₂), ramanujanSum (q₁ * q₂) (phase (q₁ * q₂) g)) =
+      ((1 / ((G₀ q₁).card : ℂ)) * ∑ g₁ ∈ G₀ q₁, ramanujanSum q₁ (phase q₁ g₁)) *
+        ((1 / ((G₀ q₂).card : ℂ)) * ∑ g₂ ∈ G₀ q₂, ramanujanSum q₂ (phase q₂ g₂)) := by
+  have hcard : (G₀ (q₁ * q₂)).card = (G₀ q₁).card * (G₀ q₂).card := by
+    rw [← Finset.card_product]
+    refine Finset.card_bij (fun g _ ↦ e g) ?_ ?_ ?_
+    · intro g hg
+      exact Finset.mem_product.mpr ((he_mem g).mp hg)
+    · intro g₁ _ g₂ _ h
+      exact e.injective h
+    · intro p hp
+      refine ⟨e.symm p, (he_mem (e.symm p)).mpr ?_, e.apply_symm_apply p⟩
+      simpa using Finset.mem_product.mp hp
+  have hsum :
+      ∑ g ∈ G₀ (q₁ * q₂), ramanujanSum (q₁ * q₂) (phase (q₁ * q₂) g) =
+        (∑ g₁ ∈ G₀ q₁, ramanujanSum q₁ (phase q₁ g₁)) *
+          (∑ g₂ ∈ G₀ q₂, ramanujanSum q₂ (phase q₂ g₂)) := by
+    calc ∑ g ∈ G₀ (q₁ * q₂), ramanujanSum (q₁ * q₂) (phase (q₁ * q₂) g)
+        = ∑ g ∈ G₀ (q₁ * q₂),
+            ramanujanSum q₁ (phase q₁ (e g).1) * ramanujanSum q₂ (phase q₂ (e g).2) := by
+          refine Finset.sum_congr rfl fun g hg ↦ ?_
+          rw [ramanujanSum_mul_coprime hq₁ hq₂ hcop,
+            ramanujanSum_modEq hq₁ (hphase₁ g hg), ramanujanSum_modEq hq₂ (hphase₂ g hg)]
+      _ = ∑ p ∈ G₀ q₁ ×ˢ G₀ q₂,
+            ramanujanSum q₁ (phase q₁ p.1) * ramanujanSum q₂ (phase q₂ p.2) := by
+          refine Finset.sum_bij (fun g _ ↦ e g) ?_ ?_ ?_ ?_
+          · intro g hg; exact Finset.mem_product.mpr ((he_mem g).mp hg)
+          · intro g₁ _ g₂ _ h; exact e.injective h
+          · intro p hp
+            refine ⟨e.symm p, (he_mem (e.symm p)).mpr ?_, e.apply_symm_apply p⟩
+            simpa using Finset.mem_product.mp hp
+          · intro _ _; rfl
+      _ = (∑ g₁ ∈ G₀ q₁, ramanujanSum q₁ (phase q₁ g₁)) *
+            (∑ g₂ ∈ G₀ q₂, ramanujanSum q₂ (phase q₂ g₂)) := by
+          rw [Finset.sum_product, Finset.sum_mul]
+          refine Finset.sum_congr rfl fun g₁ _ ↦ ?_
+          dsimp only
+          exact (Finset.mul_sum _ _ _).symm
+  rw [hcard, hsum]
+  push_cast
+  ring
+
+/-- **Squarefree Euler Product Identity for Multiplicative Densities**:
+For any multiplicative function $\delta$ ($\delta(1) = 1$,
+$\delta(q_1 q_2) = \delta(q_1)\delta(q_2)$ for $\gcd(q_1, q_2) = 1$)
+and any finite set $P$ of primes,
+$$
+\prod_{p \in P} (1 + \delta(p)) = \sum_{S \subseteq P} \delta\!\left(\prod_{p \in S} p\right).
+$$ -/
+theorem squarefree_euler_product (P : Finset ℕ) (hP : ∀ p ∈ P, Nat.Prime p)
+    (dens : ℕ → ℂ) (h1 : dens 1 = 1)
+    (hmul : ∀ q₁ q₂ : ℕ, Nat.Coprime q₁ q₂ → dens (q₁ * q₂) = dens q₁ * dens q₂) :
+    ∏ p ∈ P, (1 + dens p) = ∑ S ∈ P.powerset, dens (∏ p ∈ S, p) := by
+  classical
+  induction P using Finset.induction_on with
+  | empty => simp [h1]
+  | @insert a P ha ih =>
+    have ha_prime : Nat.Prime a := hP a (Finset.mem_insert_self a P)
+    have hP' : ∀ p ∈ P, Nat.Prime p := fun p hp ↦ hP p (Finset.mem_insert_of_mem hp)
+    have ih' := ih hP'
+    rw [Finset.prod_insert ha, ih', Finset.powerset_insert, Finset.sum_union]
+    · have himg :
+          ∑ S ∈ P.powerset.image (insert a), dens (∏ p ∈ S, p) =
+            dens a * ∑ S ∈ P.powerset, dens (∏ p ∈ S, p) := by
+        rw [Finset.sum_image]
+        · rw [Finset.mul_sum]
+          refine Finset.sum_congr rfl fun S hS ↦ ?_
+          have haS : a ∉ S := fun h ↦ ha (Finset.mem_powerset.mp hS h)
+          rw [Finset.prod_insert haS]
+          have hcop : Nat.Coprime a (∏ p ∈ S, p) := by
+            refine Nat.Coprime.prod_right fun p hp ↦ ?_
+            have hp_mem : p ∈ P := Finset.mem_powerset.mp hS hp
+            have hne : a ≠ p := fun heq ↦ ha (heq ▸ hp_mem)
+            exact (ha_prime.coprime_iff_not_dvd).2 fun hdvd ↦
+              hne ((Nat.prime_dvd_prime_iff_eq ha_prime (hP' p hp_mem)).mp hdvd)
+          exact hmul a (∏ p ∈ S, p) hcop
+        · intro S₁ hS₁ S₂ hS₂ heq
+          have ha1 : a ∉ S₁ := fun h ↦ ha (Finset.mem_powerset.mp hS₁ h)
+          have ha2 : a ∉ S₂ := fun h ↦ ha (Finset.mem_powerset.mp hS₂ h)
+          have := congrArg (fun T ↦ T.erase a) heq
+          simpa [Finset.erase_insert ha1, Finset.erase_insert ha2] using this
+      rw [himg]
+      ring
+    · rw [Finset.disjoint_left]
+      intro S hS1 hS2
+      rw [Finset.mem_image] at hS2
+      rcases hS2 with ⟨T, _, rfl⟩
+      exact ha (Finset.mem_powerset.mp hS1 (Finset.mem_insert_self a T))
+
 end Papers.arxiv_1205_4416
