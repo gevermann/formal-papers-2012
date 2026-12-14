@@ -86,6 +86,12 @@ status:
     - declaration: "Papers.arxiv_1205_4416.ramanujanSum_mul_coprime"
       file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.ramanujanSum_prime_pow"
+      file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.ramanujanSum_norm_le_gcd"
+      file: "Papers/arxiv_1205_4416/FourierCircleMethod.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.h3Dist_h3Act"
       file: "Papers/arxiv_1205_4416/HyperbolicSpace.lean"
       sorry_count: 0

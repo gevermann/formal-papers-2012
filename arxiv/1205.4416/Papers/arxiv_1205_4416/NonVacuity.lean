@@ -283,4 +283,13 @@ example : ‖kloostermanSum 5 (fun _ ↦ 1) (1 : ZMod 5) (1 : ZMod 5)‖ ≤
 example : ramanujanSum (3 * 5) 7 = ramanujanSum 3 7 * ramanujanSum 5 7 :=
   ramanujanSum_mul_coprime (by decide) (by decide) (by decide) 7
 
+-- Witnesses for Section 6.1 Ramanujan Sum Prime-Power Evaluation & GCD Bound
+example : ramanujanSum (5 ^ 2) 15 =
+    (if ((5 ^ 2 : ℕ) : ℤ) ∣ 15 then ((5 ^ 2 : ℕ) : ℂ) else 0) -
+    (if ((5 ^ (2 - 1) : ℕ) : ℤ) ∣ 15 then ((5 ^ (2 - 1) : ℕ) : ℂ) else 0) :=
+  ramanujanSum_prime_pow (by decide) (by decide) 15
+
+example : ‖ramanujanSum 12 18‖ ≤ (Nat.gcd 12 (18 : ℤ).natAbs : ℝ) :=
+  ramanujanSum_norm_le_gcd 12 (by decide) 18
+
 end Papers.arxiv_1205_4416

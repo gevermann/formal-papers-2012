@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
@@ -1128,5 +1129,215 @@ theorem ramanujanSum_mul_coprime {q₁ q₂ : ℕ} (hq₁ : 1 ≤ q₁) (hq₂ :
       field_simp [hq₁C, hq₂C]
     rw [harg, Complex.exp_sub, Complex.exp_int_mul_two_pi_mul_I, div_one, Complex.exp_add]
   exact hmod_exp
+
+private lemma geomSum_exp_eq {q : ℕ} (hq : 1 ≤ q) (m : ℤ) :
+    (∑ r ∈ Finset.range q,
+      Complex.exp (2 * Real.pi * Complex.I * (((r : ℤ) * m : ℤ) : ℝ) / (q : ℝ))) =
+      if (q : ℤ) ∣ m then (q : ℂ) else 0 := by
+  let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I * (m : ℝ) / (q : ℝ))
+  have hterm : ∀ r : ℕ,
+      Complex.exp (2 * Real.pi * Complex.I * (((r : ℤ) * m : ℤ) : ℝ) / (q : ℝ)) = ζ ^ r := by
+    intro r
+    rw [← Complex.exp_nat_mul]
+    congr 1
+    push_cast
+    ring
+  simp_rw [hterm]
+  by_cases hd : (q : ℤ) ∣ m
+  · simp only [hd, ↓reduceIte]
+    rcases hd with ⟨t, rfl⟩
+    have hζ : ζ = 1 := by
+      have hqC : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+      have harg : 2 * ↑Real.pi * Complex.I * (((q : ℤ) * t : ℤ) : ℝ) / (q : ℝ) =
+          (t : ℂ) * (2 * Real.pi * Complex.I) := by
+        push_cast
+        field_simp [hqC]
+      rw [show ζ = Complex.exp (2 * Real.pi * Complex.I *
+          (((q : ℤ) * t : ℤ) : ℝ) / (q : ℝ)) from rfl, harg]
+      exact Complex.exp_int_mul_two_pi_mul_I t
+    simp [hζ]
+  · simp only [hd, ↓reduceIte]
+    have hζ_ne : ζ ≠ 1 := by
+      intro h1
+      rw [show ζ = Complex.exp (2 * Real.pi * Complex.I * (m : ℝ) / (q : ℝ)) from rfl,
+        Complex.exp_eq_one_iff] at h1
+      rcases h1 with ⟨n, hn⟩
+      have hqC : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+      have h2pi : (2 * ↑Real.pi * Complex.I : ℂ) ≠ 0 := by
+        simp [Real.pi_ne_zero, Complex.I_ne_zero]
+      have hC : (m : ℂ) = (n : ℂ) * (q : ℂ) := by
+        have hmul : 2 * ↑Real.pi * Complex.I * (m : ℂ) =
+            (n : ℂ) * (2 * ↑Real.pi * Complex.I) * (q : ℂ) := by
+          calc 2 * ↑Real.pi * Complex.I * (m : ℂ)
+              = (2 * ↑Real.pi * Complex.I * (m : ℂ) / (q : ℂ)) * (q : ℂ) := by
+                  field_simp [hqC]
+            _ = (n : ℂ) * (2 * ↑Real.pi * Complex.I) * (q : ℂ) := by
+                push_cast at hn ⊢; rw [hn]
+        exact mul_left_cancel₀ h2pi (by linear_combination hmul)
+      have hZ : m = n * (q : ℤ) := by
+        have hre := congr_arg Complex.re hC
+        norm_cast at hre
+      exact hd ⟨n, by linarith⟩
+    have hgeom := geom_sum_mul ζ q
+    have hζq : ζ ^ q = 1 := by
+      rw [← hterm q]
+      have hqC : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+      have harg : 2 * ↑Real.pi * Complex.I * (((q : ℤ) * m : ℤ) : ℝ) / (q : ℝ) =
+          (m : ℂ) * (2 * Real.pi * Complex.I) := by
+        push_cast
+        field_simp [hqC]
+      rw [harg]
+      exact Complex.exp_int_mul_two_pi_mul_I m
+    rw [hζq, sub_self] at hgeom
+    exact mul_eq_zero.mp hgeom |>.resolve_right (sub_ne_zero.mpr hζ_ne)
+
+/-- Prime-power evaluation of the Ramanujan sum:
+$c_{p^k}(m) = \mathbf{1}_{p^k \mid m} p^k - \mathbf{1}_{p^{k-1} \mid m} p^{k-1}$
+for prime $p$ and $k \ge 1$. -/
+theorem ramanujanSum_prime_pow {p : ℕ} (hp : Nat.Prime p) {k : ℕ} (hk : 1 ≤ k) (m : ℤ) :
+    ramanujanSum (p ^ k) m =
+      (if ((p ^ k : ℕ) : ℤ) ∣ m then ((p ^ k : ℕ) : ℂ) else 0) -
+      (if ((p ^ (k - 1) : ℕ) : ℤ) ∣ m then ((p ^ (k - 1) : ℕ) : ℂ) else 0) := by
+  rw [ramanujanSum]
+  have hsplit := Finset.sum_filter_add_sum_filter_not (Finset.range (p ^ k))
+    (fun r ↦ Nat.Coprime r (p ^ k))
+    (fun r ↦ Complex.exp (2 * Real.pi * Complex.I * (((r : ℤ) * m : ℤ) : ℝ) / ((p ^ k : ℕ) : ℝ)))
+  have hfull : (∑ r ∈ Finset.range (p ^ k),
+      Complex.exp (2 * Real.pi * Complex.I * (((r : ℤ) * m : ℤ) : ℝ) / ((p ^ k : ℕ) : ℝ))) =
+      if ((p ^ k : ℕ) : ℤ) ∣ m then ((p ^ k : ℕ) : ℂ) else 0 :=
+    geomSum_exp_eq (Nat.one_le_pow k p hp.pos) m
+  have hnot_cop : (∑ r ∈ (Finset.range (p ^ k)).filter (fun r ↦ ¬ Nat.Coprime r (p ^ k)),
+      Complex.exp (2 * Real.pi * Complex.I * (((r : ℤ) * m : ℤ) : ℝ) / ((p ^ k : ℕ) : ℝ))) =
+      if ((p ^ (k - 1) : ℕ) : ℤ) ∣ m then ((p ^ (k - 1) : ℕ) : ℂ) else 0 := by
+    have hbij : (∑ r ∈ (Finset.range (p ^ k)).filter (fun r ↦ ¬ Nat.Coprime r (p ^ k)),
+        Complex.exp (2 * Real.pi * Complex.I * (((r : ℤ) * m : ℤ) : ℝ) /
+          ((p ^ k : ℕ) : ℝ))) =
+        ∑ s ∈ Finset.range (p ^ (k - 1)),
+          Complex.exp (2 * Real.pi * Complex.I * (((s : ℤ) * m : ℤ) : ℝ) /
+            ((p ^ (k - 1) : ℕ) : ℝ)) := by
+      refine Finset.sum_bij (fun r _ ↦ r / p) ?_ ?_ ?_ ?_
+      · intro r hr
+        rw [Finset.mem_filter, Finset.mem_range] at hr
+        rw [Finset.mem_range]
+        have hk_eq : p ^ k = p * p ^ (k - 1) := by
+          conv_lhs => rw [show k = (k - 1) + 1 by omega, pow_succ']
+        rw [hk_eq] at hr
+        exact Nat.div_lt_of_lt_mul hr.1
+      · intro r₁ h1 r₂ h2 heq
+        rw [Finset.mem_filter] at h1 h2
+        have hd1 : p ∣ r₁ := hp.dvd_iff_not_coprime.mpr fun hc ↦ h1.2 (hc.symm.pow_right k)
+        have hd2 : p ∣ r₂ := hp.dvd_iff_not_coprime.mpr fun hc ↦ h2.2 (hc.symm.pow_right k)
+        rw [← Nat.mul_div_cancel' hd1, ← Nat.mul_div_cancel' hd2, heq]
+      · intro s hs
+        rw [Finset.mem_range] at hs
+        have hk_eq : p ^ k = p ^ (k - 1) * p := by
+          conv_lhs => rw [show k = (k - 1) + 1 by omega, pow_succ]
+        refine ⟨p * s, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ?_, ?_⟩, ?_⟩
+        · rw [hk_eq, mul_comm]
+          exact Nat.mul_lt_mul_of_pos_right hs hp.pos
+        · intro hc
+          have hcp : Nat.Coprime (p * s) p := hc.coprime_dvd_right (dvd_pow_self p (by omega))
+          have hd : p ∣ 1 := by
+            rw [← hcp.gcd_eq_one]
+            exact Nat.dvd_gcd (dvd_mul_right p s) dvd_rfl
+          exact hp.not_dvd_one hd
+        · exact Nat.mul_div_right s hp.pos
+      · intro r hr
+        rw [Finset.mem_filter] at hr
+        have hd : p ∣ r := hp.dvd_iff_not_coprime.mpr fun hc ↦ hr.2 (hc.symm.pow_right k)
+        have hk_eq : (p ^ k : ℕ) = p * p ^ (k - 1) := by
+          conv_lhs => rw [show k = (k - 1) + 1 by omega, pow_succ']
+        have hpC : (p : ℂ) ≠ 0 := by exact_mod_cast hp.ne_zero
+        have hpkC : ((p ^ (k - 1) : ℕ) : ℂ) ≠ 0 := by
+          exact_mod_cast (pow_ne_zero (k - 1) hp.ne_zero)
+        congr 1
+        rw [hk_eq]
+        have hr_eq : (r : ℂ) = (p : ℂ) * ((r / p : ℕ) : ℂ) := by
+          exact_mod_cast (Nat.mul_div_cancel' hd).symm
+        simp only [Nat.cast_mul, Int.cast_mul, Int.cast_natCast, Complex.ofReal_mul,
+          Complex.ofReal_natCast, Complex.ofReal_intCast]
+        rw [hr_eq]
+        field_simp [hpC, hpkC]
+    rw [hbij]
+    exact geomSum_exp_eq (Nat.one_le_pow (k - 1) p hp.pos) m
+  rw [hfull, hnot_cop] at hsplit
+  linear_combination hsplit
+
+/-- Evaluation of the Ramanujan sum at a prime $p$: $c_p(m) = p - 1$ if $p \mid m$, else $-1$. -/
+theorem ramanujanSum_prime {p : ℕ} (hp : Nat.Prime p) (m : ℤ) :
+    ramanujanSum p m = if (p : ℤ) ∣ m then (p : ℂ) - 1 else -1 := by
+  have h := ramanujanSum_prime_pow hp (k := 1) le_rfl m
+  simp only [pow_one, Nat.sub_self, pow_zero, Nat.cast_one, one_dvd, ↓reduceIte] at h
+  rw [h]
+  split_ifs <;> ring
+
+/-- Global GCD bound on the Ramanujan sum: $\|c_q(m)\| \le \gcd(q, |m|)$ for all $q \ge 1$. -/
+theorem ramanujanSum_norm_le_gcd :
+    ∀ q : ℕ, 1 ≤ q → ∀ m : ℤ, ‖ramanujanSum q m‖ ≤ (Nat.gcd q m.natAbs : ℝ) := by
+  intro q
+  induction q using Nat.strong_induction_on with
+  | ind q ih =>
+    intro hq1 m
+    by_cases hq_one : q = 1
+    · subst hq_one
+      simp [ramanujanSum_one]
+    · let p := q.minFac
+      have hp : Nat.Prime p := Nat.minFac_prime hq_one
+      have hp_dvd : p ∣ q := Nat.minFac_dvd q
+      let k := q.factorization p
+      have hk : 1 ≤ k := hp.factorization_pos_of_dvd (by omega) hp_dvd
+      let q₁ := p ^ k
+      let q₂ := q / q₁
+      have hq₁_dvd : q₁ ∣ q := Nat.ordProj_dvd q p
+      have hq_eq : q = q₁ * q₂ := (Nat.mul_div_cancel' hq₁_dvd).symm
+      have hq₁_pos : 1 ≤ q₁ := Nat.one_le_pow k p hp.pos
+      have hq₂_pos : 1 ≤ q₂ := Nat.div_pos (Nat.le_of_dvd (by omega) hq₁_dvd) hq₁_pos
+      have hq₁_gt1 : 1 < q₁ := Nat.one_lt_pow (by omega) hp.one_lt
+      have hq₂_lt : q₂ < q := by
+        rw [hq_eq]
+        exact lt_mul_of_one_lt_left hq₂_pos hq₁_gt1
+      have hcop : Nat.Coprime q₁ q₂ := by
+        refine Nat.Coprime.pow_left k ?_
+        exact hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_ordCompl hp (by omega))
+      have hmul : ramanujanSum q m = ramanujanSum q₁ m * ramanujanSum q₂ m := by
+        rw [hq_eq]
+        exact ramanujanSum_mul_coprime hq₁_pos hq₂_pos hcop m
+      have h1 : ‖ramanujanSum q₁ m‖ ≤ (Nat.gcd q₁ m.natAbs : ℝ) := by
+        have hpp := ramanujanSum_prime_pow hp hk m
+        dsimp only [q₁]
+        rw [hpp]
+        have hdvd_iff : ∀ a : ℕ, ((a : ℤ) ∣ m) ↔ a ∣ m.natAbs := fun a ↦ Int.natCast_dvd
+        by_cases hpk : p ^ k ∣ m.natAbs
+        · have hpkZ : ((p ^ k : ℕ) : ℤ) ∣ m := (hdvd_iff (p ^ k)).mpr hpk
+          have hpk1Z : ((p ^ (k - 1) : ℕ) : ℤ) ∣ m :=
+            (hdvd_iff (p ^ (k - 1))).mpr ((Nat.pow_dvd_pow p (Nat.sub_le k 1)).trans hpk)
+          simp only [hpkZ, hpk1Z, ↓reduceIte]
+          have hnorm : ‖((p ^ k : ℕ) : ℂ) - ((p ^ (k - 1) : ℕ) : ℂ)‖ =
+              ((p ^ k : ℕ) : ℝ) - ((p ^ (k - 1) : ℕ) : ℝ) := by
+            rw [show ((p ^ k : ℕ) : ℂ) - ((p ^ (k - 1) : ℕ) : ℂ) =
+                ((((p ^ k : ℕ) : ℝ) - ((p ^ (k - 1) : ℕ) : ℝ) : ℝ) : ℂ) by push_cast; rfl]
+            rw [Complex.norm_real, Real.norm_of_nonneg]
+            have hle : p ^ (k - 1) ≤ p ^ k := Nat.pow_le_pow_right hp.pos (Nat.sub_le k 1)
+            exact sub_nonneg.mpr (by exact_mod_cast hle)
+          rw [hnorm, Nat.gcd_eq_left hpk]
+          have h0 : (0 : ℝ) ≤ ((p ^ (k - 1) : ℕ) : ℝ) := Nat.cast_nonneg _
+          linarith
+        · have hpkZ : ¬ ((p ^ k : ℕ) : ℤ) ∣ m := fun h ↦ hpk ((hdvd_iff _).mp h)
+          simp only [hpkZ, ↓reduceIte, zero_sub, norm_neg]
+          by_cases hpk1 : p ^ (k - 1) ∣ m.natAbs
+          · have hpk1Z : ((p ^ (k - 1) : ℕ) : ℤ) ∣ m := (hdvd_iff _).mpr hpk1
+            simp only [hpk1Z, ↓reduceIte, Complex.norm_natCast]
+            have hd_gcd : p ^ (k - 1) ∣ Nat.gcd (p ^ k) m.natAbs :=
+              Nat.dvd_gcd (Nat.pow_dvd_pow p (Nat.sub_le k 1)) hpk1
+            exact_mod_cast Nat.le_of_dvd (Nat.gcd_pos_of_pos_left _ hq₁_pos) hd_gcd
+          · have hpk1Z : ¬ ((p ^ (k - 1) : ℕ) : ℤ) ∣ m := fun h ↦ hpk1 ((hdvd_iff _).mp h)
+            simp only [hpk1Z, ↓reduceIte, norm_zero]
+            exact Nat.cast_nonneg _
+      have h2 : ‖ramanujanSum q₂ m‖ ≤ (Nat.gcd q₂ m.natAbs : ℝ) := ih q₂ hq₂_lt hq₂_pos m
+      have hgcd_mul : Nat.gcd q m.natAbs = Nat.gcd q₁ m.natAbs * Nat.gcd q₂ m.natAbs := by
+        rw [hq_eq, Nat.gcd_comm, Nat.gcd_comm q₁, Nat.gcd_comm q₂]
+        exact hcop.gcd_mul m.natAbs
+      rw [hmul, norm_mul, hgcd_mul, Nat.cast_mul]
+      exact mul_le_mul h1 h2 (norm_nonneg _) (Nat.cast_nonneg _)
 
 end Papers.arxiv_1205_4416
