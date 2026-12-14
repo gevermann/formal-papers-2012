@@ -448,4 +448,124 @@ theorem h3Ball_shift_threeRange_error (S : Finset (Matrix.SpecialLinearGroup (Fi
     · simpa using hwg
     · simp [hW]
 
+/-- **Hyperbolic Annulus Cardinality Bound from Effective Ball Counting (`Apoll19.tex:1740-1782`)**:
+If $\Gamma_0 \subset \mathrm{SL}_2(\mathbb{C})$ satisfies effective hyperbolic ball counting
+$\left|\#\{g \in \Gamma_0 : d(g \cdot j, j) \le r\} - C_{\mathrm{main}} e^{\delta r}\right|
+\le C_{\mathrm{err}} e^{\Theta_0 r}$ for all $r \ge 0$ (with $0 \le \Theta_0 \le \delta \le 2$),
+then for $R \ge 1$ and $0 < \eta \le 1$, the annulus
+$R - \eta < d(g \cdot j, j) \le R + \eta$ has cardinality bounded by
+$C_{\mathrm{bdry}} (\eta Y^\delta + Y^{\Theta_0})$ with $Y = e^R$. -/
+theorem h3Annulus_card_le_of_ballCounting
+    (Γ₀ : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (R η δ Θ₀ C_main C_err : ℝ)
+    (hR : 1 ≤ R) (hη0 : 0 < η) (hη1 : η ≤ 1)
+    (hδ0 : 0 ≤ δ) (hδ2 : δ ≤ 2) (hΘ0 : 0 ≤ Θ₀) (hΘδ : Θ₀ ≤ δ)
+    (hC_main : 0 ≤ C_main) (hC_err : 0 ≤ C_err)
+    (hcount : ∀ r : ℝ, 0 ≤ r →
+      |((Γ₀.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r)) :
+    let d : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℝ :=
+      fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint
+    let Y : ℝ := Real.exp R
+    ((Γ₀.filter (fun g ↦ R - η < d g ∧ d g ≤ R + η)).card : ℝ) ≤
+      C_main * (Real.exp 2 + 1) * δ * (η * Y ^ δ) +
+        2 * C_err * Real.exp 2 * Y ^ Θ₀ := by
+  intro d Y
+  let S_hi := Γ₀.filter (fun g ↦ d g ≤ R + η)
+  let S_lo := Γ₀.filter (fun g ↦ d g ≤ R - η)
+  let S_ann := Γ₀.filter (fun g ↦ R - η < d g ∧ d g ≤ R + η)
+  have hsub : S_lo ⊆ S_hi := by
+    intro g hg
+    simp only [S_lo, S_hi, Finset.mem_filter] at hg ⊢
+    exact ⟨hg.1, by linarith⟩
+  have hdisj : Disjoint S_lo S_ann := by
+    rw [Finset.disjoint_left]
+    intro g hg1 hg2
+    simp only [S_lo, S_ann, Finset.mem_filter] at hg1 hg2
+    linarith
+  have hunion : S_lo ∪ S_ann = S_hi := by
+    ext g
+    simp only [Finset.mem_union, S_lo, S_ann, S_hi, Finset.mem_filter]
+    constructor
+    · rintro (⟨hg, h⟩ | ⟨hg, _, h⟩)
+      · exact ⟨hg, by linarith⟩
+      · exact ⟨hg, h⟩
+    · rintro ⟨hg, h⟩
+      by_cases hle : d g ≤ R - η
+      · exact Or.inl ⟨hg, hle⟩
+      · exact Or.inr ⟨hg, lt_of_not_ge hle, h⟩
+  have hcard_eq : (S_ann.card : ℝ) = (S_hi.card : ℝ) - (S_lo.card : ℝ) := by
+    have hc : S_lo.card + S_ann.card = S_hi.card := by
+      rw [← Finset.card_union_of_disjoint hdisj, hunion]
+    have hcr : (S_lo.card : ℝ) + (S_ann.card : ℝ) = (S_hi.card : ℝ) := by exact_mod_cast hc
+    linarith
+  have hc_hi := (abs_sub_le_iff.mp (hcount (R + η) (by linarith))).1
+  have hc_lo := (abs_sub_le_iff.mp (hcount (R - η) (by linarith))).2
+  have hexp_diff :
+      Real.exp (δ * (R + η)) - Real.exp (δ * (R - η)) ≤
+        (Real.exp 2 + 1) * δ * (η * Y ^ δ) := by
+    let x := δ * η
+    have hx0 : 0 ≤ x := mul_nonneg hδ0 hη0.le
+    have hx2 : x ≤ 2 := by
+      calc δ * η ≤ 2 * 1 := mul_le_mul hδ2 hη1 hη0.le (by norm_num)
+        _ = 2 := mul_one 2
+    have h_exp_neg : 1 - x ≤ Real.exp (-x) := by
+      linarith [Real.add_one_le_exp (-x)]
+    have h_exp_pos : Real.exp x - 1 ≤ x * Real.exp x := by
+      have h1 : (1 - x) * Real.exp x ≤ Real.exp (-x) * Real.exp x :=
+        mul_le_mul_of_nonneg_right h_exp_neg (Real.exp_pos x).le
+      rw [← Real.exp_add, neg_add_cancel, Real.exp_zero] at h1
+      linarith
+    have h_sinh : Real.exp x - Real.exp (-x) ≤ (Real.exp 2 + 1) * x := by
+      have hexp_le : Real.exp x ≤ Real.exp 2 := Real.exp_le_exp.mpr hx2
+      calc Real.exp x - Real.exp (-x)
+          = (Real.exp x - 1) + (1 - Real.exp (-x)) := by ring
+        _ ≤ x * Real.exp x + x := by linarith
+        _ ≤ x * Real.exp 2 + x := by gcongr
+        _ = (Real.exp 2 + 1) * x := by ring
+    have hYδ : Y ^ δ = Real.exp (δ * R) := by
+      dsimp only [Y]
+      rw [← Real.exp_mul, mul_comm R δ]
+    have hexp_hi : Real.exp (δ * (R + η)) = Real.exp (δ * R) * Real.exp x := by
+      rw [mul_add, Real.exp_add]
+    have hexp_lo : Real.exp (δ * (R - η)) = Real.exp (δ * R) * Real.exp (-x) := by
+      rw [mul_sub, sub_eq_add_neg, Real.exp_add, show -(δ * η) = -x from rfl]
+    rw [hexp_hi, hexp_lo, ← mul_sub, hYδ]
+    calc Real.exp (δ * R) * (Real.exp x - Real.exp (-x))
+        ≤ Real.exp (δ * R) * ((Real.exp 2 + 1) * x) :=
+          mul_le_mul_of_nonneg_left h_sinh (Real.exp_pos _).le
+      _ = (Real.exp 2 + 1) * δ * (η * Real.exp (δ * R)) := by
+          dsimp only [x]; ring
+  have hΘ_hi : Real.exp (Θ₀ * (R + η)) ≤ Real.exp 2 * Y ^ Θ₀ := by
+    have hYΘ : Y ^ Θ₀ = Real.exp (Θ₀ * R) := by
+      dsimp only [Y]
+      rw [← Real.exp_mul, mul_comm R Θ₀]
+    have hΘ2 : Θ₀ * η ≤ 2 := by
+      calc Θ₀ * η ≤ δ * 1 := mul_le_mul hΘδ hη1 hη0.le hδ0
+        _ ≤ 2 * 1 := by linarith
+        _ = 2 := mul_one 2
+    rw [hYΘ, mul_add, Real.exp_add, mul_comm (Real.exp 2)]
+    gcongr
+  have hΘ_lo : Real.exp (Θ₀ * (R - η)) ≤ Real.exp 2 * Y ^ Θ₀ := by
+    have hYΘ : Y ^ Θ₀ = Real.exp (Θ₀ * R) := by
+      dsimp only [Y]
+      rw [← Real.exp_mul, mul_comm R Θ₀]
+    have hle : Θ₀ * (R - η) ≤ Θ₀ * R + 2 := by
+      have h1 : 0 ≤ Θ₀ * η := mul_nonneg hΘ0 hη0.le
+      linarith
+    rw [hYΘ, mul_comm (Real.exp 2), ← Real.exp_add]
+    exact Real.exp_le_exp.mpr hle
+  calc (S_ann.card : ℝ)
+      = (S_hi.card : ℝ) - (S_lo.card : ℝ) := hcard_eq
+    _ ≤ (C_main * Real.exp (δ * (R + η)) + C_err * Real.exp (Θ₀ * (R + η))) -
+          (C_main * Real.exp (δ * (R - η)) - C_err * Real.exp (Θ₀ * (R - η))) := by
+        linarith
+    _ = C_main * (Real.exp (δ * (R + η)) - Real.exp (δ * (R - η))) +
+          C_err * (Real.exp (Θ₀ * (R + η)) + Real.exp (Θ₀ * (R - η))) := by ring
+    _ ≤ C_main * ((Real.exp 2 + 1) * δ * (η * Y ^ δ)) +
+          C_err * (Real.exp 2 * Y ^ Θ₀ + Real.exp 2 * Y ^ Θ₀) := by
+        gcongr
+    _ = C_main * (Real.exp 2 + 1) * δ * (η * Y ^ δ) + 2 * C_err * Real.exp 2 * Y ^ Θ₀ := by
+        ring
+
 end Papers.arxiv_1205_4416
