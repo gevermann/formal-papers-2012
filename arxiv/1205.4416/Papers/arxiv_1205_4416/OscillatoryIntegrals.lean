@@ -271,4 +271,404 @@ theorem oscillatoryIntegral_quadratic_min_bound
   exact oscillatoryIntegral_min_bound hab hβ hM hM' hlam (by positivity)
     hg_deriv hψ_deriv hψ'_deriv hg'_cont continuousOn_const hg_bd hg'_bd hψ'_lb hψ''_bd
 
+private lemma inv_sq_sub_integral_le {u v y₀ ρ : ℝ} (huv : u ≤ v) (hρ : 0 < ρ)
+    (hdist : ∀ y ∈ Set.Icc u v, ρ ≤ |y - y₀|) :
+    ∫ y in u..v, (1 : ℝ) / (y - y₀) ^ 2 ≤ 1 / ρ := by
+  have hne : ∀ y ∈ Set.Icc u v, y - y₀ ≠ 0 := fun y hy ↦ by
+    have h1 := lt_of_lt_of_le hρ (hdist y hy)
+    exact abs_pos.mp h1
+  have hderiv : ∀ y ∈ Set.uIcc u v,
+      HasDerivAt (fun t ↦ -(1 : ℝ) / (t - y₀)) (1 / (y - y₀) ^ 2) y := by
+    intro y hy
+    rw [Set.uIcc_of_le huv] at hy
+    have hsub : HasDerivAt (fun t ↦ t - y₀) 1 y := (hasDerivAt_id y).sub_const y₀
+    have hinv := hsub.inv (hne y hy)
+    exact ((hinv.neg).congr_deriv (by ring)).congr_of_eventuallyEq
+      (Filter.Eventually.of_forall fun t ↦ by dsimp; rw [sub_eq_neg_add, neg_div, one_div])
+  have hcont : ContinuousOn (fun y ↦ (1 : ℝ) / (y - y₀) ^ 2) (Set.Icc u v) :=
+    continuousOn_const.div ((continuousOn_id.sub continuousOn_const).pow 2)
+      (fun y hy ↦ pow_ne_zero 2 (hne y hy))
+  have hint : IntervalIntegrable (fun y ↦ (1 : ℝ) / (y - y₀) ^ 2) volume u v :=
+    hcont.intervalIntegrable_of_Icc huv
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]
+  have hno_cross : v ≤ y₀ - ρ ∨ y₀ + ρ ≤ u := by
+    by_cases hu : u ≤ y₀
+    · left
+      by_contra hgt
+      push Not at hgt
+      by_cases hv : y₀ ≤ v
+      · have hy₀ : y₀ ∈ Set.Icc u v := ⟨hu, hv⟩
+        have hbad := hdist y₀ hy₀
+        rw [sub_self, abs_zero] at hbad
+        linarith
+      · have hv_icc : v ∈ Set.Icc u v := ⟨huv, le_rfl⟩
+        have hbad := hdist v hv_icc
+        rw [abs_of_neg (by linarith)] at hbad
+        linarith
+    · right
+      have hu_icc : u ∈ Set.Icc u v := ⟨le_rfl, huv⟩
+      have hbad := hdist u hu_icc
+      rw [abs_of_pos (by linarith)] at hbad
+      linarith
+  rcases hno_cross with hv_le | hu_ge
+  · have hv0 : 0 < y₀ - v := by linarith
+    have hu0 : 0 < y₀ - u := by linarith
+    have h1 : -(1 : ℝ) / (v - y₀) = 1 / (y₀ - v) := by
+      field_simp [hv0.ne', (by linarith : v - y₀ ≠ 0)]
+      ring
+    have h2 : -(1 : ℝ) / (u - y₀) = 1 / (y₀ - u) := by
+      field_simp [hu0.ne', (by linarith : u - y₀ ≠ 0)]
+      ring
+    rw [h1, h2]
+    have hle1 : 1 / (y₀ - v) ≤ 1 / ρ := one_div_le_one_div_of_le hρ (by linarith)
+    have hpos2 : 0 ≤ 1 / (y₀ - u) := by positivity
+    linarith
+  · have hu0 : 0 < u - y₀ := by linarith
+    have hv0 : 0 < v - y₀ := by linarith
+    have h1 : -(1 : ℝ) / (v - y₀) - -(1 : ℝ) / (u - y₀) =
+        1 / (u - y₀) - 1 / (v - y₀) := by ring
+    rw [h1]
+    have hle1 : 1 / (u - y₀) ≤ 1 / ρ := one_div_le_one_div_of_le hρ (by linarith)
+    have hpos2 : 0 ≤ 1 / (v - y₀) := by positivity
+    linarith
+
+private lemma oscillatoryIntegral_quad_tail_bound
+    {u v β A B C M M' ρ : ℝ} (huv : u ≤ v) (hβ : β ≠ 0) (hA : A ≠ 0)
+    (hM : 0 ≤ M) (hM' : 0 ≤ M') (hρ : 0 < ρ)
+    {g g' : ℝ → ℂ}
+    (hg_deriv : ∀ y ∈ Set.Icc u v, HasDerivAt g (g' y) y)
+    (hg'_cont : ContinuousOn g' (Set.Icc u v))
+    (hg_bd : ∀ y ∈ Set.Icc u v, ‖g y‖ ≤ M)
+    (hg'_bd : ∀ y ∈ Set.Icc u v, ‖g' y‖ ≤ M')
+    (hdist : ∀ y ∈ Set.Icc u v, ρ ≤ |y - (-B / (2 * A))|) :
+    let lam := |2 * A| * ρ
+    ‖∫ y in u..v, g y * Complex.exp (2 * Real.pi * Complex.I * (β : ℂ) *
+        ((A * y ^ 2 + B * y + C : ℝ) : ℂ))‖ ≤
+      (3 * M + (v - u) * M') / (2 * Real.pi * |β| * lam) := by
+  intro lam
+  let y₀ : ℝ := -B / (2 * A)
+  let c : ℂ := 2 * Real.pi * Complex.I * (β : ℂ)
+  let ψ : ℝ → ℝ := fun t ↦ A * t ^ 2 + B * t + C
+  let ψ' : ℝ → ℝ := fun t ↦ 2 * A * t + B
+  let e : ℝ → ℂ := fun y ↦ Complex.exp (c * (ψ y : ℂ))
+  let h : ℝ → ℂ := fun y ↦ g y / (ψ' y : ℂ)
+  let h' : ℝ → ℂ := fun y ↦
+    (g' y * (ψ' y : ℂ) - g y * ((2 * A : ℝ) : ℂ)) / ((ψ' y : ℂ) ^ 2)
+  let F : ℝ → ℂ := fun y ↦ (h y / c) * e y
+  have h2A : (2 * A : ℝ) ≠ 0 := mul_ne_zero two_ne_zero hA
+  have hlam : 0 < lam := mul_pos (abs_pos.mpr h2A) hρ
+  have hψ'_eq : ∀ y, ψ' y = 2 * A * (y - y₀) := fun y ↦ by
+    dsimp only [ψ', y₀]
+    field_simp [hA]
+    ring
+  have hψ'_lb : ∀ y ∈ Set.Icc u v, lam ≤ |ψ' y| := fun y hy ↦ by
+    rw [hψ'_eq y, abs_mul]
+    exact mul_le_mul_of_nonneg_left (hdist y hy) (abs_nonneg _)
+  have hψ'_ne : ∀ y ∈ Set.Icc u v, (ψ' y : ℂ) ≠ 0 := fun y hy ↦
+    Complex.ofReal_ne_zero.mpr (abs_pos.mp (lt_of_lt_of_le hlam (hψ'_lb y hy)))
+  have hc_ne : c ≠ 0 := by
+    dsimp only [c]
+    simp [Complex.ofReal_ne_zero.mpr Real.pi_ne_zero, Complex.I_ne_zero,
+      Complex.ofReal_ne_zero.mpr hβ]
+  have hc_norm : ‖c‖ = 2 * Real.pi * |β| := by
+    dsimp only [c]
+    rw [norm_mul, norm_mul, norm_mul, Complex.norm_ofNat, Complex.norm_real,
+      Real.norm_of_nonneg Real.pi_pos.le, Complex.norm_I, mul_one, Complex.norm_real,
+      Real.norm_eq_abs]
+  have hg_cont : ContinuousOn g (Set.Icc u v) := fun y hy ↦
+    (hg_deriv y hy).continuousAt.continuousWithinAt
+  have hψ_deriv : ∀ y ∈ Set.Icc u v, HasDerivAt ψ (ψ' y) y := fun y _ ↦ by
+    have hsq : HasDerivAt (fun t : ℝ ↦ t ^ 2) (2 * y) y := by
+      have hm : HasDerivAt (fun t : ℝ ↦ t * t) (1 * y + y * 1) y :=
+        (hasDerivAt_id y).mul (hasDerivAt_id y)
+      simpa [sq] using hm.congr_deriv (by ring)
+    have h1 := (hsq.const_mul A).add ((hasDerivAt_id y).const_mul B)
+    exact ((h1.add_const C).congr_deriv (by ring)).congr_of_eventuallyEq
+      (Filter.Eventually.of_forall fun t ↦ by dsimp [ψ])
+  have hψ'_deriv : ∀ y ∈ Set.Icc u v, HasDerivAt ψ' (2 * A) y := fun y _ ↦ by
+    simpa [ψ'] using ((hasDerivAt_id y).const_mul (2 * A)).add_const B
+  have hh_deriv : ∀ y ∈ Set.Icc u v, HasDerivAt h (h' y) y := fun y hy ↦
+    (hg_deriv y hy).div ((hψ'_deriv y hy).ofReal_comp) (hψ'_ne y hy)
+  have he_deriv : ∀ y ∈ Set.Icc u v, HasDerivAt e (c * (ψ' y : ℂ) * e y) y := fun y hy ↦ by
+    have h1 : HasDerivAt (fun t ↦ c * (ψ t : ℂ)) (c * (ψ' y : ℂ)) y := by
+      simpa using ((hψ_deriv y hy).ofReal_comp).const_mul c
+    simpa [e, mul_comm] using h1.cexp
+  have hF_deriv : ∀ y ∈ Set.Icc u v, HasDerivAt F (g y * e y + (h' y / c) * e y) y :=
+    fun y hy ↦ by
+      have hprod := ((hh_deriv y hy).div_const c).mul (he_deriv y hy)
+      have hid : (h' y / c) * e y + (h y / c) * (c * (ψ' y : ℂ) * e y) =
+          g y * e y + (h' y / c) * e y := by
+        have hψ0 := hψ'_ne y hy
+        dsimp only [h]
+        field_simp [hc_ne, hψ0]
+        ring
+      exact hprod.congr_deriv hid
+  have hψ_cont : ContinuousOn ψ (Set.Icc u v) := fun y hy ↦
+    (hψ_deriv y hy).continuousAt.continuousWithinAt
+  have hψ'_cont : ContinuousOn ψ' (Set.Icc u v) := fun y hy ↦
+    (hψ'_deriv y hy).continuousAt.continuousWithinAt
+  have hint1 : IntervalIntegrable (fun y ↦ g y * e y) volume u v :=
+    ContinuousOn.intervalIntegrable_of_Icc huv (hg_cont.mul (ContinuousOn.cexp
+      (continuous_const.continuousOn.mul (Complex.continuous_ofReal.comp_continuousOn hψ_cont))))
+  have hh'_cont : ContinuousOn h' (Set.Icc u v) := by
+    dsimp only [h']
+    refine ((hg'_cont.mul (Complex.continuous_ofReal.comp_continuousOn hψ'_cont)).sub
+      (hg_cont.mul continuousOn_const)).div ?_ (fun y hy ↦ pow_ne_zero 2 (hψ'_ne y hy))
+    exact (Complex.continuous_ofReal.comp_continuousOn hψ'_cont).pow 2
+  have hint2 : IntervalIntegrable (fun y ↦ (h' y / c) * e y) volume u v :=
+    ContinuousOn.intervalIntegrable_of_Icc huv ((hh'_cont.div_const c).mul (ContinuousOn.cexp
+      (continuous_const.continuousOn.mul (Complex.continuous_ofReal.comp_continuousOn hψ_cont))))
+  have hftc : ∫ y in u..v, (g y * e y + (h' y / c) * e y) = F v - F u := by
+    refine intervalIntegral.integral_eq_sub_of_hasDerivAt (fun y hy ↦ ?_) (hint1.add hint2)
+    rw [Set.uIcc_of_le huv] at hy
+    exact hF_deriv y hy
+  have hint_eq : ∫ y in u..v, g y * e y = F v - F u - ∫ y in u..v, (h' y / c) * e y := by
+    rw [intervalIntegral.integral_add hint1 hint2] at hftc
+    exact eq_sub_of_add_eq hftc
+  have he_norm : ∀ y, ‖e y‖ = 1 := fun y ↦ by
+    dsimp only [e, c]
+    have hre : (2 * Real.pi * Complex.I * (β : ℂ) * (ψ y : ℂ)).re = 0 := by
+      simp [Complex.mul_re]
+    rw [Complex.norm_exp, hre, Real.exp_zero]
+  have hF_bd : ∀ y ∈ Set.Icc u v, ‖F y‖ ≤ M / (2 * Real.pi * |β| * lam) := fun y hy ↦ by
+    dsimp only [F, h]
+    rw [norm_mul, he_norm y, mul_one, norm_div, norm_div, Complex.norm_real, hc_norm]
+    have h1 : ‖g y‖ / |ψ' y| ≤ M / lam := by
+      gcongr
+      · exact hg_bd y hy
+      · exact hψ'_lb y hy
+    calc (‖g y‖ / |ψ' y|) / (2 * Real.pi * |β|)
+        ≤ (M / lam) / (2 * Real.pi * |β|) := div_le_div_of_nonneg_right h1 (by positivity)
+      _ = M / (2 * Real.pi * |β| * lam) := by ring
+  let maj : ℝ → ℝ := fun y ↦
+    (M' / lam + M / |2 * A| * (1 / (y - y₀) ^ 2)) / (2 * Real.pi * |β|)
+  have hmaj_int : IntervalIntegrable maj volume u v := by
+    have hcont : ContinuousOn maj (Set.Icc u v) := by
+      refine (continuousOn_const.add (continuousOn_const.mul (continuousOn_const.div
+        ((continuousOn_id.sub continuousOn_const).pow 2) fun y hy ↦ ?_))).div_const _
+      exact pow_ne_zero 2 (abs_pos.mp (lt_of_lt_of_le hρ (hdist y hy)))
+    exact hcont.intervalIntegrable_of_Icc huv
+  have hint2_le : ‖∫ y in u..v, (h' y / c) * e y‖ ≤ ∫ y in u..v, maj y := by
+    refine intervalIntegral.norm_integral_le_of_norm_le huv
+      (Filter.Eventually.of_forall fun y hy ↦ ?_) hmaj_int
+    have hy_icc : y ∈ Set.Icc u v := ⟨hy.1.le, hy.2⟩
+    rw [norm_mul, he_norm y, mul_one, norm_div, hc_norm]
+    refine div_le_div_of_nonneg_right ?_ (by positivity)
+    dsimp only [h']
+    have hψ_pos : 0 < |ψ' y| := lt_of_lt_of_le hlam (hψ'_lb y hy_icc)
+    rw [norm_div, norm_pow, Complex.norm_real]
+    have hnum : ‖g' y * (ψ' y : ℂ) - g y * ((2 * A : ℝ) : ℂ)‖ ≤
+        M' * |ψ' y| + M * |2 * A| := by
+      calc ‖g' y * (ψ' y : ℂ) - g y * ((2 * A : ℝ) : ℂ)‖
+          ≤ ‖g' y * (ψ' y : ℂ)‖ + ‖g y * ((2 * A : ℝ) : ℂ)‖ := norm_sub_le _ _
+        _ = ‖g' y‖ * |ψ' y| + ‖g y‖ * |2 * A| := by simp [Complex.norm_real]
+        _ ≤ M' * |ψ' y| + M * |2 * A| := by
+            gcongr
+            · exact hg'_bd y hy_icc
+            · exact hg_bd y hy_icc
+    calc ‖g' y * (ψ' y : ℂ) - g y * ((2 * A : ℝ) : ℂ)‖ / |ψ' y| ^ 2
+        ≤ (M' * |ψ' y| + M * |2 * A|) / |ψ' y| ^ 2 :=
+          div_le_div_of_nonneg_right hnum (by positivity)
+      _ = M' / |ψ' y| + M * |2 * A| / |ψ' y| ^ 2 := by field_simp [hψ_pos.ne']
+      _ = M' / |ψ' y| + M / |2 * A| * (1 / (y - y₀) ^ 2) := by
+          have hy0_ne : y - y₀ ≠ 0 := abs_pos.mp (lt_of_lt_of_le hρ (hdist y hy_icc))
+          rw [hψ'_eq y, abs_mul, mul_pow]
+          field_simp [abs_pos.mpr h2A, hy0_ne]
+          rw [← sq_abs (y - y₀)]
+          ring
+      _ ≤ M' / lam + M / |2 * A| * (1 / (y - y₀) ^ 2) := by
+          gcongr
+          exact hψ'_lb y hy_icc
+  have hinv_int : IntervalIntegrable (fun y ↦ (1 : ℝ) / (y - y₀) ^ 2) volume u v := by
+    have hcont : ContinuousOn (fun y ↦ (1 : ℝ) / (y - y₀) ^ 2) (Set.Icc u v) :=
+      continuousOn_const.div ((continuousOn_id.sub continuousOn_const).pow 2)
+        (fun y hy ↦ pow_ne_zero 2 (abs_pos.mp (lt_of_lt_of_le hρ (hdist y hy))))
+    exact hcont.intervalIntegrable_of_Icc huv
+  have hmaj_eval : ∫ y in u..v, maj y ≤
+      ((v - u) * M' + M) / (2 * Real.pi * |β| * lam) := by
+    have h1 : ∫ y in u..v, maj y =
+        ((v - u) * (M' / lam) + M / |2 * A| * ∫ y in u..v, (1 : ℝ) / (y - y₀) ^ 2) /
+          (2 * Real.pi * |β|) := by
+      dsimp only [maj]
+      rw [intervalIntegral.integral_div, intervalIntegral.integral_add
+        intervalIntegrable_const (hinv_int.const_mul _),
+        intervalIntegral.integral_const, smul_eq_mul,
+        intervalIntegral.integral_const_mul]
+    rw [h1]
+    have h2 : ∫ y in u..v, (1 : ℝ) / (y - y₀) ^ 2 ≤ 1 / ρ :=
+      inv_sq_sub_integral_le huv hρ hdist
+    have h3 : (v - u) * (M' / lam) + M / |2 * A| * ∫ y in u..v, (1 : ℝ) / (y - y₀) ^ 2 ≤
+        ((v - u) * M' + M) / lam := by
+      calc (v - u) * (M' / lam) + M / |2 * A| * ∫ y in u..v, (1 : ℝ) / (y - y₀) ^ 2
+          ≤ (v - u) * (M' / lam) + M / |2 * A| * (1 / ρ) := by gcongr
+        _ = ((v - u) * M' + M) / lam := by
+            dsimp only [lam]
+            field_simp [abs_pos.mpr h2A, hρ.ne']
+    calc ((v - u) * (M' / lam) + M / |2 * A| * ∫ y in u..v, (1 : ℝ) / (y - y₀) ^ 2) /
+            (2 * Real.pi * |β|)
+        ≤ (((v - u) * M' + M) / lam) / (2 * Real.pi * |β|) :=
+          div_le_div_of_nonneg_right h3 (by positivity)
+      _ = ((v - u) * M' + M) / (2 * Real.pi * |β| * lam) := by ring
+  have hu_icc : u ∈ Set.Icc u v := ⟨le_rfl, huv⟩
+  have hv_icc : v ∈ Set.Icc u v := ⟨huv, le_rfl⟩
+  rw [hint_eq]
+  calc ‖F v - F u - ∫ y in u..v, (h' y / c) * e y‖
+      ≤ ‖F v - F u‖ + ‖∫ y in u..v, (h' y / c) * e y‖ := norm_sub_le _ _
+    _ ≤ (‖F v‖ + ‖F u‖) + ∫ y in u..v, maj y := by
+        gcongr
+        exact norm_sub_le _ _
+    _ ≤ (M / (2 * Real.pi * |β| * lam) + M / (2 * Real.pi * |β| * lam)) +
+          ((v - u) * M' + M) / (2 * Real.pi * |β| * lam) := by
+        gcongr
+        · exact hF_bd v hv_icc
+        · exact hF_bd u hu_icc
+    _ = (3 * M + (v - u) * M') / (2 * Real.pi * |β| * lam) := by ring
+
+/-- **Second-derivative Van der Corput bound** for a quadratic phase $\psi(y) = A y^2 + B y + C$
+($A \ne 0$) on $[a, b]$, valid even when $2 A y + B = 0$ has a stationary point inside $[a, b]$:
+$$\|\int_a^b g(y) e(\beta (A y^2 + B y + C)) \, dy\| \le
+  \frac{2 M + (6 M + 2 (b - a) M') / (2 \pi)}{\sqrt{|2 A| |\beta|}}.$$ -/
+theorem oscillatoryIntegral_quadratic_vdc2_bound
+    {a b β A B C M M' : ℝ} (hab : a ≤ b) (hβ : β ≠ 0) (hA : A ≠ 0)
+    (hM : 0 ≤ M) (hM' : 0 ≤ M')
+    {g g' : ℝ → ℂ}
+    (hg_deriv : ∀ y ∈ Set.Icc a b, HasDerivAt g (g' y) y)
+    (hg'_cont : ContinuousOn g' (Set.Icc a b))
+    (hg_bd : ∀ y ∈ Set.Icc a b, ‖g y‖ ≤ M)
+    (hg'_bd : ∀ y ∈ Set.Icc a b, ‖g' y‖ ≤ M') :
+    ‖∫ y in a..b, g y * Complex.exp (2 * Real.pi * Complex.I * (β : ℂ) *
+        ((A * y ^ 2 + B * y + C : ℝ) : ℂ))‖ ≤
+      (2 * M + (6 * M + 2 * (b - a) * M') / (2 * Real.pi)) /
+        Real.sqrt (|2 * A| * |β|) := by
+  have h2A_pos : 0 < |2 * A| := abs_pos.mpr (mul_ne_zero two_ne_zero hA)
+  have hβ_pos : 0 < |β| := abs_pos.mpr hβ
+  have hsq_pos : 0 < Real.sqrt (|2 * A| * |β|) := Real.sqrt_pos.mpr (mul_pos h2A_pos hβ_pos)
+  let ρ : ℝ := 1 / Real.sqrt (|2 * A| * |β|)
+  have hρ : 0 < ρ := one_div_pos.mpr hsq_pos
+  let y₀ : ℝ := -B / (2 * A)
+  let c₁ : ℝ := min b (max a (y₀ - ρ))
+  let c₂ : ℝ := min b (max a (y₀ + ρ))
+  have ha_c1 : a ≤ c₁ := le_min hab (le_max_left _ _)
+  have hc1_c2 : c₁ ≤ c₂ := min_le_min le_rfl (max_le_max le_rfl (by linarith))
+  have hc2_b : c₂ ≤ b := min_le_left _ _
+  let f : ℝ → ℂ := fun y ↦ g y * Complex.exp (2 * Real.pi * Complex.I * (β : ℂ) *
+      ((A * y ^ 2 + B * y + C : ℝ) : ℂ))
+  have hg_cont : ContinuousOn g (Set.Icc a b) := fun y hy ↦
+    (hg_deriv y hy).continuousAt.continuousWithinAt
+  have hf_cont : ContinuousOn f (Set.Icc a b) := by
+    refine hg_cont.mul (ContinuousOn.cexp ?_)
+    refine continuousOn_const.mul (Complex.continuous_ofReal.comp_continuousOn ?_)
+    fun_prop
+  have hint_sub : ∀ u v, a ≤ u → u ≤ v → v ≤ b → IntervalIntegrable f volume u v :=
+    fun u v hau huv hvb ↦
+      (hf_cont.mono (Set.Icc_subset_Icc hau hvb)).intervalIntegrable_of_Icc huv
+  have hsplit : ∫ y in a..b, f y =
+      (∫ y in a..c₁, f y) + (∫ y in c₁..c₂, f y) + (∫ y in c₂..b, f y) := by
+    have h1 := intervalIntegral.integral_add_adjacent_intervals
+      (hint_sub a c₁ le_rfl ha_c1 (hc1_c2.trans hc2_b))
+      (hint_sub c₁ b ha_c1 (hc1_c2.trans hc2_b) le_rfl)
+    have h2 := intervalIntegral.integral_add_adjacent_intervals
+      (hint_sub c₁ c₂ ha_c1 hc1_c2 hc2_b)
+      (hint_sub c₂ b (ha_c1.trans hc1_c2) hc2_b le_rfl)
+    rw [← h2] at h1
+    rw [← h1, add_assoc]
+  have hlam_eq : 2 * Real.pi * |β| * (|2 * A| * ρ) =
+      2 * Real.pi * Real.sqrt (|2 * A| * |β|) := by
+    dsimp only [ρ]
+    have hmul : |β| * (|2 * A| * (1 / Real.sqrt (|2 * A| * |β|))) =
+        Real.sqrt (|2 * A| * |β|) := by
+      field_simp [hsq_pos.ne']
+      rw [Real.sq_sqrt (by positivity), mul_comm]
+    calc 2 * Real.pi * |β| * (|2 * A| * (1 / Real.sqrt (|2 * A| * |β|)))
+        = 2 * Real.pi * (|β| * (|2 * A| * (1 / Real.sqrt (|2 * A| * |β|)))) := by ring
+      _ = 2 * Real.pi * Real.sqrt (|2 * A| * |β|) := by rw [hmul]
+  have htail1 : ‖∫ y in a..c₁, f y‖ ≤
+      (3 * M + (b - a) * M') / (2 * Real.pi * Real.sqrt (|2 * A| * |β|)) := by
+    by_cases hc1_a : c₁ = a
+    · rw [hc1_a, intervalIntegral.integral_same, norm_zero]
+      positivity
+    · have ha_lt_c1 : a < c₁ := lt_of_le_of_ne ha_c1 (Ne.symm hc1_a)
+      have hc1_le_yr : c₁ ≤ y₀ - ρ := by
+        have hmax : c₁ ≤ max a (y₀ - ρ) := min_le_right _ _
+        rcases le_or_gt a (y₀ - ρ) with h | h
+        · rwa [max_eq_right h] at hmax
+        · rw [max_eq_left h.le] at hmax
+          linarith
+      have hc1_b : c₁ ≤ b := hc1_c2.trans hc2_b
+      have hsub := Set.Icc_subset_Icc (le_rfl : a ≤ a) hc1_b
+      have hdist1 : ∀ y ∈ Set.Icc a c₁, ρ ≤ |y - (-B / (2 * A))| := fun y hy ↦ by
+        have hy_le : y ≤ y₀ - ρ := hy.2.trans hc1_le_yr
+        have hneg : y - y₀ < 0 := by linarith
+        change ρ ≤ |y - y₀|
+        rw [abs_of_neg hneg]
+        linarith
+      have hbd := oscillatoryIntegral_quad_tail_bound (C := C) ha_c1 hβ hA hM hM' hρ
+        (fun y hy ↦ hg_deriv y (hsub hy)) (hg'_cont.mono hsub)
+        (fun y hy ↦ hg_bd y (hsub hy)) (fun y hy ↦ hg'_bd y (hsub hy)) hdist1
+      dsimp only at hbd
+      rw [hlam_eq] at hbd
+      refine hbd.trans ?_
+      gcongr
+  have hmid : ‖∫ y in c₁..c₂, f y‖ ≤ 2 * M / Real.sqrt (|2 * A| * |β|) := by
+    have hsub := Set.Icc_subset_Icc ha_c1 hc2_b
+    have htriv := oscillatoryIntegral_trivial_bound (β := β) hc1_c2 hM
+      (hg_cont.mono hsub)
+      ((by fun_prop : Continuous (fun y : ℝ ↦ A * y ^ 2 + B * y + C)).continuousOn)
+      (fun y hy ↦ hg_bd y (hsub hy))
+    have hc21 : c₂ - c₁ ≤ 2 * ρ := by
+      have hmax_le : max a (y₀ + ρ) ≤ max a (y₀ - ρ) + 2 * ρ :=
+        max_le (by linarith [le_max_left a (y₀ - ρ)]) (by linarith [le_max_right a (y₀ - ρ)])
+      by_cases hb : b ≤ max a (y₀ - ρ)
+      · have hc1_eq : c₁ = b := min_eq_left hb
+        have hc2_eq : c₂ = b := le_antisymm hc2_b (hc1_eq ▸ hc1_c2)
+        linarith
+      · push Not at hb
+        have hc1_eq : c₁ = max a (y₀ - ρ) := min_eq_right hb.le
+        have hc2_le : c₂ ≤ max a (y₀ + ρ) := min_le_right _ _
+        linarith
+    calc ‖∫ y in c₁..c₂, f y‖
+        ≤ (c₂ - c₁) * M := htriv
+      _ ≤ (2 * ρ) * M := mul_le_mul_of_nonneg_right hc21 hM
+      _ = 2 * M / Real.sqrt (|2 * A| * |β|) := by dsimp only [ρ]; ring
+  have htail2 : ‖∫ y in c₂..b, f y‖ ≤
+      (3 * M + (b - a) * M') / (2 * Real.pi * Real.sqrt (|2 * A| * |β|)) := by
+    by_cases hc2_eq_b : c₂ = b
+    · rw [hc2_eq_b, intervalIntegral.integral_same, norm_zero]
+      positivity
+    · have hc2_lt_b : c₂ < b := lt_of_le_of_ne hc2_b hc2_eq_b
+      have hc2_ge_yr : y₀ + ρ ≤ c₂ := by
+        have hmax : c₂ = max a (y₀ + ρ) := by
+          dsimp only [c₂] at hc2_lt_b ⊢
+          exact min_eq_right (min_lt_iff.mp hc2_lt_b |> fun h ↦ by
+            rcases h with h | h <;> linarith [min_le_right b (max a (y₀ + ρ))])
+        rw [hmax]
+        exact le_max_right _ _
+      have hsub := Set.Icc_subset_Icc (ha_c1.trans hc1_c2) (le_rfl : b ≤ b)
+      have hdist2 : ∀ y ∈ Set.Icc c₂ b, ρ ≤ |y - (-B / (2 * A))| := fun y hy ↦ by
+        have hy_ge : y₀ + ρ ≤ y := hc2_ge_yr.trans hy.1
+        have hpos : 0 < y - y₀ := by linarith
+        change ρ ≤ |y - y₀|
+        rw [abs_of_pos hpos]
+        linarith
+      have hbd := oscillatoryIntegral_quad_tail_bound (C := C) hc2_b hβ hA hM hM' hρ
+        (fun y hy ↦ hg_deriv y (hsub hy)) (hg'_cont.mono hsub)
+        (fun y hy ↦ hg_bd y (hsub hy)) (fun y hy ↦ hg'_bd y (hsub hy)) hdist2
+      dsimp only at hbd
+      rw [hlam_eq] at hbd
+      refine hbd.trans ?_
+      gcongr
+      exact ha_c1.trans hc1_c2
+  rw [hsplit]
+  calc ‖(∫ y in a..c₁, f y) + (∫ y in c₁..c₂, f y) + (∫ y in c₂..b, f y)‖
+      ≤ ‖(∫ y in a..c₁, f y) + (∫ y in c₁..c₂, f y)‖ + ‖∫ y in c₂..b, f y‖ := norm_add_le _ _
+    _ ≤ (‖∫ y in a..c₁, f y‖ + ‖∫ y in c₁..c₂, f y‖) + ‖∫ y in c₂..b, f y‖ := by
+        gcongr; exact norm_add_le _ _
+    _ ≤ ((3 * M + (b - a) * M') / (2 * Real.pi * Real.sqrt (|2 * A| * |β|)) +
+          2 * M / Real.sqrt (|2 * A| * |β|)) +
+          (3 * M + (b - a) * M') / (2 * Real.pi * Real.sqrt (|2 * A| * |β|)) := by
+        gcongr
+    _ = (2 * M + (6 * M + 2 * (b - a) * M') / (2 * Real.pi)) /
+          Real.sqrt (|2 * A| * |β|) := by
+        ring
+
 end Papers.arxiv_1205_4416
