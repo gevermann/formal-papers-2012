@@ -228,6 +228,17 @@ private lemma inVarjuAk_mul {q k₁ k₂ : ℕ} {g₁ g₂ : SpecialLinearGroup 
     refine ⟨g₀, m, rest * g₂, hg₀, ih hrest, ?_⟩
     group
 
+private lemma inVarjuAk_mul_gamma1_left {q k : ℕ} (hk : 1 ≤ k)
+    {h g : SpecialLinearGroup (Fin 2) (ZiMod q)}
+    (hh : isGamma1 h) (hg : inVarjuAk q k g) :
+    inVarjuAk q k (h * g) := by
+  cases k with
+  | zero => omega
+  | succ k =>
+    rcases hg with ⟨g₀, m, rest, hg₀, hrest, rfl⟩
+    refine ⟨h * g₀, m, rest, isGamma1_mul hh hg₀, hrest, ?_⟩
+    group
+
 private lemma varju_unip_matrix_id {R : Type*} [CommRing R] (i a ainv inv2 inv8 : R)
     (hi : i ^ 2 = -1) (ha : a * ainv = 1) (h2 : 2 * inv2 = 1) (h8 : 8 * inv8 = 1) :
     let g3 : Matrix (Fin 2) (Fin 2) R := !![1 + 2 * i, 4; 1, 1 - 2 * i]
@@ -424,6 +435,147 @@ theorem varju_unip_identity {q : ℕ} (hq : Nat.Coprime 2 q) (a : ZMod q) (ha : 
     gEight * (varjuG3 q) ^ (-1 : ℤ) * (gDiag * (varjuG3 q) ^ (0 : ℤ) * 1),
     hG1_1, ⟨gEight, -1, gDiag * (varjuG3 q) ^ (0 : ℤ) * 1, hG1_2,
       ⟨gDiag, 0, 1, hG1_3, rfl, rfl⟩, rfl⟩, hprod⟩
+
+private lemma varju_upper_unip_identity {q : ℕ} (hq : Nat.Coprime 2 q) (a : ZMod q)
+    (ha : IsUnit a) :
+    let inv2 : ZMod q := 2⁻¹
+    let x : ZiMod q := ZiMod.ofZMod (3 * a ^ 2 * inv2) * ZiMod.I q
+    let U : SpecialLinearGroup (Fin 2) (ZiMod q) :=
+      ⟨!![1, x; 0, 1], by simp [Matrix.det_fin_two]⟩
+    inVarjuAk q 3 U := by
+  intro inv2 x U
+  have : NeZero q := ⟨by intro h0; subst h0; simp at hq⟩
+  let w : SpecialLinearGroup (Fin 2) (ZiMod q) :=
+    ⟨!![0, 1; -1, 0], by simp [Matrix.det_fin_two]⟩
+  let winv : SpecialLinearGroup (Fin 2) (ZiMod q) :=
+    ⟨!![0, -1; 1, 0], by simp [Matrix.det_fin_two]⟩
+  have hw_g1 : isGamma1 w := by
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> ext <;> simp [w]
+  have hwinv_g1 : isGamma1 winv := by
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> ext <;> simp [winv]
+  have h2_unit : IsUnit (2 : ZMod q) := (ZMod.isUnit_iff_coprime 2 q).mpr hq
+  have h8_unit : IsUnit (8 : ZMod q) := by
+    rw [show (8 : ZMod q) = 2 ^ 3 by norm_num]
+    exact h2_unit.pow 3
+  let inv8 : ZMod q := 8⁻¹
+  have h2_inv : (2 : ZMod q) * inv2 = 1 := ZMod.mul_inv_of_unit 2 h2_unit
+  have h8_inv : (8 : ZMod q) * inv8 = 1 := ZMod.mul_inv_of_unit 8 h8_unit
+  rcases ha with ⟨ua, hua⟩
+  let ainv : ZMod q := (ua⁻¹ : (ZMod q)ˣ)
+  have ha_inv : a * ainv = 1 := by rw [← hua]; exact ua.mul_inv
+  let gDiagInv : SpecialLinearGroup (Fin 2) (ZiMod q) :=
+    ⟨!![ZiMod.ofZMod ainv, 0; 0, ZiMod.ofZMod a], by
+      simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+        Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_zero, sub_zero, ← ZiMod.ofZMod_mul]
+      rw [mul_comm, ha_inv, ZiMod.ofZMod_one]⟩
+  let gDiag : SpecialLinearGroup (Fin 2) (ZiMod q) :=
+    ⟨!![ZiMod.ofZMod a, 0; 0, ZiMod.ofZMod ainv], by
+      simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+        Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_zero, sub_zero, ← ZiMod.ofZMod_mul]
+      rw [ha_inv, ZiMod.ofZMod_one]⟩
+  let gHalf : SpecialLinearGroup (Fin 2) (ZiMod q) :=
+    ⟨!![ZiMod.ofZMod inv2, 0; ZiMod.ofZMod (-inv8), ZiMod.ofZMod 2], by
+      simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+        Matrix.cons_val_one, Matrix.cons_val_fin_one, ← ZiMod.ofZMod_mul]
+      rw [mul_comm, h2_inv, ZiMod.ofZMod_one]
+      ring⟩
+  let gEight : SpecialLinearGroup (Fin 2) (ZiMod q) :=
+    ⟨!![1, 0; ZiMod.ofZMod inv8, 1], by simp [Matrix.det_fin_two]⟩
+  let g3inv : SpecialLinearGroup (Fin 2) (ZiMod q) :=
+    ⟨!![1 - 2 * ZiMod.I q, -4; -1, 1 + 2 * ZiMod.I q], by
+      simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+        Matrix.cons_val_one, Matrix.cons_val_fin_one]
+      have hi : ZiMod.I q ^ 2 = -1 := by rw [sq, ZiMod.I_sq]
+      linear_combination -4 * hi⟩
+  have hG3inv : (varjuG3 q)⁻¹ = g3inv := by
+    refine inv_eq_of_mul_eq_one_right ?_
+    refine Subtype.ext ?_
+    have hmul_coe : ((varjuG3 q * g3inv : SpecialLinearGroup (Fin 2) (ZiMod q)) :
+        Matrix (Fin 2) (Fin 2) (ZiMod q)) =
+        (varjuG3 q : Matrix (Fin 2) (Fin 2) (ZiMod q)) *
+          (g3inv : Matrix (Fin 2) (Fin 2) (ZiMod q)) :=
+      SpecialLinearGroup.coe_mul _ _
+    rw [hmul_coe, SpecialLinearGroup.coe_one]
+    refine Matrix.ext fun r c ↦ ?_
+    have hi : ZiMod.I q ^ 2 = -1 := by rw [sq, ZiMod.I_sq]
+    fin_cases r <;> fin_cases c <;>
+      simp only [Matrix.mul_apply, Fin.sum_univ_two, Fin.isValue, Fin.zero_eta, Fin.mk_one,
+        Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
+        Matrix.cons_val_fin_one, varjuG3, g3inv, Matrix.one_apply, ↓reduceIte,
+        Fin.reduceEq]
+    · linear_combination -4 * hi
+    · ring
+    · ring
+    · linear_combination -4 * hi
+  have hG1_1 : isGamma1 (w * (gDiagInv * gHalf)) := by
+    refine isGamma1_mul hw_g1 (isGamma1_mul ?_ ?_)
+    · refine ⟨?_, ?_, ?_, ?_⟩ <;> ext <;> simp [gDiagInv]
+    · refine ⟨?_, ?_, ?_, ?_⟩ <;> ext <;> simp [gHalf]
+  have hG1_2 : isGamma1 gEight := by
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> ext <;> simp [gEight]
+  have hG1_3 : isGamma1 (gDiag * winv) := by
+    refine isGamma1_mul ?_ hwinv_g1
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> ext <;> simp [gDiag]
+  have hprod : U = (w * (gDiagInv * gHalf)) * (varjuG3 q) ^ (2 : ℤ) *
+      (gEight * (varjuG3 q) ^ (-1 : ℤ) * ((gDiag * winv) * (varjuG3 q) ^ (0 : ℤ) * 1)) := by
+    have h2_c : (2 : ZiMod q) * ZiMod.ofZMod inv2 = 1 := by
+      have h2eq : (2 : ZiMod q) = ZiMod.ofZMod 2 := by
+        have h2 : (2 : ZiMod q) = 1 + 1 := by ring
+        ext <;> simp [h2]; ring
+      rw [h2eq, ← ZiMod.ofZMod_mul, h2_inv, ZiMod.ofZMod_one]
+    have h8_c : (8 : ZiMod q) * ZiMod.ofZMod inv8 = 1 := by
+      have h8eq : (8 : ZiMod q) = ZiMod.ofZMod 8 := by
+        have h8 : (8 : ZiMod q) = 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 := by ring
+        ext <;> simp [h8]; ring
+      rw [h8eq, ← ZiMod.ofZMod_mul, h8_inv, ZiMod.ofZMod_one]
+    have ha_c : ZiMod.ofZMod a * ZiMod.ofZMod ainv = 1 := by
+      rw [← ZiMod.ofZMod_mul, ha_inv, ZiMod.ofZMod_one]
+    have hi : ZiMod.I q ^ 2 = -1 := by rw [sq, ZiMod.I_sq]
+    have hmat := varju_unip_matrix_id (ZiMod.I q) (ZiMod.ofZMod a) (ZiMod.ofZMod ainv)
+      (ZiMod.ofZMod inv2) (ZiMod.ofZMod inv8) hi ha_c h2_c h8_c
+    dsimp only at hmat
+    have hg1_eq : (gDiagInv * gHalf).1 =
+        !![ZiMod.ofZMod ainv * ZiMod.ofZMod inv2, 0;
+           ZiMod.ofZMod a * (-ZiMod.ofZMod inv8), ZiMod.ofZMod a * 2] := by
+      refine Matrix.ext fun r c ↦ ?_
+      have hneg8 : ZiMod.ofZMod (-inv8) = -ZiMod.ofZMod inv8 := by ext <;> simp
+      have h2eq : ZiMod.ofZMod (2 : ZMod q) = (2 : ZiMod q) := by
+        have h2 : (2 : ZiMod q) = 1 + 1 := by ring
+        ext <;> simp [h2]; ring
+      fin_cases r <;> fin_cases c <;> dsimp <;>
+      · simp only [Matrix.mul_apply, Fin.sum_univ_two, Fin.isValue,
+          Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
+          Matrix.cons_val_fin_one, gDiagInv, gHalf, mul_zero, zero_mul, add_zero, zero_add,
+          hneg8, h2eq]
+    have hx_eq : x = 3 * ZiMod.ofZMod a ^ 2 * ZiMod.ofZMod inv2 * ZiMod.I q := by
+      dsimp only [x]
+      have h3z : ZiMod.ofZMod (3 : ZMod q) = (3 : ZiMod q) := by
+        have h3eq : (3 : ZiMod q) = 1 + 1 + 1 := by ring
+        ext <;> simp [h3eq]; ring
+      rw [ZiMod.ofZMod_mul, ZiMod.ofZMod_mul, sq, ZiMod.ofZMod_mul, ← sq, h3z]
+    have hconj : w.1 * !![1, 0; -x, 1] * winv.1 = U.1 := by
+      refine Matrix.ext fun r c ↦ ?_
+      fin_cases r <;> fin_cases c <;>
+        simp [U, w, winv, Matrix.mul_apply, Fin.sum_univ_two]
+    apply Subtype.ext
+    rw [zpow_zero, mul_one, zpow_neg_one, zpow_two]
+    simp only [SpecialLinearGroup.coe_mul, SpecialLinearGroup.coe_one, Matrix.mul_one]
+    rw [hG3inv, ← hconj]
+    have hnegx : !![(1 : ZiMod q), 0; -x, 1] =
+        (gDiagInv * gHalf).1 * ((varjuG3 q).1 * (varjuG3 q).1) * gEight.1 *
+          (g3inv : Matrix (Fin 2) (Fin 2) (ZiMod q)) * gDiag.1 := by
+      dsimp only [varjuG3, gEight, g3inv, gDiag]
+      rw [hx_eq, hg1_eq]
+      have hneg_mul : -(3 * ZiMod.ofZMod a ^ 2 * ZiMod.ofZMod inv2 * ZiMod.I q) =
+          -3 * ZiMod.ofZMod a ^ 2 * ZiMod.ofZMod inv2 * ZiMod.I q := by ring
+      rw [hneg_mul, ← hmat]
+    rw [hnegx]
+    rw [SpecialLinearGroup.coe_mul]
+    simp only [Matrix.mul_assoc]
+  refine ⟨w * (gDiagInv * gHalf), 2,
+    gEight * (varjuG3 q) ^ (-1 : ℤ) * ((gDiag * winv) * (varjuG3 q) ^ (0 : ℤ) * 1),
+    hG1_1, ⟨gEight, -1, (gDiag * winv) * (varjuG3 q) ^ (0 : ℤ) * 1, hG1_2,
+      ⟨gDiag * winv, 0, 1, hG1_3, rfl, rfl⟩, rfl⟩, hprod⟩
 
 /-- Every residue in $\mathbb{Z}/p^m\mathbb{Z}$ ($p \ge 3$ prime, $m \ge 1$) is a sum of
 $1 \le k \le 4$ squares of units (`Apoll19.tex:5269-5285`). -/
@@ -702,6 +854,208 @@ theorem bruhat_unip_factor {R : Type*} [CommRing R] (a b c : R) :
   all_goals
     simp [Matrix.mul_apply, Fin.sum_univ_two, add_mul, mul_assoc, add_assoc, add_comm,
       add_left_comm]
+
+/-- Upper-triangular imaginary unipotent generation (`Apoll19.tex:5294`):
+$\begin{pmatrix} 1 & a i \\ 0 & 1 \end{pmatrix} \in A_{12}(p^m)$ for all $p \ge 5$, $m \ge 1$,
+and $a \in \mathbb{Z}/p^m\mathbb{Z}$. -/
+theorem eq_A_5_upper_unip {p : ℕ} (hp : Nat.Prime p) (hp5 : 5 ≤ p) (m : ℕ) (hm : 1 ≤ m)
+    (a : ZMod (p ^ m)) :
+    let U : SpecialLinearGroup (Fin 2) (ZiMod (p ^ m)) :=
+      ⟨!![1, ZiMod.ofZMod a * ZiMod.I (p ^ m); 0, 1], by simp [Matrix.det_fin_two]⟩
+    inVarjuAk (p ^ m) 12 U := by
+  intro U
+  have : NeZero (p ^ m) := ⟨(pow_pos hp.pos m).ne'⟩
+  have hcop2 : Nat.Coprime 2 (p ^ m) :=
+    (hp.coprime_iff_not_dvd.mpr
+      (@Nat.not_dvd_of_pos_of_lt 2 p (by norm_num) (by omega))).symm.pow_right m
+  have hcop3 : Nat.Coprime 3 (p ^ m) :=
+    (hp.coprime_iff_not_dvd.mpr
+      (@Nat.not_dvd_of_pos_of_lt 3 p (by norm_num) (by omega))).symm.pow_right m
+  have h3_unit : IsUnit (3 : ZMod (p ^ m)) := (ZMod.isUnit_iff_coprime 3 (p ^ m)).mpr hcop3
+  rcases h3_unit with ⟨u3, hu3⟩
+  let inv3 : ZMod (p ^ m) := (u3⁻¹ : (ZMod (p ^ m))ˣ)
+  have h3_inv : (3 : ZMod (p ^ m)) * inv3 = 1 := by rw [← hu3]; exact u3.mul_inv
+  have h2_unit : IsUnit (2 : ZMod (p ^ m)) := (ZMod.isUnit_iff_coprime 2 (p ^ m)).mpr hcop2
+  let inv2 : ZMod (p ^ m) := 2⁻¹
+  have h2_inv : (2 : ZMod (p ^ m)) * inv2 = 1 := ZMod.mul_inv_of_unit 2 h2_unit
+  let x : ZMod (p ^ m) := 2 * inv3 * a
+  rcases sum_four_unit_squares_mod_prime_pow hp (by omega) m hm x with
+    ⟨k, hk1, hk4, c, hc_unit, hc_sum⟩
+  let piece (b : ZMod (p ^ m)) : SpecialLinearGroup (Fin 2) (ZiMod (p ^ m)) :=
+    ⟨!![1, ZiMod.ofZMod (3 * b ^ 2 * inv2) * ZiMod.I (p ^ m); 0, 1], by
+      simp [Matrix.det_fin_two]⟩
+  have hpiece : ∀ j : Fin k, inVarjuAk (p ^ m) 3 (piece (c j)) := by
+    intro j
+    simpa [piece, inv2] using varju_upper_unip_identity hcop2 (c j) (hc_unit j)
+  have hprod_fin : ∀ (t : ℕ) (f : Fin t → ZMod (p ^ m)),
+      (∀ j, inVarjuAk (p ^ m) 3 (piece (f j))) →
+      inVarjuAk (p ^ m) (3 * t)
+        ⟨!![1, ZiMod.ofZMod (3 * (∑ j, f j ^ 2) * inv2) * ZiMod.I (p ^ m); 0, 1], by
+          simp [Matrix.det_fin_two]⟩ := by
+    intro t f hf
+    induction t with
+    | zero =>
+      simp only [Finset.univ_eq_empty, Finset.sum_empty, mul_zero, zero_mul,
+        ZiMod.ofZMod_zero, inVarjuAk]
+      refine Subtype.ext (Matrix.ext fun r c ↦ ?_)
+      fin_cases r <;> fin_cases c <;> simp
+    | succ t ih =>
+      have hsplit : (∑ j : Fin (t + 1), f j ^ 2) =
+          f 0 ^ 2 + ∑ j : Fin t, f j.succ ^ 2 := Fin.sum_univ_succ _
+      let mkU (z : ZMod (p ^ m)) : SpecialLinearGroup (Fin 2) (ZiMod (p ^ m)) :=
+        ⟨!![1, ZiMod.ofZMod z * ZiMod.I (p ^ m); 0, 1], by simp [Matrix.det_fin_two]⟩
+      have hmul_mat :
+          mkU (3 * (f 0 ^ 2 + ∑ j : Fin t, f j.succ ^ 2) * inv2) =
+            piece (f 0) * mkU (3 * (∑ j : Fin t, f j.succ ^ 2) * inv2) := by
+        refine Subtype.ext ?_
+        have hcoe :
+            ((piece (f 0) * mkU (3 * (∑ j : Fin t, f j.succ ^ 2) * inv2) :
+              SpecialLinearGroup (Fin 2) (ZiMod (p ^ m))) :
+              Matrix (Fin 2) (Fin 2) (ZiMod (p ^ m))) =
+            (piece (f 0) : Matrix (Fin 2) (Fin 2) (ZiMod (p ^ m))) *
+              (mkU (3 * (∑ j : Fin t, f j.succ ^ 2) * inv2) :
+                Matrix (Fin 2) (Fin 2) (ZiMod (p ^ m))) :=
+          SpecialLinearGroup.coe_mul _ _
+        rw [hcoe]
+        refine Matrix.ext fun r c ↦ ?_
+        fin_cases r <;> fin_cases c <;>
+          simp only [piece, mkU, Matrix.mul_apply, Fin.sum_univ_two, Fin.isValue, Fin.zero_eta,
+            Fin.mk_one, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+            Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_zero, zero_mul, add_zero, zero_add,
+            one_mul, mul_one]
+        rw [← add_mul, ← ZiMod.ofZMod_add]
+        congr 2
+        ring
+      rw [hsplit]
+      change inVarjuAk (p ^ m) (3 * (t + 1))
+        (mkU (3 * (f 0 ^ 2 + ∑ j : Fin t, f j.succ ^ 2) * inv2))
+      rw [hmul_mat, Nat.mul_succ, Nat.add_comm (3 * t) 3]
+      exact inVarjuAk_mul (hf 0) (ih (fun j ↦ f j.succ) (fun j ↦ hf j.succ))
+  have ha_eq : a = 3 * (2 * inv3 * a) * inv2 := by
+    calc a = (3 * inv3) * (2 * inv2) * a := by rw [h3_inv, h2_inv, one_mul, one_mul]
+      _ = 3 * (2 * inv3 * a) * inv2 := by ring
+  have hcoeff : a = (3 * ∑ j, c j ^ 2) * inv2 := by
+    rw [← hc_sum]
+    dsimp only [x]
+    calc a = 3 * (2 * inv3 * a) * inv2 := ha_eq
+      _ = (3 * (2 * inv3 * a)) * inv2 := by ring
+  have hU_eq : U =
+      ⟨!![1, ZiMod.ofZMod (3 * (∑ j, c j ^ 2) * inv2) * ZiMod.I (p ^ m); 0, 1], by
+        simp [Matrix.det_fin_two]⟩ := by
+    refine Subtype.ext (Matrix.ext fun r c ↦ ?_)
+    fin_cases r <;> fin_cases c <;> simp [U, hcoeff]
+  rw [hU_eq]
+  exact inVarjuAk_mono (by omega : 3 * k ≤ 12) (hprod_fin k c hpiece)
+
+/-- Full lower-triangular unipotent generation (`Apoll19.tex:5291`):
+$\begin{pmatrix} 1 & 0 \\ z & 1 \end{pmatrix} \in A_{12}(p^m)$ for all
+$z \in \mathbb{Z}[i]/(p^m)$. -/
+theorem lowerUnip_inVarjuAk_12 {p : ℕ} (hp : Nat.Prime p) (hp5 : 5 ≤ p) (m : ℕ) (hm : 1 ≤ m)
+    (z : ZiMod (p ^ m)) :
+    inVarjuAk (p ^ m) 12
+      ⟨!![1, 0; z, 1], by simp [Matrix.det_fin_two]⟩ := by
+  let h : SpecialLinearGroup (Fin 2) (ZiMod (p ^ m)) :=
+    ⟨!![1, 0; ZiMod.ofZMod z.re, 1], by simp [Matrix.det_fin_two]⟩
+  have hh : isGamma1 h := by
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> ext <;> simp [h]
+  let u : SpecialLinearGroup (Fin 2) (ZiMod (p ^ m)) :=
+    ⟨!![1, 0; ZiMod.ofZMod z.im * ZiMod.I (p ^ m), 1], by simp [Matrix.det_fin_two]⟩
+  have hu : inVarjuAk (p ^ m) 12 u := eq_A_5_unip hp hp5 m hm z.im
+  have hmul :
+      (⟨!![1, 0; z, 1], by simp [Matrix.det_fin_two]⟩ :
+        SpecialLinearGroup (Fin 2) (ZiMod (p ^ m))) = h * u := by
+    refine Subtype.ext ?_
+    rw [SpecialLinearGroup.coe_mul]
+    refine Matrix.ext fun r c ↦ ?_
+    fin_cases r <;> fin_cases c <;>
+      simp only [h, u, Matrix.mul_apply, Fin.sum_univ_two, Fin.isValue, Fin.zero_eta, Fin.mk_one,
+        Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
+        Matrix.cons_val_fin_one, mul_zero, zero_mul, add_zero, zero_add, one_mul, mul_one]
+    ext <;> simp
+  rw [hmul]
+  exact inVarjuAk_mul_gamma1_left (by norm_num) hh hu
+
+/-- Full upper-triangular unipotent generation (`Apoll19.tex:5294`):
+$\begin{pmatrix} 1 & z \\ 0 & 1 \end{pmatrix} \in A_{12}(p^m)$ for all
+$z \in \mathbb{Z}[i]/(p^m)$. -/
+theorem upperUnip_inVarjuAk_12 {p : ℕ} (hp : Nat.Prime p) (hp5 : 5 ≤ p) (m : ℕ) (hm : 1 ≤ m)
+    (z : ZiMod (p ^ m)) :
+    inVarjuAk (p ^ m) 12
+      ⟨!![1, z; 0, 1], by simp [Matrix.det_fin_two]⟩ := by
+  let h : SpecialLinearGroup (Fin 2) (ZiMod (p ^ m)) :=
+    ⟨!![1, ZiMod.ofZMod z.re; 0, 1], by simp [Matrix.det_fin_two]⟩
+  have hh : isGamma1 h := by
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> ext <;> simp [h]
+  let u : SpecialLinearGroup (Fin 2) (ZiMod (p ^ m)) :=
+    ⟨!![1, ZiMod.ofZMod z.im * ZiMod.I (p ^ m); 0, 1], by simp [Matrix.det_fin_two]⟩
+  have hu : inVarjuAk (p ^ m) 12 u := eq_A_5_upper_unip hp hp5 m hm z.im
+  have hmul :
+      (⟨!![1, z; 0, 1], by simp [Matrix.det_fin_two]⟩ :
+        SpecialLinearGroup (Fin 2) (ZiMod (p ^ m))) = h * u := by
+    refine Subtype.ext ?_
+    rw [SpecialLinearGroup.coe_mul]
+    refine Matrix.ext fun r c ↦ ?_
+    fin_cases r <;> fin_cases c <;>
+      simp only [h, u, Matrix.mul_apply, Fin.sum_univ_two, Fin.isValue, Fin.zero_eta, Fin.mk_one,
+        Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
+        Matrix.cons_val_fin_one, mul_zero, zero_mul, add_zero, zero_add, one_mul, mul_one]
+    ext <;> simp
+  rw [hmul]
+  exact inVarjuAk_mul_gamma1_left (by norm_num) hh hu
+
+/-- **Lemma A.4 (`p ≥ 5` Bruhat coverage in $A_{36}(p^m)$)** (`Apoll19.tex:5305-5308`):
+every $g = \begin{pmatrix} a' & b' \\ c' & d' \end{pmatrix} \in \mathrm{SL}_2(\mathbb{Z}[i]/(p^m))$
+with $c' \in (\mathbb{Z}[i]/(p^m))^\times$ belongs to $A_{36}(p^m)$. -/
+theorem lemma_A_4_unit_c_in_A36 {p : ℕ} (hp : Nat.Prime p) (hp5 : 5 ≤ p) (m : ℕ) (hm : 1 ≤ m)
+    (g : SpecialLinearGroup (Fin 2) (ZiMod (p ^ m))) (hc : IsUnit (g.1 1 0)) :
+    inVarjuAk (p ^ m) 36 g := by
+  rcases hc with ⟨uc, huc⟩
+  let cinv : ZiMod (p ^ m) := (uc⁻¹ : (ZiMod (p ^ m))ˣ)
+  have hc_inv : g.1 1 0 * cinv = 1 := by rw [← huc]; exact uc.mul_inv
+  have hdet : g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 := by
+    rw [← Matrix.det_fin_two]; exact g.2
+  let a : ZiMod (p ^ m) := (g.1 0 0 - 1) * cinv
+  let b : ZiMod (p ^ m) := g.1 1 0
+  let c : ZiMod (p ^ m) := (g.1 1 1 - 1) * cinv
+  let gU1 : SpecialLinearGroup (Fin 2) (ZiMod (p ^ m)) :=
+    ⟨!![1, a; 0, 1], by simp [Matrix.det_fin_two]⟩
+  let gL : SpecialLinearGroup (Fin 2) (ZiMod (p ^ m)) :=
+    ⟨!![1, 0; b, 1], by simp [Matrix.det_fin_two]⟩
+  let gU2 : SpecialLinearGroup (Fin 2) (ZiMod (p ^ m)) :=
+    ⟨!![1, c; 0, 1], by simp [Matrix.det_fin_two]⟩
+  have hg_eq : g = gU1 * gL * gU2 := by
+    refine Subtype.ext ?_
+    rw [SpecialLinearGroup.coe_mul, SpecialLinearGroup.coe_mul]
+    change g.1 = !![1, a; 0, 1] * !![1, 0; b, 1] * !![1, c; 0, 1]
+    rw [bruhat_unip_factor a b c]
+    refine Matrix.ext fun r col ↦ ?_
+    fin_cases r <;> fin_cases col
+    · dsimp
+      calc g.1 0 0 = 1 + (g.1 0 0 - 1) * (g.1 1 0 * cinv) := by rw [hc_inv, mul_one]; ring
+        _ = 1 + a * b := by dsimp only [a, b]; ring
+    · dsimp
+      calc g.1 0 1 = (g.1 0 1 * g.1 1 0) * cinv := by
+            rw [mul_assoc, hc_inv, mul_one]
+        _ = (g.1 0 0 * g.1 1 1 - 1) * cinv := by
+            have hbc : g.1 0 1 * g.1 1 0 = g.1 0 0 * g.1 1 1 - 1 := by linear_combination -hdet
+            rw [hbc]
+        _ = a + c + a * b * c := by
+            have h1 : a + c + a * b * c =
+                ((g.1 0 0 - 1) + (g.1 1 1 - 1) +
+                  (g.1 0 0 - 1) * (g.1 1 0 * cinv) * (g.1 1 1 - 1)) * cinv := by
+              dsimp only [a, b, c]; ring
+            rw [h1, hc_inv, mul_one]
+            congr 1
+            ring
+    · rfl
+    · dsimp
+      calc g.1 1 1 = 1 + (g.1 1 0 * cinv) * (g.1 1 1 - 1) := by rw [hc_inv, one_mul]; ring
+        _ = 1 + b * c := by dsimp only [b, c]; ring
+  rw [hg_eq, show (36 : ℕ) = 12 + 12 + 12 by norm_num]
+  exact inVarjuAk_mul
+    (inVarjuAk_mul (upperUnip_inVarjuAk_12 hp hp5 m hm a)
+      (lowerUnip_inVarjuAk_12 hp hp5 m hm b))
+    (upperUnip_inVarjuAk_12 hp hp5 m hm c)
 
 end Papers.arxiv_1205_4416
 

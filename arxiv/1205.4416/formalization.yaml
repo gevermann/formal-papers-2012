@@ -101,6 +101,9 @@ status:
     - declaration: "Papers.arxiv_1205_4416.eq_A_5_unip"
       file: "Papers/arxiv_1205_4416/AppendixALocal.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_A_4_unit_c_in_A36"
+      file: "Papers/arxiv_1205_4416/AppendixALocal.lean"
+      sorry_count: 0
 
 review:
   status: "agent-reviewed"

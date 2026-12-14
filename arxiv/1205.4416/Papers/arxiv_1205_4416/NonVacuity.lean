@@ -189,4 +189,17 @@ example : inVarjuAk (5 ^ 1) 12
       simp [Matrix.det_fin_two]⟩ :=
   eq_A_5_unip (by decide) (by norm_num) 1 le_rfl 1
 
+-- Witness for Lemma A.4 (p = 5, m = 1, c' = 1 + i ∈ (ℤ[i]/(5))ˣ)
+example : inVarjuAk (5 ^ 1) 36
+    ⟨!![1, 0; 1 + ZiMod.I (5 ^ 1), 1], by simp [Matrix.det_fin_two]⟩ := by
+  have hunit : IsUnit (1 + ZiMod.I (5 ^ 1)) := by
+    have h3 : (3 : ZiMod (5 ^ 1)) = 1 + 1 + 1 := by ring
+    refine ⟨⟨1 + ZiMod.I (5 ^ 1), 3 * (1 - ZiMod.I (5 ^ 1)), ?_, ?_⟩, rfl⟩ <;>
+    · rw [h3]
+      ext <;>
+        simp only [Nat.reducePow, ZiMod.mul_re, ZiMod.mul_im, ZiMod.add_re, ZiMod.add_im,
+          ZiMod.one_re, ZiMod.one_im, ZiMod.sub_re, ZiMod.sub_im, ZiMod.I_re, ZiMod.I_im] <;>
+        decide
+  exact lemma_A_4_unit_c_in_A36 (by decide) (by norm_num) 1 le_rfl _ hunit
+
 end Papers.arxiv_1205_4416
