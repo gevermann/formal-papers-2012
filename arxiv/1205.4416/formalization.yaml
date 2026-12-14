@@ -116,6 +116,9 @@ status:
     - declaration: "Papers.arxiv_1205_4416.lemma_4_3_small_q"
       file: "Papers/arxiv_1205_4416/MainTheoremPipeline.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lemma_4_3_large_q"
+      file: "Papers/arxiv_1205_4416/MainTheoremPipeline.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.thm_1_2_circle_method_pipeline"
       file: "Papers/arxiv_1205_4416/MainTheoremPipeline.lean"
       sorry_count: 0

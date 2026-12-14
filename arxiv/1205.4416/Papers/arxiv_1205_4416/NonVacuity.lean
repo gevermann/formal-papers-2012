@@ -376,4 +376,24 @@ example :
       positivity)
     10 (by decide)
 
+example :
+    ((({![1, 0, 0, 0]} : Finset (Fin 4 → ℤ))).card : ℝ) ≤
+      1 * ((2 : ℕ) : ℝ) *
+        (1 * ((1 : ℕ) : ℝ) ^ (1 : ℝ) / ((2 : ℕ) : ℝ) ^ 2 + 1 * ((1 : ℕ) : ℝ) ^ (0 : ℝ)) :=
+  lemma_4_3_large_q {![1, 0, 0, 0]} ![1, 0, 0, 0] 1 200 1
+    (by decide) (by decide) isCoprime_one_left
+    (fun γ hγ j ↦ by
+      simp only [Finset.mem_singleton] at hγ
+      subst hγ
+      fin_cases j <;> decide)
+    (fun γ hγ ↦ by
+      simp only [Finset.mem_singleton] at hγ
+      subst hγ
+      simp [Fin.sum_univ_four])
+    (fun _ _ _ ↦ {0}) (fun _ _ _ _ ↦ 1) 2 (by decide) 1 0 1 1 1
+    (by norm_num) (by norm_num)
+    (fun _ _ _ _ ↦ by simp)
+    (fun _ _ _ ↦ by norm_num)
+    (fun _ _ _ _ _ ↦ by norm_num)
+
 end Papers.arxiv_1205_4416

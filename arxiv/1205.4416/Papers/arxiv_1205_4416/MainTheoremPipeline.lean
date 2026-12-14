@@ -8,6 +8,7 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 module
 
 public import Papers.arxiv_1205_4416.CircleMethodReduction
+public import Papers.arxiv_1205_4416.InfiniteVolumeCounting
 public import Papers.arxiv_1205_4416.MinorArcDispersion
 public import Papers.arxiv_1205_4416.SingularSeries
 import Mathlib.Tactic.FieldSimp
@@ -81,6 +82,54 @@ theorem lemma_4_3_small_q {Γ₁ Γ₀ : Type*}
       C₁ * C₂ * (C₀ / q * (T₁ ^ δ * T₂ ^ δ) + C_err * q * (T₁ ^ δ * T₂ ^ Θ₀)) := by
     field_simp [hq.ne']
   linarith [houter, heq]
+
+/-- **Lemma 4.3 (`lem:spec3`, large-$q$ regime, `Apoll19.tex:1905-1960`)**:
+When $q > 120 T_1^4$ and $\gcd(v_0, q) = 1$, `claim_wStar` lifts the modular condition
+$\langle \gamma, v \rangle \equiv r \pmod q$ on $S$ to an exact equality
+$\langle \gamma, v_* \rangle = z_*$ ($v_* \neq 0$), which reduces modulo any auxiliary modulus
+$q_0 > 0$ to $\langle \gamma, v_* \rangle \equiv z_* \pmod{q_0}$. Combined with `lem:spec0`
+at modulus $q_0$, this yields
+$$|S| \le C_2 q_0 \left(\frac{C_0 T_1^\delta}{q_0^2} + C_{\mathrm{err}} T_1^{\Theta_0}\right).$$ -/
+theorem lemma_4_3_large_q {Γ₀ : Type*}
+    (S : Finset (Fin 4 → ℤ)) (v : Fin 4 → ℤ) (r : ℤ) (q T₁ : ℕ)
+    (hT₁ : 1 ≤ T₁) (hq : 120 * T₁ ^ 4 < q) (hcop : IsCoprime (v 0) (q : ℤ))
+    (hbound : ∀ γ ∈ S, ∀ j : Fin 4, (γ j).natAbs ≤ T₁)
+    (hcong : ∀ γ ∈ S, (∑ j : Fin 4, γ j * v j) ≡ r [ZMOD q])
+    (G₀ : (Fin 4 → ℤ) → ℤ → ℕ → Finset Γ₀)
+    (cosetCount : (Fin 4 → ℤ) → ℤ → ℕ → Γ₀ → ℝ)
+    (q₀ : ℕ) (hq₀ : 0 < q₀) (δ Θ₀ C₀ C₂ C_err : ℝ)
+    (hC₀ : 0 ≤ C₀) (hCerr : 0 ≤ C_err)
+    (hcover : ∀ vStar : Fin 4 → ℤ, vStar ≠ 0 → ∀ zStar : ℤ,
+      (∀ γ ∈ S, (∑ j : Fin 4, γ j * vStar j) ≡ zStar [ZMOD q₀]) →
+      (S.card : ℝ) ≤ ∑ g₀ ∈ G₀ vStar zStar q₀, cosetCount vStar zStar q₀ g₀)
+    (hcosets : ∀ vStar : Fin 4 → ℤ, vStar ≠ 0 → ∀ zStar : ℤ,
+      ((G₀ vStar zStar q₀).card : ℝ) ≤ C₂ * (q₀ : ℝ))
+    (hspec0 : ∀ vStar : Fin 4 → ℤ, vStar ≠ 0 → ∀ zStar : ℤ,
+      ∀ g₀ ∈ G₀ vStar zStar q₀,
+        cosetCount vStar zStar q₀ g₀ ≤
+          C₀ * (T₁ : ℝ) ^ δ / (q₀ : ℝ) ^ 2 + C_err * (T₁ : ℝ) ^ Θ₀) :
+    (S.card : ℝ) ≤
+      C₂ * (q₀ : ℝ) * (C₀ * (T₁ : ℝ) ^ δ / (q₀ : ℝ) ^ 2 + C_err * (T₁ : ℝ) ^ Θ₀) := by
+  obtain ⟨vStar, hvStar, zStar, hzStar⟩ := claim_wStar S v r q T₁ hT₁ hq hcop hbound hcong
+  have hmod : ∀ γ ∈ S, (∑ j : Fin 4, γ j * vStar j) ≡ zStar [ZMOD q₀] := by
+    intro γ hγ
+    rw [hzStar γ hγ]
+  have hcov := hcover vStar hvStar zStar hmod
+  have hT₁_pos : (0 : ℝ) < (T₁ : ℝ) := Nat.cast_pos.mpr hT₁
+  have hq₀_pos : (0 : ℝ) < (q₀ : ℝ) := Nat.cast_pos.mpr hq₀
+  have hB_nonneg : 0 ≤ C₀ * (T₁ : ℝ) ^ δ / (q₀ : ℝ) ^ 2 + C_err * (T₁ : ℝ) ^ Θ₀ := by positivity
+  calc (S.card : ℝ)
+      ≤ ∑ g₀ ∈ G₀ vStar zStar q₀, cosetCount vStar zStar q₀ g₀ := hcov
+    _ ≤ ∑ _g₀ ∈ G₀ vStar zStar q₀,
+          (C₀ * (T₁ : ℝ) ^ δ / (q₀ : ℝ) ^ 2 + C_err * (T₁ : ℝ) ^ Θ₀) :=
+        Finset.sum_le_sum (hspec0 vStar hvStar zStar)
+    _ = ((G₀ vStar zStar q₀).card : ℝ) *
+          (C₀ * (T₁ : ℝ) ^ δ / (q₀ : ℝ) ^ 2 + C_err * (T₁ : ℝ) ^ Θ₀) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ (C₂ * (q₀ : ℝ)) *
+          (C₀ * (T₁ : ℝ) ^ δ / (q₀ : ℝ) ^ 2 + C_err * (T₁ : ℝ) ^ Θ₀) := by
+        gcongr
+        exact hcosets vStar hvStar zStar
 
 /-- **End-to-End Circle-Method Pipeline to Theorem 1.2** (`Apoll19.tex:166,1077,1168,3456,3539`):
 Composes the Section 6 major-arc lower bound (`thm_6_1_major_arc_lower`), the exceptional-set
