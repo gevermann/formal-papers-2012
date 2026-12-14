@@ -38,6 +38,7 @@ This is a **partial** formalization (`status.scope: partial`) covering the algeb
 | Appendix A (Lemma A.4 $p = 2$ Congruence Kernel $A_3$ Generation, $m \ge 8$) | `Papers.arxiv_1205_4416.lemma_A_4_p2_ker` | [`AppendixALocalSmallPrimes.lean`](Papers/arxiv_1205_4416/AppendixALocalSmallPrimes.lean) |
 | Appendix A (Lemma A.4 $p = 3$ Congruence Kernel $A_3$ Generation, $m \ge 1$) | `Papers.arxiv_1205_4416.lemma_A_4_p3_ker` | [`AppendixALocalP3.lean`](Papers/arxiv_1205_4416/AppendixALocalP3.lean) |
 | Appendix A (CRT Product Assembly, Full Congruence Kernel `lm_local`, & Full $\bar\Gamma/\bar\Gamma(q)$ Generation `lm_generation`) | `Papers.arxiv_1205_4416.inVarjuAk_crt`, `Papers.arxiv_1205_4416.lemma_A_4_coprime_six`, `Papers.arxiv_1205_4416.lemma_A_4_full_ker`, `Papers.arxiv_1205_4416.lemma_A_4_generation` | [`AppendixACRT.lean`](Papers/arxiv_1205_4416/AppendixACRT.lean) |
+| Appendix A (Theorem A.1 / `th_sg` Combinatorial Spectral Gap Transference) | `Papers.arxiv_1205_4416.th_sg_transference`, `Papers.arxiv_1205_4416.th_sg_varju_bound` | [`AppendixASpectralGap.lean`](Papers/arxiv_1205_4416/AppendixASpectralGap.lean) |
 
 ## Module Structure
 

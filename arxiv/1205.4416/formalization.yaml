@@ -155,6 +155,12 @@ status:
     - declaration: "Papers.arxiv_1205_4416.lemma_A_4_generation"
       file: "Papers/arxiv_1205_4416/AppendixACRT.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.th_sg_transference"
+      file: "Papers/arxiv_1205_4416/AppendixASpectralGap.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.th_sg_varju_bound"
+      file: "Papers/arxiv_1205_4416/AppendixASpectralGap.lean"
+      sorry_count: 0
 
 review:
   status: "agent-reviewed"

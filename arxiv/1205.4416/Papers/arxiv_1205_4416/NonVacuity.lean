@@ -9,10 +9,9 @@ module
 
 public import Papers.arxiv_1205_4416.AppendixACRT
 public import Papers.arxiv_1205_4416.AppendixALocal
-public import Papers.arxiv_1205_4416.AppendixACRT
 public import Papers.arxiv_1205_4416.AppendixALocalP3
-public import Papers.arxiv_1205_4416.AppendixACRT
 public import Papers.arxiv_1205_4416.AppendixALocalSmallPrimes
+public import Papers.arxiv_1205_4416.AppendixASpectralGap
 public import Papers.arxiv_1205_4416.CircleMethodReduction
 public import Papers.arxiv_1205_4416.ExponentialSums
 public import Papers.arxiv_1205_4416.FourierCircleMethod
@@ -296,5 +295,9 @@ example : ‖ramanujanSum 12 18‖ ≤ (Nat.gcd 12 (18 : ℤ).natAbs : ℝ) :=
 example : inVarjuAk 24 (72 + 768 ^ 8) (varjuG1 24) :=
   lemma_A_4_generation 24 (by decide) (varjuG1 24)
     (Subgroup.subset_closure (Or.inl rfl))
+
+-- Witness for Appendix A Spectral Gap (th_sg) Cayley set
+example : (varjuCayleySet 24).Nonempty ∧ (varjuCayleySet 24).card ≤ 6 :=
+  ⟨varjuCayleySet_nonempty 24, varjuCayleySet_card_le 24⟩
 
 end Papers.arxiv_1205_4416
