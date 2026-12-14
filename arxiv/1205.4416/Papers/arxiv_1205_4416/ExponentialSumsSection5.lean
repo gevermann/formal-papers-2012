@@ -31,11 +31,11 @@ namespace Papers.arxiv_1205_4416
 
 open Complex Finset
 
-private lemma addCharMod_eq_stdAddChar (q : ℕ) [NeZero q] (x : ℤ) :
+lemma addCharMod_eq_stdAddChar (q : ℕ) [NeZero q] (x : ℤ) :
     addCharMod q x = ZMod.stdAddChar (x : ZMod q) := by
   rw [ZMod.stdAddChar_coe, addCharMod]
 
-private lemma two_ne_zero_zmod {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2) : (2 : ZMod p) ≠ 0 := by
+lemma two_ne_zero_zmod {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2) : (2 : ZMod p) ≠ 0 := by
   intro h
   have hdvd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp h
   have hle := Nat.le_of_dvd (by decide) hdvd
@@ -361,7 +361,7 @@ theorem expSumQuad_prime_deg {p : ℕ} [hp : Fact p.Prime] (hp2 : p ≠ 2)
   · have h0 : nZ - BZ * CZ⁻¹ * mZ ≠ 0 := mt hcond.mp hcong
     simp [h0, hcong]
 
-private lemma kloostermanSum_zero_right {p : ℕ} [hp : Fact p.Prime] (hp2 : p ≠ 2)
+lemma kloostermanSum_zero_right {p : ℕ} [hp : Fact p.Prime] (hp2 : p ≠ 2)
     (χ : ZMod p → ℂ)
     (hχ_cases : (∀ x : ZMod p, χ x = 1) ∨
       (∀ x : ZMod p, χ x = (legendreSym p (x.val : ℤ) : ℂ)))
@@ -450,14 +450,14 @@ private lemma kloostermanSum_zero_right {p : ℕ} [hp : Fact p.Prime] (hp2 : p �
       starRingEnd ℂ (expSumQuad A' B' C' q₀ ((r : ℤ) * u₀) n' m') *
       addCharMod q ((r : ℤ) * (a' - a))
 
-private lemma legendreSym_zmod_mul {p : ℕ} [Fact p.Prime] (x y : ZMod p) :
+lemma legendreSym_zmod_mul {p : ℕ} [Fact p.Prime] (x y : ZMod p) :
     legendreSym p ((x * y).val : ℤ) = legendreSym p (x.val : ℤ) * legendreSym p (y.val : ℤ) := by
   change quadraticChar (ZMod p) (((x * y).val : ℤ) : ZMod p) =
     quadraticChar (ZMod p) ((x.val : ℤ) : ZMod p) *
       quadraticChar (ZMod p) ((y.val : ℤ) : ZMod p)
   simp only [Int.cast_natCast, ZMod.natCast_zmod_val, map_mul]
 
-private lemma norm_legendreSym_le_one (p : ℕ) [Fact p.Prime] (x : ℤ) :
+lemma norm_legendreSym_le_one (p : ℕ) [Fact p.Prime] (x : ℤ) :
     ‖(legendreSym p x : ℂ)‖ ≤ 1 := by
   by_cases hx : (x : ZMod p) = 0
   · have h0 : legendreSym p x = 0 := by
@@ -484,7 +484,7 @@ private lemma norm_legendreSym_eq_one {p : ℕ} [Fact p.Prime] {x : ZMod p} (hx 
     rw [← norm_pow, hsq, norm_one]
   nlinarith [norm_nonneg (legendreSym p (x.val : ℤ) : ℂ)]
 
-private lemma legendreSym_sq_one_zmod {p : ℕ} [Fact p.Prime] {x : ZMod p} (hx : x ≠ 0) :
+lemma legendreSym_sq_one_zmod {p : ℕ} [Fact p.Prime] {x : ZMod p} (hx : x ≠ 0) :
     (legendreSym p (x.val : ℤ) : ℂ) * (legendreSym p (x.val : ℤ) : ℂ) = 1 := by
   have hx_int : ((x.val : ℤ) : ZMod p) ≠ 0 := by
     simpa [ZMod.natCast_zmod_val] using hx
@@ -1259,5 +1259,53 @@ theorem lemma_5_7_squarefree {q : ℕ} (hq : 1 ≤ q) (hq_odd : Odd q) (hq_sf : 
             rw [← Real.mul_rpow (by positivity) (by positivity)]
             congr 1
             push_cast; ring
+
+lemma kloostermanSum_zero_left {p : ℕ} [hp : Fact p.Prime] (hp2 : p ≠ 2)
+    (χ : ZMod p → ℂ)
+    (hχ_cases : (∀ x : ZMod p, χ x = 1) ∨
+      (∀ x : ZMod p, χ x = (legendreSym p (x.val : ℤ) : ℂ)))
+    {b : ZMod p} (hb : b ≠ 0) :
+    ‖kloostermanSum p χ 0 b‖ ≤ 2 * (p : ℝ) ^ (3 / 4 : ℝ) := by
+  have heq : kloostermanSum p χ 0 b = kloostermanSum p χ b 0 := by
+    unfold kloostermanSum
+    refine Finset.sum_bij (fun x _ ↦ x⁻¹) ?_ ?_ ?_ ?_
+    · intro x hx
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+      exact inv_ne_zero hx
+    · intro x _ y _ h
+      exact inv_injective h
+    · intro y hy
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy
+      exact ⟨y⁻¹, Finset.mem_filter.mpr ⟨Finset.mem_univ _, inv_ne_zero hy⟩, inv_inv y⟩
+    · intro x hx
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
+      have hchi : χ x = χ x⁻¹ := by
+        rcases hχ_cases with htriv | hleg
+        · rw [htriv x, htriv x⁻¹]
+        · rw [hleg x, hleg x⁻¹]
+          have hmul : (legendreSym p (x.val : ℤ) : ℂ) * (legendreSym p (x⁻¹.val : ℤ) : ℂ) = 1 := by
+            have h1' : legendreSym p ((x * x⁻¹).val : ℤ) =
+                legendreSym p (x.val : ℤ) * legendreSym p (x⁻¹.val : ℤ) :=
+              legendreSym_zmod_mul x x⁻¹
+            rw [mul_inv_cancel₀ hx] at h1'
+            have hval1 : ((1 : ZMod p).val : ℤ) = 1 := by
+              simp [ZMod.val_one p]
+            rw [hval1] at h1'
+            have hleg1 : legendreSym p 1 = 1 := by
+              simp [legendreSym]
+            rw [hleg1] at h1'
+            exact_mod_cast h1'.symm
+          calc (legendreSym p (x.val : ℤ) : ℂ)
+              = (legendreSym p (x.val : ℤ) : ℂ) * 1 := (mul_one _).symm
+            _ = (legendreSym p (x.val : ℤ) : ℂ) *
+                  ((legendreSym p (x⁻¹.val : ℤ) : ℂ) * (legendreSym p (x⁻¹.val : ℤ) : ℂ)) := by
+                rw [legendreSym_sq_one_zmod (inv_ne_zero hx)]
+            _ = ((legendreSym p (x.val : ℤ) : ℂ) * (legendreSym p (x⁻¹.val : ℤ) : ℂ)) *
+                  (legendreSym p (x⁻¹.val : ℤ) : ℂ) := by ring
+            _ = (legendreSym p (x⁻¹.val : ℤ) : ℂ) := by rw [hmul, one_mul]
+      rw [hchi]
+      simp [zero_mul, add_zero, zero_add]
+  rw [heq]
+  exact kloostermanSum_zero_right hp2 χ hχ_cases hb
 
 end Papers.arxiv_1205_4416

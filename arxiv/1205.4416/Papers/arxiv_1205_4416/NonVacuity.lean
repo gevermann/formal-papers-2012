@@ -14,6 +14,7 @@ public import Papers.arxiv_1205_4416.AppendixALocalSmallPrimes
 public import Papers.arxiv_1205_4416.AppendixASpectralGap
 public import Papers.arxiv_1205_4416.CircleMethodReduction
 public import Papers.arxiv_1205_4416.ExponentialSums
+public import Papers.arxiv_1205_4416.ExponentialSumsLemma59
 public import Papers.arxiv_1205_4416.ExponentialSumsSection5
 public import Papers.arxiv_1205_4416.FourierCircleMethod
 public import Papers.arxiv_1205_4416.HyperbolicSpace
@@ -429,5 +430,12 @@ example :
         (((Finset.Icc 1 6).filter (fun x ↦ u ∣ 2 * x)).card : ℝ) ≤
       4 * ((6 : ℕ) : ℝ) ^ 2 / ((2 : ℕ) : ℝ) :=
   mobiusTail_divisor_count 2 6 (by decide)
+
+example :
+    ‖pairExpSum 5 5 1 0 1 1 2 0 3 1 1 1 1 1 1‖ ≤ 2 * (5 : ℝ) ^ (-(5 / 4 : ℝ)) := by
+  have : Fact (Nat.Prime 5) := ⟨by decide⟩
+  exact lemma_5_9_prime (p := 5) (by decide) 1 0 1 2 0 3 1 1 1 1 1 1
+    (by decide +revert) (by decide +revert) (by decide +revert) (by decide +revert)
+    (by decide +revert) (by decide +revert) (by decide +revert)
 
 end Papers.arxiv_1205_4416
