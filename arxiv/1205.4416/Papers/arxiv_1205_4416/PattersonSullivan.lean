@@ -378,4 +378,159 @@ theorem patterson_harnack (F : Finset (SpecialLinearGroup (Fin 2) ℂ))
     have hsymm2 := h3Dist_symm h3Basepoint (h3Act γ h3Basepoint)
     nlinarith
 
+/-- **Annulus counting bound** on $\mathbb{H}^3$ from $\mathbb{H}^3$-ball asymptotics:
+for $0 \le R_1 \le R_2$, the number of elements in $F$ with $R_1 < d(\gamma o, o) \le R_2$
+is at most $C_{\mathrm{main}} (e^{\delta R_2} - e^{\delta R_1}) +
+C_{\mathrm{err}} (e^{\Theta_0 R_2} + e^{\Theta_0 R_1})$. -/
+theorem annulus_h3BallCard_bound
+    (F : Finset (SpecialLinearGroup (Fin 2) ℂ))
+    {R₁ R₂ δ Θ₀ C_main C_err : ℝ}
+    (hR₁ : 0 ≤ R₁) (hR₁₂ : R₁ ≤ R₂)
+    (hcount : ∀ r : ℝ, 0 ≤ r →
+      |((F.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r)) :
+    ((F.filter (fun g ↦
+        R₁ < h3Dist (h3Act g h3Basepoint) h3Basepoint ∧
+        h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R₂)).card : ℝ) ≤
+      C_main * (Real.exp (δ * R₂) - Real.exp (δ * R₁)) +
+        C_err * (Real.exp (Θ₀ * R₂) + Real.exp (Θ₀ * R₁)) := by
+  let B₂ := F.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R₂)
+  let B₁ := F.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R₁)
+  let A := F.filter (fun g ↦
+    R₁ < h3Dist (h3Act g h3Basepoint) h3Basepoint ∧
+    h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R₂)
+  have hsub : B₁ ⊆ B₂ := fun g hg ↦ by
+    obtain ⟨hgF, hle⟩ := Finset.mem_filter.mp hg
+    exact Finset.mem_filter.mpr ⟨hgF, hle.trans hR₁₂⟩
+  have hA_eq : A = B₂ \ B₁ := by
+    ext g
+    simp only [A, B₂, B₁, Finset.mem_filter, Finset.mem_sdiff]
+    constructor
+    · rintro ⟨hgF, hlt, hle⟩
+      exact ⟨⟨hgF, hle⟩, fun h ↦ not_le.mpr hlt h.2⟩
+    · rintro ⟨⟨hgF, hle⟩, hn⟩
+      refine ⟨hgF, ?_, hle⟩
+      by_contra hle1
+      push Not at hle1
+      exact hn ⟨hgF, hle1⟩
+  have hcard : (A.card : ℝ) = (B₂.card : ℝ) - (B₁.card : ℝ) := by
+    rw [hA_eq, Finset.card_sdiff_of_subset hsub, Nat.cast_sub (Finset.card_le_card hsub)]
+  have hc2 := (abs_le.mp (hcount R₂ (hR₁.trans hR₁₂))).2
+  have hc1 := (abs_le.mp (hcount R₁ hR₁)).1
+  linarith
+
+/-- **Effective bisector-ball error bound** from $\mathbb{H}^3$-ball asymptotics:
+for $g_1, g_2 \in \mathrm{SL}_2(\mathbb{C})$ with $d(g_1 o, o) + d(g_2 o, o) \le \eta \le 1$ and
+$\eta \le R$, the bisector ball count $\#\{\gamma \in F \mid d(g_1 \gamma g_2 o, o) \le R\}$
+satisfies
+$$|\#\{\gamma \in F \mid d(g_1 \gamma g_2 o, o) \le R\} - C_{\mathrm{main}} e^{\delta R}|
+  \le C_{\mathrm{main}} \delta e^{\delta} \eta e^{\delta R} +
+      C_{\mathrm{err}} e^{\Theta_0 (R + 1)}$$
+for $\delta \ge 0, \Theta_0 \ge 0, C_{\mathrm{main}} \ge 0$. -/
+theorem bisector_h3BallCard_error_bound
+    (F : Finset (SpecialLinearGroup (Fin 2) ℂ))
+    (g₁ g₂ : SpecialLinearGroup (Fin 2) ℂ)
+    {R η δ Θ₀ C_main C_err : ℝ}
+    (hη0 : 0 ≤ η) (hη1 : η ≤ 1) (hηR : η ≤ R)
+    (hδ0 : 0 ≤ δ) (hΘ0 : 0 ≤ Θ₀) (hC_main : 0 ≤ C_main)
+    (hg₁₂ : h3Dist (h3Act g₁ h3Basepoint) h3Basepoint +
+      h3Dist (h3Act g₂ h3Basepoint) h3Basepoint ≤ η)
+    (hcount : ∀ r : ℝ, 0 ≤ r →
+      |((F.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r)) :
+    |((F.filter (fun γ ↦
+        h3Dist (h3Act (g₁ * γ * g₂) h3Basepoint) h3Basepoint ≤ R)).card : ℝ) -
+      C_main * Real.exp (δ * R)| ≤
+      C_main * δ * Real.exp δ * η * Real.exp (δ * R) +
+        C_err * Real.exp (Θ₀ * (R + 1)) := by
+  have hsand := bisector_h3BallCard_bounds F g₁ g₂ R
+  let r₁₂ : ℝ := h3Dist (h3Act g₁ h3Basepoint) h3Basepoint +
+    h3Dist (h3Act g₂ h3Basepoint) h3Basepoint
+  have hr₁₂_nn : 0 ≤ r₁₂ := add_nonneg (h3Dist_nonneg _ _) (h3Dist_nonneg _ _)
+  have hR_sub : 0 ≤ R - η := by linarith
+  have hR_add : 0 ≤ R + η := by linarith
+  have hlow_sub : (F.filter (fun γ ↦ h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ R - η)).card ≤
+      (F.filter (fun γ ↦ h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ R - r₁₂)).card := by
+    refine Finset.card_le_card fun γ hγ ↦ ?_
+    obtain ⟨hγF, hle⟩ := Finset.mem_filter.mp hγ
+    exact Finset.mem_filter.mpr ⟨hγF, by linarith⟩
+  have hup_add : (F.filter (fun γ ↦ h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ R + r₁₂)).card ≤
+      (F.filter (fun γ ↦ h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ R + η)).card := by
+    refine Finset.card_le_card fun γ hγ ↦ ?_
+    obtain ⟨hγF, hle⟩ := Finset.mem_filter.mp hγ
+    exact Finset.mem_filter.mpr ⟨hγF, by linarith⟩
+  have hlow_real :
+      ((F.filter (fun γ ↦ h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ R - η)).card : ℝ) ≤
+      ((F.filter (fun γ ↦
+        h3Dist (h3Act (g₁ * γ * g₂) h3Basepoint) h3Basepoint ≤ R)).card : ℝ) := by
+    exact_mod_cast hlow_sub.trans hsand.1
+  have hup_real :
+      ((F.filter (fun γ ↦
+        h3Dist (h3Act (g₁ * γ * g₂) h3Basepoint) h3Basepoint ≤ R)).card : ℝ) ≤
+      ((F.filter (fun γ ↦ h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ R + η)).card : ℝ) := by
+    exact_mod_cast hsand.2.trans hup_add
+  have hc_sub := (abs_le.mp (hcount (R - η) hR_sub)).1
+  have hc_add := (abs_le.mp (hcount (R + η) hR_add)).2
+  have hexp_up : Real.exp (δ * (R + η)) - Real.exp (δ * R) ≤
+      δ * Real.exp δ * η * Real.exp (δ * R) := by
+    have h1 : Real.exp (δ * η) - 1 ≤ δ * η * Real.exp (δ * η) := by
+      have h := Real.add_one_le_exp (-(δ * η))
+      have hpos : 0 < Real.exp (δ * η) := Real.exp_pos _
+      have hmul : (-(δ * η) + 1) * Real.exp (δ * η) ≤ Real.exp (-(δ * η)) * Real.exp (δ * η) :=
+        mul_le_mul_of_nonneg_right h hpos.le
+      rw [← Real.exp_add, neg_add_cancel, Real.exp_zero] at hmul
+      linarith
+    have h2 : Real.exp (δ * η) ≤ Real.exp δ := Real.exp_le_exp.mpr (by nlinarith)
+    have h3 : Real.exp (δ * (R + η)) - Real.exp (δ * R) =
+        (Real.exp (δ * η) - 1) * Real.exp (δ * R) := by
+      rw [mul_add, Real.exp_add]
+      ring
+    rw [h3]
+    refine mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le
+    calc Real.exp (δ * η) - 1
+        ≤ δ * η * Real.exp (δ * η) := h1
+      _ ≤ δ * η * Real.exp δ := mul_le_mul_of_nonneg_left h2 (mul_nonneg hδ0 hη0)
+      _ = δ * Real.exp δ * η := by ring
+  have hexp_low : Real.exp (δ * R) - Real.exp (δ * (R - η)) ≤
+      δ * Real.exp δ * η * Real.exp (δ * R) := by
+    have h1 : 1 - Real.exp (-(δ * η)) ≤ δ * η := by
+      have h := Real.add_one_le_exp (-(δ * η))
+      linarith
+    have h2 : Real.exp (δ * R) - Real.exp (δ * (R - η)) =
+        (1 - Real.exp (-(δ * η))) * Real.exp (δ * R) := by
+      rw [show δ * (R - η) = -(δ * η) + δ * R by ring, Real.exp_add]
+      ring
+    have h3 : 1 ≤ Real.exp δ := Real.one_le_exp hδ0
+    rw [h2]
+    refine mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le
+    calc 1 - Real.exp (-(δ * η))
+        ≤ δ * η := h1
+      _ = δ * 1 * η := by ring
+      _ ≤ δ * Real.exp δ * η := by gcongr
+  have hΘ_sub : C_err * Real.exp (Θ₀ * (R - η)) ≤ C_err * Real.exp (Θ₀ * (R + 1)) := by
+    have hexp_le : Real.exp (Θ₀ * (R - η)) ≤ Real.exp (Θ₀ * (R + 1)) :=
+      Real.exp_le_exp.mpr (by nlinarith)
+    -- Wait: what if C_err < 0? Actually hcount gives 0 ≤ |...| ≤ C_err * exp(...), so 0 ≤ C_err!
+    have hC_err : 0 ≤ C_err := by
+      have h0 := (abs_nonneg _).trans (hcount 0 le_rfl)
+      simpa using h0
+    exact mul_le_mul_of_nonneg_left hexp_le hC_err
+  have hΘ_add : C_err * Real.exp (Θ₀ * (R + η)) ≤ C_err * Real.exp (Θ₀ * (R + 1)) := by
+    have hexp_le : Real.exp (Θ₀ * (R + η)) ≤ Real.exp (Θ₀ * (R + 1)) :=
+      Real.exp_le_exp.mpr (by nlinarith)
+    have hC_err : 0 ≤ C_err := by
+      have h0 := (abs_nonneg _).trans (hcount 0 le_rfl)
+      simpa using h0
+    exact mul_le_mul_of_nonneg_left hexp_le hC_err
+  rw [abs_le]
+  constructor
+  · have hmul : C_main * (Real.exp (δ * R) - Real.exp (δ * (R - η))) ≤
+        C_main * (δ * Real.exp δ * η * Real.exp (δ * R)) :=
+      mul_le_mul_of_nonneg_left hexp_low hC_main
+    linarith
+  · have hmul : C_main * (Real.exp (δ * (R + η)) - Real.exp (δ * R)) ≤
+        C_main * (δ * Real.exp δ * η * Real.exp (δ * R)) :=
+      mul_le_mul_of_nonneg_left hexp_up hC_main
+    linarith
+
 end Papers.arxiv_1205_4416
