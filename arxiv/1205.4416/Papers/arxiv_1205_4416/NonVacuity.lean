@@ -852,4 +852,10 @@ example : hatFunc (100 / 1 * (0 - ((1 : ℕ) : ℝ) / ((2 : ℕ) : ℝ))) = 0 :=
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     (by decide) (by decide) (by decide) (by norm_num) (by simp [hatFunc])
 
+example : ∑ q ∈ Finset.Ico 1 3,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        hatFunc (100 / 1 * ((0 : ℝ) - (r : ℝ) / (q : ℝ))) ≤ 1 :=
+  farey_majorArc_sum_le_one (Q₀ := 3) (N := 100) (K₀ := 1) (θ := 0)
+    (by norm_num) (by norm_num) (by norm_num)
+
 end Papers.arxiv_1205_4416
