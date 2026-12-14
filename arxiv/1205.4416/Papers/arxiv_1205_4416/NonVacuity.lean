@@ -745,4 +745,63 @@ example : ‖∑ _g₁ ∈ (∅ : Finset Unit), (0 : ℂ) -
     (fun _ h ↦ absurd h (Finset.notMem_empty _))
     (fun _ h ↦ absurd h (Finset.notMem_empty _))
 
+example : ((∅ : Finset (Fin 4 → ℤ)).card : ℝ) ≤
+    0 * (1 : ℕ) *
+      (0 * ((3 : ℕ) : ℝ) ^ (1 : ℝ) / (1 : ℕ) ^ 2 +
+        (4 * (0 * (Real.exp 2 + 1) * 1 + 2 * 0 * Real.exp 2) + 0) *
+          ((3 : ℕ) : ℝ) ^ (1 - (1 - 0 : ℝ) / 11)) :=
+  lemma_4_3_large_q_from_h3Ball (Γ₀ := Unit) ∅ (fun _ ↦ 1) 0 9721 3
+    (by norm_num) (by norm_num) isCoprime_one_left
+    (fun _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ _ _ ↦ ∅) 1 (by norm_num) (Real.log 3) 1 1 0 0 0 0 0 0
+    ((Real.le_log_iff_exp_le (by norm_num)).mpr (by
+      have hb := Real.exp_bound (x := (1 : ℝ)) (by norm_num) (n := 4) (by norm_num)
+      have hsum : ∑ m ∈ Finset.range 4, (1 : ℝ) ^ m / (m.factorial : ℝ) = 8 / 3 := by
+        simp [Finset.sum_range_succ, Nat.factorial]; norm_num
+      rw [hsum] at hb
+      linarith [(abs_le.mp hb).2]))
+    (by rw [Real.exp_log (by norm_num)]; norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (fun _ _ _ ↦ ∅) (fun _ _ _ ↦ ∅) (fun _ _ _ _ ↦ 1) (fun _ _ _ _ ↦ 1)
+    (fun _ _ _ _ ↦ 0) (fun _ _ _ _ ↦ 0) (fun _ _ _ ↦ 0) (fun _ _ _ ↦ 0)
+    (fun _ _ _ ↦ 0) (fun _ _ _ ↦ 0)
+    (fun _ _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp)
+    (fun _ _ _ _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ _ _ _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ _ _ _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ _ _ _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ _ _ _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ _ _ _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ _ _ _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ _ _ _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ _ _ _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ _ _ _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ _ _ _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ _ _ _ h ↦ absurd h (Finset.notMem_empty _))
+
+example : (∑ q ∈ Finset.Ico 1 1,
+      ∑ _r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ _β in (-1 / 1)..(1 / 1), ‖(0 : ℂ)‖ ^ 2) +
+    (∑ q ∈ Finset.Ico 1 1,
+      ∑ _r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ _β in (1 / 1)..(1 : ℝ), ‖(0 : ℂ)‖ ^ 2) +
+    (∑ q ∈ Finset.Ico 1 1,
+      ∑ _r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ _β in (-(1 : ℝ))..(-1 / 1), ‖(0 : ℂ)‖ ^ 2) ≤
+      4 * (0 * 0 * 0 * 0) ^ 2 * ((1 : ℕ) : ℝ) * ((1 : ℕ) : ℝ) ^ 4 * (1 / 1) * 0 ^ 2 :=
+  thm_7_1_IQ0_from_prop_7_2 (ι := Unit) 1 1 (fun _ _ _ ↦ 0) (fun _ ↦ 1)
+    (fun _ ↦ ∅) ∅ (fun _ _ _ _ _ ↦ 0) 0 0 0 0 1 1 1 0
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (fun _ h ↦ absurd h (by simp))
+    (fun _ h ↦ absurd h (by simp))
+    (by norm_num)
+    (fun _ h ↦ absurd h (by simp))
+    (fun _ h ↦ absurd h (by simp))
+    (fun _ h ↦ absurd h (by simp))
+    (fun _ h ↦ absurd h (by simp))
+    (fun _ h ↦ absurd h (by simp))
+
 end Papers.arxiv_1205_4416
