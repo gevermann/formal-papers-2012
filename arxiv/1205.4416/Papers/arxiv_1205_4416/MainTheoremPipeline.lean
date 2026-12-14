@@ -820,4 +820,226 @@ theorem euler_major_arc_three_regime_to_MainTheorem {G J_mid J_hi : Type*} (v₀
   · exact thm_7_1_IQ0_from_decay Q₀ R_q B_q C_7 U_7 (N : ℝ) K₀_7 Tdelta1_7
       hC_7 hT_7 hN_pos hK₀_7 hBq hR_int_in hR_int_pos hR_int_neg hdecay hdecay0
 
+/-- **Full Dispersion Circle-Method Pipeline to `MainTheoremStatement`**:
+Composes all three concrete minor-arc dispersion bounds (`thm_7_1_IQ0_from_decay` for $q < Q_0$,
+`dispersion_dyadic_integral_bound` for $Q_0 \le Q < X$, and
+`thm_9_1_incomplete_dyadic_integral_bound` for $X \le Q < M$) with `thm_6_1_major_arc_lower`,
+`singularSeries_euler_rpow_lower`, and `three_regime_circle_method_to_MainTheorem`. -/
+theorem full_dispersion_circle_method_to_MainTheorem {G ι_mid ι_hi ν_hi : Type*}
+    (v₀ : Fin 4 → ℤ)
+    (P₀ : Finset ℕ) (c₀ c_arch α β δ η ε C₂ C₃ : ℝ)
+    (hc₀_pos : 0 < c₀) (hc₀_le : c₀ ≤ 1) (hc_arch : 0 < c_arch)
+    (hη1 : η < 1)
+    (hε0 : 0 < ε) (hε1 : ε < η / 4) (hε2 : ε < (β - 2 * α) / 2)
+    (hC₂ : 0 < C₂) (hC₃ : 0 ≤ C₃)
+    (hdata : descartesForm v₀ = 0 →
+      Int.gcd (v₀ 0) (Int.gcd (v₀ 1) (Int.gcd (v₀ 2) (v₀ 3))) = 1 →
+      ∀ N : ℕ, 1 ≤ N →
+        ∃ (T_arc Rhat : ℝ → ℂ) (R_N M_N singSeries : ℕ → ℝ)
+          (P_n : ℕ → Finset ℕ) (f_n : ℕ → ℕ → ℝ)
+          (Q₀ : ℕ) (R_q : ℕ → ℕ → ℝ → ℂ) (B_q : ℕ → ℝ)
+          (C_7 U_7 K₀_7 Tdelta1_7 : ℝ)
+          (Q_mid : Finset (ℕ × ℕ)) (F_mid : Finset ι_mid)
+          (A_mid B_f_mid C_f_mid a_mid n_mid m_mid : ι_mid → ℤ)
+          (w_mid : ℕ → ℕ → ι_mid → ℝ → ℂ) (B_mid W_max : ℕ → ℕ → ℝ) (L_mid M_a_mid : ℕ)
+          (Q_hi : Finset (ℕ × ℕ)) (U_hi : ℕ → ℕ → Finset ν_hi) (F_hi : Finset ι_hi)
+          (A_hi B_f_hi C_f_hi a_hi : ι_hi → ℤ)
+          (S_hi : ℕ → ℕ → ι_hi → ν_hi → Finset (ℤ × ℤ))
+          (W_hi : ℕ → ℕ → ι_hi → ν_hi → ℝ → ℤ × ℤ → ℂ)
+          (w_hi : ℕ → ℕ → ι_hi → ν_hi → ℝ → ℂ)
+          (B_hi Λ_max : ℕ → ℕ → ℝ) (L_hi M_a_hi : ℕ),
+          1 ≤ Q₀ ∧ 0 ≤ C_7 ∧ 0 ≤ Tdelta1_7 ∧ 0 < K₀_7 ∧
+          (∀ q ∈ Finset.Ico 1 Q₀, K₀_7 / (N : ℝ) ≤ B_q q) ∧
+          (∀ q ∈ Finset.Ico 1 Q₀,
+            ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+            IntervalIntegrable (fun β ↦ ‖R_q q r β‖ ^ 2)
+              MeasureTheory.volume (-K₀_7 / (N : ℝ)) (K₀_7 / (N : ℝ))) ∧
+          (∀ q ∈ Finset.Ico 1 Q₀,
+            ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+            IntervalIntegrable (fun β ↦ ‖R_q q r β‖ ^ 2)
+              MeasureTheory.volume (K₀_7 / (N : ℝ)) (B_q q)) ∧
+          (∀ q ∈ Finset.Ico 1 Q₀,
+            ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+            IntervalIntegrable (fun β ↦ ‖R_q q r β‖ ^ 2)
+              MeasureTheory.volume (-B_q q) (-K₀_7 / (N : ℝ))) ∧
+          (∀ q ∈ Finset.Ico 1 Q₀,
+            ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+            ∀ β ∈ Set.Icc (-B_q q) (B_q q), β ≠ 0 →
+              ‖R_q q r β‖ ≤ C_7 * U_7 ^ 2 * Tdelta1_7 / Real.sqrt (q : ℝ) *
+                min ((N : ℝ) / K₀_7) (1 / |β|)) ∧
+          (∀ q ∈ Finset.Ico 1 Q₀,
+            ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+            ‖R_q q r 0‖ ≤ C_7 * ((N : ℝ) / K₀_7) * U_7 ^ 2 * Tdelta1_7 /
+              Real.sqrt (q : ℝ)) ∧
+          (∀ p ∈ Q_mid, 1 ≤ p.1 ∧ 1 ≤ p.2 ∧ Nat.Coprime p.1 p.2) ∧
+          (∀ p ∈ Q_mid, 0 ≤ B_mid p.1 p.2) ∧
+          (∀ p ∈ Q_mid, 0 ≤ W_max p.1 p.2) ∧
+          (∀ p ∈ Q_mid, ∀ β ∈ Set.Icc (-B_mid p.1 p.2) (B_mid p.1 p.2),
+            ∀ f ∈ F_mid, ‖w_mid p.1 p.2 f β‖ ≤ W_max p.1 p.2) ∧
+          (∀ f ∈ F_mid, ∀ f' ∈ F_mid, (a_mid f' - a_mid f).natAbs ≤ L_mid) ∧
+          (∀ a₀ : ℤ, (F_mid.filter (fun f ↦ a_mid f = a₀)).card ≤ M_a_mid) ∧
+          (∀ p ∈ Q_mid,
+            IntervalIntegrable
+              (fun β ↦ ∑ r ∈ (Finset.range (p.1 * p.2)).filter
+                  (fun r ↦ Nat.Coprime r (p.1 * p.2)),
+                ‖∑ f ∈ F_mid, w_mid p.1 p.2 f β *
+                  expSumQuad (A_mid f) (B_f_mid f) (C_f_mid f) p.1
+                    ((r : ℤ) * (p.2 : ℤ)) (n_mid f) (m_mid f) *
+                  addCharMod (p.1 * p.2) (-(r : ℤ) * a_mid f)‖ ^ 2)
+              MeasureTheory.volume (-B_mid p.1 p.2) (B_mid p.1 p.2)) ∧
+          (∀ p ∈ Q_hi, 1 ≤ p.1 ∧ 1 ≤ p.2 ∧ Nat.Coprime p.1 p.2) ∧
+          (∀ p ∈ Q_hi, 0 ≤ B_hi p.1 p.2) ∧
+          (∀ p ∈ Q_hi, 0 ≤ Λ_max p.1 p.2) ∧
+          (∀ p ∈ Q_hi, ∀ β ∈ Set.Icc (-B_hi p.1 p.2) (B_hi p.1 p.2),
+            ∀ u ∈ U_hi p.1 p.2, ∀ f ∈ F_hi, ∀ n m : ℕ, n < p.1 → m < p.1 →
+              ‖w_hi p.1 p.2 f u β * ∑ xy ∈ S_hi p.1 p.2 f u,
+                W_hi p.1 p.2 f u β xy *
+                  addCharMod p.1 (-((n : ℤ) * xy.1) - (m : ℤ) * xy.2)‖ ≤
+                Λ_max p.1 p.2) ∧
+          (∀ f ∈ F_hi, ∀ f' ∈ F_hi, (a_hi f' - a_hi f).natAbs ≤ L_hi) ∧
+          (∀ a₀ : ℤ, (F_hi.filter (fun f ↦ a_hi f = a₀)).card ≤ M_a_hi) ∧
+          (∀ p ∈ Q_hi,
+            IntervalIntegrable
+              (fun β ↦ ∑ r ∈ (Finset.range (p.1 * p.2)).filter
+                  (fun r ↦ Nat.Coprime r (p.1 * p.2)),
+                ‖∑ u ∈ U_hi p.1 p.2, ∑ f ∈ F_hi,
+                  w_hi p.1 p.2 f u β * addCharMod (p.1 * p.2) (-(r : ℤ) * a_hi f) *
+                    ∑ xy ∈ S_hi p.1 p.2 f u, W_hi p.1 p.2 f u β xy *
+                      addCharMod p.1 ((r : ℤ) * (p.2 : ℤ) *
+                        (A_hi f * xy.1 ^ 2 + 2 * B_f_hi f * xy.1 * xy.2 +
+                          C_f_hi f * xy.2 ^ 2))‖ ^ 2)
+              MeasureTheory.volume (-B_hi p.1 p.2) (B_hi p.1 p.2)) ∧
+          (∀ n : ℕ, R_N n ≠ 0 → (n : ℤ) ∈ gasketCurvatures v₀) ∧
+          (∀ n : ℕ, n < N + 1 →
+            IntervalIntegrable (fun θ ↦ T_arc θ * Rhat θ *
+              Complex.exp (-2 * Real.pi * Complex.I * (n : ℤ) * θ))
+              MeasureTheory.volume 0 1) ∧
+          (∀ n : ℕ, n < N + 1 →
+            IntervalIntegrable (fun θ ↦ (1 - T_arc θ) * Rhat θ *
+              Complex.exp (-2 * Real.pi * Complex.I * (n : ℤ) * θ))
+              MeasureTheory.volume 0 1) ∧
+          IntervalIntegrable (fun θ ↦ ‖(1 - T_arc θ) * Rhat θ‖ ^ 2)
+            MeasureTheory.volume 0 1 ∧
+          (∀ n ∈ Finset.Ioc (N / 2) N, (n : ℤ) ∈ admissibleCurvatures v₀ →
+            singSeries n = ∏ p ∈ P_n n, f_n n p ∧
+            (∀ p ∈ P_n n, 2 ≤ p) ∧
+            (∀ p ∈ P_n n ∩ P₀, c₀ ≤ f_n n p) ∧
+            (∀ p ∈ P_n n \ P₀, p ∈ n.primeFactors → 1 - 1 / (p : ℝ) ≤ f_n n p) ∧
+            (∀ p ∈ P_n n \ P₀, p ∉ n.primeFactors → 1 - 1 / ((p : ℝ) ^ 2) ≤ f_n n p)) ∧
+          (∀ n ∈ Finset.Ioc (N / 2) N, (n : ℤ) ∈ admissibleCurvatures v₀ →
+            ∃ (F : Finset G) (G₀ : ℕ → Type*) (_ : ∀ q, Fintype (G₀ q))
+              (_ : ∀ q, DecidableEq (G₀ q))
+              (coset : ∀ q, G → G₀ q) (phase : ∀ q, G₀ q → ℤ) (idx : ℕ → ℕ)
+              (val : G → ℝ) (K₀ E_coset : ℝ),
+              0 < K₀ ∧ 0 ≤ E_coset ∧
+              (∀ q, 1 ≤ q → q < Q₀ → Fintype.card (G₀ q) ≤ q ^ 2) ∧
+              (∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q,
+                ‖∑ γ ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+                    ((hatFuncFT (K₀ / (N : ℝ) * val γ) : ℝ) : ℂ) -
+                  (1 / (idx q : ℂ)) * ∑ γ ∈ F,
+                    ((hatFuncFT (K₀ / (N : ℝ) * val γ) : ℝ) : ℂ)‖ ≤ E_coset) ∧
+              singSeries n ≤ (singularSeriesTrunc Q₀ G₀ phase idx).re ∧
+              (Q₀ : ℝ) ^ 4 * (K₀ / (N : ℝ) * E_coset) ≤
+                (1 / 2 : ℝ) * singSeries n * archimedeanWeight F val (N : ℝ) K₀ ∧
+              c_arch * ((N : ℝ) / K₀) * (N : ℝ) ^ (δ - 1) ≤
+                ((F.filter (fun γ ↦ |val γ| < (N : ℝ) / (2 * K₀))).card : ℝ) ∧
+              (∑ q ∈ Finset.Ico 1 Q₀,
+                ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+                ∑ γ ∈ F,
+                  Complex.exp (2 * Real.pi * Complex.I *
+                    (((r : ℤ) * phase q (coset q γ) : ℤ) : ℝ) / (q : ℝ)) *
+                  ∫ β in (-K₀ / (N : ℝ))..(K₀ / (N : ℝ)),
+                    (hatFunc ((N : ℝ) / K₀ * β) : ℂ) *
+                      Complex.exp (2 * Real.pi * Complex.I * β * val γ)).re ≤ M_N n) ∧
+          (open scoped Classical in
+          ∑ n ∈ (Finset.Ioc (N / 2) N).filter (fun n : ℕ ↦ (n : ℤ) ∈ admissibleCurvatures v₀),
+            |M_N n - (majorArcTerm T_arc Rhat n).re| ≤
+              C₂ * (N : ℝ) ^ δ * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β) ∧
+          (∫ θ in (0 : ℝ)..1, ‖1 - T_arc θ‖ ^ 2 * ‖Rhat θ‖ ^ 2 ≤
+            ((∑ q ∈ Finset.Ico 1 Q₀,
+                ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+                  ∫ β in (-K₀_7 / (N : ℝ))..(K₀_7 / (N : ℝ)), ‖R_q q r β‖ ^ 2) +
+              (∑ q ∈ Finset.Ico 1 Q₀,
+                ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+                  ∫ β in (K₀_7 / (N : ℝ))..(B_q q), ‖R_q q r β‖ ^ 2) +
+              (∑ q ∈ Finset.Ico 1 Q₀,
+                ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+                  ∫ β in (-B_q q)..(-K₀_7 / (N : ℝ)), ‖R_q q r β‖ ^ 2)) +
+              (∑ p ∈ Q_mid, ∫ β in (-B_mid p.1 p.2)..(B_mid p.1 p.2),
+                ∑ r ∈ (Finset.range (p.1 * p.2)).filter
+                    (fun r ↦ Nat.Coprime r (p.1 * p.2)),
+                  ‖∑ f ∈ F_mid, w_mid p.1 p.2 f β *
+                    expSumQuad (A_mid f) (B_f_mid f) (C_f_mid f) p.1
+                      ((r : ℤ) * (p.2 : ℤ)) (n_mid f) (m_mid f) *
+                    addCharMod (p.1 * p.2) (-(r : ℤ) * a_mid f)‖ ^ 2) +
+              (∑ p ∈ Q_hi, ∫ β in (-B_hi p.1 p.2)..(B_hi p.1 p.2),
+                ∑ r ∈ (Finset.range (p.1 * p.2)).filter
+                    (fun r ↦ Nat.Coprime r (p.1 * p.2)),
+                  ‖∑ u ∈ U_hi p.1 p.2, ∑ f ∈ F_hi,
+                    w_hi p.1 p.2 f u β * addCharMod (p.1 * p.2) (-(r : ℤ) * a_hi f) *
+                      ∑ xy ∈ S_hi p.1 p.2 f u, W_hi p.1 p.2 f u β xy *
+                        addCharMod p.1 ((r : ℤ) * (p.2 : ℤ) *
+                          (A_hi f * xy.1 ^ 2 + 2 * B_f_hi f * xy.1 * xy.2 +
+                            C_f_hi f * xy.2 ^ 2))‖ ^ 2)) ∧
+          (4 * C_7 ^ 2 * (Q₀ : ℝ) * U_7 ^ 4 * ((N : ℝ) / K₀_7) * Tdelta1_7 ^ 2 +
+              (∑ p ∈ Q_mid, 2 * B_mid p.1 p.2 * W_max p.1 p.2 ^ 2 * (F_mid.card : ℝ) *
+                (M_a_mid : ℝ) * (p.1 : ℝ) *
+                ((p.2 : ℝ) + 2 * (p.2.divisors.card : ℝ) * (L_mid : ℝ))) +
+              (∑ p ∈ Q_hi, 2 * B_hi p.1 p.2 * ((U_hi p.1 p.2).card : ℝ) ^ 2 *
+                Λ_max p.1 p.2 ^ 2 * (F_hi.card : ℝ) * (M_a_hi : ℝ) * (p.1 : ℝ) ^ 5 *
+                ((p.2 : ℝ) + 2 * (p.2.divisors.card : ℝ) * (L_hi : ℝ))) ≤
+            C₃ * ((N + 1 : ℕ) : ℝ) * (N : ℝ) ^ (2 * (δ - 1)) * ((N + 1 : ℕ) : ℝ) ^ (-η)) ∧
+          (∑ n ∈ Finset.range (N + 1), |R_N n - (fourierCoeffUnit Rhat n).re| ≤
+            C₂ * (N : ℝ) ^ δ * ((N : ℝ) ^ α) ^ 2 / (N : ℝ) ^ β)) :
+    MainTheoremStatement v₀ := by
+  refine euler_major_arc_three_regime_to_MainTheorem
+    (G := G) (J_mid := Unit) (J_hi := Unit)
+    v₀ P₀ c₀ c_arch α β δ η ε C₂ C₃
+    hc₀_pos hc₀_le hc_arch hη1 hε0 hε1 hε2 hC₂ hC₃ fun hdesc hprim N hN ↦ ?_
+  obtain ⟨T_arc, Rhat, R_N, M_N, singSeries, P_n, f_n, Q₀, R_q, B_q, C_7, U_7, K₀_7, Tdelta1_7,
+    Q_mid, F_mid, A_mid, B_f_mid, C_f_mid, a_mid, n_mid, m_mid, w_mid, B_mid, W_max,
+    L_mid, M_a_mid, Q_hi, U_hi, F_hi, A_hi, B_f_hi, C_f_hi, a_hi, S_hi, W_hi, w_hi,
+    B_hi, Λ_max, L_hi, M_a_hi,
+    hQ₀, hC_7, hT_7, hK₀_7, hBq, hR_int_in, hR_int_pos, hR_int_neg, hdecay, hdecay0,
+    hQ_mid, hB_mid, hW_nn, hW, hdiff_mid, hmult_mid, hint_mid,
+    hQ_hi, hB_hi, hΛ_nn, hΛ, hdiff_hi, hmult_hi, hint_hi,
+    hGasket, hM_int, hE_int, hE_sq, hSingData, hMajData, hM_l1, hL2_split, htot, hRN_l1⟩ :=
+    hdata hdesc hprim N hN
+  let I_mid_val : ℝ :=
+    ∑ p ∈ Q_mid, ∫ β in (-B_mid p.1 p.2)..(B_mid p.1 p.2),
+      ∑ r ∈ (Finset.range (p.1 * p.2)).filter (fun r ↦ Nat.Coprime r (p.1 * p.2)),
+        ‖∑ f ∈ F_mid, w_mid p.1 p.2 f β *
+          expSumQuad (A_mid f) (B_f_mid f) (C_f_mid f) p.1
+            ((r : ℤ) * (p.2 : ℤ)) (n_mid f) (m_mid f) *
+          addCharMod (p.1 * p.2) (-(r : ℤ) * a_mid f)‖ ^ 2
+  let B_mid_val : ℝ :=
+    ∑ p ∈ Q_mid, 2 * B_mid p.1 p.2 * W_max p.1 p.2 ^ 2 * (F_mid.card : ℝ) *
+      (M_a_mid : ℝ) * (p.1 : ℝ) * ((p.2 : ℝ) + 2 * (p.2.divisors.card : ℝ) * (L_mid : ℝ))
+  let I_hi_val : ℝ :=
+    ∑ p ∈ Q_hi, ∫ β in (-B_hi p.1 p.2)..(B_hi p.1 p.2),
+      ∑ r ∈ (Finset.range (p.1 * p.2)).filter (fun r ↦ Nat.Coprime r (p.1 * p.2)),
+        ‖∑ u ∈ U_hi p.1 p.2, ∑ f ∈ F_hi,
+          w_hi p.1 p.2 f u β * addCharMod (p.1 * p.2) (-(r : ℤ) * a_hi f) *
+            ∑ xy ∈ S_hi p.1 p.2 f u, W_hi p.1 p.2 f u β xy *
+              addCharMod p.1 ((r : ℤ) * (p.2 : ℤ) *
+                (A_hi f * xy.1 ^ 2 + 2 * B_f_hi f * xy.1 * xy.2 +
+                  C_f_hi f * xy.2 ^ 2))‖ ^ 2
+  let B_hi_val : ℝ :=
+    ∑ p ∈ Q_hi, 2 * B_hi p.1 p.2 * ((U_hi p.1 p.2).card : ℝ) ^ 2 * Λ_max p.1 p.2 ^ 2 *
+      (F_hi.card : ℝ) * (M_a_hi : ℝ) * (p.1 : ℝ) ^ 5 *
+      ((p.2 : ℝ) + 2 * (p.2.divisors.card : ℝ) * (L_hi : ℝ))
+  refine ⟨T_arc, Rhat, R_N, M_N, singSeries, P_n, f_n, Q₀, R_q, B_q, C_7, U_7, K₀_7, Tdelta1_7,
+    {Unit.unit}, {Unit.unit}, fun _ ↦ I_mid_val, fun _ ↦ I_hi_val,
+    fun _ ↦ B_mid_val, fun _ ↦ B_hi_val,
+    hQ₀, hC_7, hT_7, hK₀_7, hBq, hR_int_in, hR_int_pos, hR_int_neg, hdecay, hdecay0,
+    hGasket, hM_int, hE_int, hE_sq, hSingData, hMajData, hM_l1, ?_, ?_, ?_, ?_, hRN_l1⟩
+  · simpa [I_mid_val, I_hi_val] using hL2_split
+  · intro j hj
+    exact dispersion_dyadic_integral_bound Q_mid F_mid A_mid B_f_mid C_f_mid a_mid n_mid m_mid
+      w_mid B_mid W_max L_mid M_a_mid hQ_mid hB_mid hW_nn hW hdiff_mid hmult_mid hint_mid
+  · intro j hj
+    exact thm_9_1_incomplete_dyadic_integral_bound Q_hi U_hi F_hi A_hi B_f_hi C_f_hi a_hi
+      S_hi W_hi w_hi B_hi Λ_max L_hi M_a_hi hQ_hi hB_hi hΛ_nn hΛ hdiff_hi hmult_hi hint_hi
+  · simpa [B_mid_val, B_hi_val] using htot
+
 end Papers.arxiv_1205_4416
