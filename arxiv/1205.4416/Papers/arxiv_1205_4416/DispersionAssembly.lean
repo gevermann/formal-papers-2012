@@ -424,4 +424,85 @@ theorem thm_9_1_incomplete_dispersion {ι ν : Type*} (U_set : Finset ν) (F : F
         dsimp only [D_bound, O_bound]
         ring
 
+/-- **Section 7 Small-$q$ Decay-to-$L^2$ Assembly (`thm:IQ0`, `Apoll19.tex:3905-3995`)**:
+Derives the full small-$q$ minor-arc $L^2$ bound `thm_7_1_IQ0_full` directly from the
+combined inner-and-tail decay hypothesis
+$$\|R(q, r, \beta)\| \le \frac{C U^2 T^{\delta - 1}}{\sqrt{q}}
+  \min\!\left(\frac{N}{K_0}, \frac{1}{|\beta|}\right)$$
+on $[-B(q), B(q)]$. -/
+theorem thm_7_1_IQ0_from_decay (Q₀ : ℕ) (R : ℕ → ℕ → ℝ → ℂ) (B : ℕ → ℝ)
+    (C U N K₀ Tdelta1 : ℝ)
+    (hC : 0 ≤ C) (hT : 0 ≤ Tdelta1)
+    (hN : 0 < N) (hK₀ : 0 < K₀)
+    (hB : ∀ q ∈ Finset.Ico 1 Q₀, K₀ / N ≤ B q)
+    (hR_int_in : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      IntervalIntegrable (fun β ↦ ‖R q r β‖ ^ 2) MeasureTheory.volume (-K₀ / N) (K₀ / N))
+    (hR_int_pos : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      IntervalIntegrable (fun β ↦ ‖R q r β‖ ^ 2) MeasureTheory.volume (K₀ / N) (B q))
+    (hR_int_neg : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      IntervalIntegrable (fun β ↦ ‖R q r β‖ ^ 2) MeasureTheory.volume (-B q) (-K₀ / N))
+    (hdecay : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ∀ β ∈ Set.Icc (-B q) (B q), β ≠ 0 →
+        ‖R q r β‖ ≤ C * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ) * min (N / K₀) (1 / |β|))
+    (hdecay0 : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ‖R q r 0‖ ≤ C * (N / K₀) * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ)) :
+    (∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (-K₀ / N)..(K₀ / N), ‖R q r β‖ ^ 2) +
+    (∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (K₀ / N)..(B q), ‖R q r β‖ ^ 2) +
+    (∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (-B q)..(-K₀ / N), ‖R q r β‖ ^ 2) ≤
+      4 * C ^ 2 * (Q₀ : ℝ) * U ^ 4 * (N / K₀) * Tdelta1 ^ 2 := by
+  refine thm_7_1_IQ0_full Q₀ R B C U N K₀ Tdelta1 hN hK₀ hB
+    hR_int_in hR_int_pos hR_int_neg ?_ ?_ ?_
+  · intro q hq r hr β hβ
+    by_cases h0 : β = 0
+    · subst h0; exact hdecay0 q hq r hr
+    · have hBq : K₀ / N ≤ B q := hB q hq
+      have hkn : -K₀ / N = -(K₀ / N) := by ring
+      have hβ_sub : β ∈ Set.Icc (-B q) (B q) :=
+        ⟨by linarith [hβ.1, hkn], by linarith [hβ.2]⟩
+      have hd := hdecay q hq r hr β hβ_sub h0
+      have hmin : min (N / K₀) (1 / |β|) ≤ N / K₀ := min_le_left _ _
+      have hpre : 0 ≤ C * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ) := by positivity
+      calc ‖R q r β‖
+          ≤ C * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ) * min (N / K₀) (1 / |β|) := hd
+        _ ≤ C * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ) * (N / K₀) :=
+            mul_le_mul_of_nonneg_left hmin hpre
+        _ = C * (N / K₀) * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ) := by ring
+  · intro q hq r hr β hβ
+    have hβ_pos : 0 < β := lt_of_lt_of_le (by positivity) hβ.1
+    have hkn : 0 ≤ K₀ / N := by positivity
+    have hβ_sub : β ∈ Set.Icc (-B q) (B q) :=
+      ⟨by linarith [hB q hq, hβ.1], hβ.2⟩
+    have hd := hdecay q hq r hr β hβ_sub hβ_pos.ne'
+    have hmin : min (N / K₀) (1 / |β|) ≤ 1 / β := by
+      rw [abs_of_pos hβ_pos]
+      exact min_le_right _ _
+    have hpre : 0 ≤ C * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ) := by positivity
+    calc ‖R q r β‖
+        ≤ C * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ) * min (N / K₀) (1 / |β|) := hd
+      _ ≤ C * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ) * (1 / β) :=
+          mul_le_mul_of_nonneg_left hmin hpre
+      _ = C * U ^ 2 * Tdelta1 / (Real.sqrt (q : ℝ) * β) := by ring
+  · intro q hq r hr β hβ
+    have hkn : -K₀ / N = -(K₀ / N) := by ring
+    have hβ_neg : β < 0 := by linarith [hβ.2, hkn, show (0 : ℝ) < K₀ / N by positivity]
+    have hB_pos : 0 ≤ B q := le_trans (by positivity) (hB q hq)
+    have hβ_sub : β ∈ Set.Icc (-B q) (B q) :=
+      ⟨hβ.1, by linarith [hB_pos, hβ_neg]⟩
+    have hd := hdecay q hq r hr β hβ_sub hβ_neg.ne
+    have hmin : min (N / K₀) (1 / |β|) ≤ 1 / (-β) := by
+      rw [abs_of_neg hβ_neg]
+      exact min_le_right _ _
+    have hpre : 0 ≤ C * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ) := by positivity
+    calc ‖R q r β‖
+        ≤ C * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ) * min (N / K₀) (1 / |β|) := hd
+      _ ≤ C * U ^ 2 * Tdelta1 / Real.sqrt (q : ℝ) * (1 / (-β)) :=
+          mul_le_mul_of_nonneg_left hmin hpre
+      _ = C * U ^ 2 * Tdelta1 / (Real.sqrt (q : ℝ) * (-β)) := by ring
+
 end Papers.arxiv_1205_4416
