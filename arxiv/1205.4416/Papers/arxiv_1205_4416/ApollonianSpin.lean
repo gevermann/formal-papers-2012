@@ -448,4 +448,216 @@ theorem apollonianSpinCayleySet_image_eq_varjuCayleySet (q : ℕ) :
     Subtype.ext (sl2GaussianMod_gen3 q)
   simp [apollonianSpinCayleySet, varjuCayleySet, h1, h2, h3]
 
+theorem sl2NormSq_apollonianSpinGen1 :
+    sl2NormSq (sl2GaussianToComplex apollonianSpinGen1) = 18 := by
+  rw [sl2NormSq_sl2GaussianToComplex]
+  simp [apollonianSpinGen1]
+  norm_num
+
+theorem sl2NormSq_apollonianSpinGen2 :
+    sl2NormSq (sl2GaussianToComplex apollonianSpinGen2) = 3 := by
+  rw [sl2NormSq_sl2GaussianToComplex]
+  simp [apollonianSpinGen2]
+  norm_num
+
+theorem sl2NormSq_apollonianSpinGen3 :
+    sl2NormSq (sl2GaussianToComplex apollonianSpinGen3) = 27 := by
+  rw [sl2NormSq_sl2GaussianToComplex]
+  simp [apollonianSpinGen3]
+  norm_num
+
+/-- Every generator in `apollonianSpinCayleySet` moves the hyperbolic basepoint `j` by at most
+`Real.log 27`. -/
+theorem apollonianSpinCayleySet_h3Dist_le :
+    ∀ s ∈ apollonianSpinCayleySet,
+      h3Dist (h3Act (sl2GaussianToComplex s.1) h3Basepoint) h3Basepoint ≤ Real.log 27 := by
+  intro s hs
+  have hnorm_le : sl2NormSq (sl2GaussianToComplex s.1) ≤ 27 := by
+    simp only [apollonianSpinCayleySet, Finset.mem_insert, Finset.mem_singleton] at hs
+    rcases hs with rfl | rfl | rfl | rfl | rfl | rfl
+    · rw [sl2NormSq_apollonianSpinGen1]; norm_num
+    · rw [sl2NormSq_apollonianSpinGen2]; norm_num
+    · rw [sl2NormSq_apollonianSpinGen3]
+    · change sl2NormSq (sl2GaussianToComplex apollonianSpinGen1⁻¹) ≤ 27
+      rw [map_inv, sl2NormSq_inv, sl2NormSq_apollonianSpinGen1]; norm_num
+    · change sl2NormSq (sl2GaussianToComplex apollonianSpinGen2⁻¹) ≤ 27
+      rw [map_inv, sl2NormSq_inv, sl2NormSq_apollonianSpinGen2]; norm_num
+    · change sl2NormSq (sl2GaussianToComplex apollonianSpinGen3⁻¹) ≤ 27
+      rw [map_inv, sl2NormSq_inv, sl2NormSq_apollonianSpinGen3]
+  exact h3Dist_basepoint_le_of_sl2NormSq_le _
+    (hnorm_le.trans_eq (Real.exp_log (by norm_num : (0 : ℝ) < 27)).symm)
+
+/-- Positive word product in `{γ₁, γ₂} ⊂ apollonianSpinGroup` indexed by `List Bool`. -/
+@[expose] def apollonianWord : List Bool → Matrix.SpecialLinearGroup (Fin 2) GaussianInt
+  | [] => 1
+  | false :: t => apollonianSpinGen1 * apollonianWord t
+  | true :: t => apollonianSpinGen2 * apollonianWord t
+
+theorem apollonianWord_mem_apollonianSpinGroup :
+    ∀ l : List Bool, apollonianWord l ∈ apollonianSpinGroup
+  | [] => apollonianSpinGroup.one_mem
+  | false :: t => apollonianSpinGroup.mul_mem
+      (Subgroup.subset_closure (Or.inl rfl)) (apollonianWord_mem_apollonianSpinGroup t)
+  | true :: t => apollonianSpinGroup.mul_mem
+      (Subgroup.subset_closure (Or.inr (Or.inl rfl))) (apollonianWord_mem_apollonianSpinGroup t)
+
+private lemma apollonianWord_pos_vec :
+    ∀ l : List Bool,
+      0 < (((apollonianWord l).1 *ᵥ ![1, 1]) 0).re ∧
+      0 < (((apollonianWord l).1 *ᵥ ![1, 1]) 1).re
+  | [] => by
+    simp [apollonianWord]
+  | false :: t => by
+    obtain ⟨h0, h1⟩ := apollonianWord_pos_vec t
+    have hv0 : (((apollonianWord (false :: t)).1 *ᵥ ![1, 1]) 0).re =
+        (((apollonianWord t).1 *ᵥ ![1, 1]) 0).re +
+          4 * (((apollonianWord t).1 *ᵥ ![1, 1]) 1).re := by
+      simp only [apollonianWord, SpecialLinearGroup.coe_mul, ← Matrix.mulVec_mulVec]
+      simp [apollonianSpinGen1, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+    have hv1 : (((apollonianWord (false :: t)).1 *ᵥ ![1, 1]) 1).re =
+        (((apollonianWord t).1 *ᵥ ![1, 1]) 1).re := by
+      simp only [apollonianWord, SpecialLinearGroup.coe_mul, ← Matrix.mulVec_mulVec]
+      simp [apollonianSpinGen1, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+    rw [hv0, hv1]
+    exact ⟨by omega, h1⟩
+  | true :: t => by
+    obtain ⟨h0, h1⟩ := apollonianWord_pos_vec t
+    have hv0 : (((apollonianWord (true :: t)).1 *ᵥ ![1, 1]) 0).re =
+        (((apollonianWord t).1 *ᵥ ![1, 1]) 0).re := by
+      simp only [apollonianWord, SpecialLinearGroup.coe_mul, ← Matrix.mulVec_mulVec]
+      simp [apollonianSpinGen2, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+    have hv1 : (((apollonianWord (true :: t)).1 *ᵥ ![1, 1]) 1).re =
+        (((apollonianWord t).1 *ᵥ ![1, 1]) 0).re +
+          (((apollonianWord t).1 *ᵥ ![1, 1]) 1).re := by
+      simp only [apollonianWord, SpecialLinearGroup.coe_mul, ← Matrix.mulVec_mulVec]
+      simp [apollonianSpinGen2, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+    rw [hv0, hv1]
+    exact ⟨h0, by omega⟩
+
+private lemma apollonianWord_false_gt (t : List Bool) :
+    (((apollonianWord (false :: t)).1 *ᵥ ![1, 1]) 1).re <
+      (((apollonianWord (false :: t)).1 *ᵥ ![1, 1]) 0).re := by
+  obtain ⟨h0, h1⟩ := apollonianWord_pos_vec t
+  have hv0 : (((apollonianWord (false :: t)).1 *ᵥ ![1, 1]) 0).re =
+      (((apollonianWord t).1 *ᵥ ![1, 1]) 0).re +
+        4 * (((apollonianWord t).1 *ᵥ ![1, 1]) 1).re := by
+    simp only [apollonianWord, SpecialLinearGroup.coe_mul, ← Matrix.mulVec_mulVec]
+    simp [apollonianSpinGen1, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  have hv1 : (((apollonianWord (false :: t)).1 *ᵥ ![1, 1]) 1).re =
+      (((apollonianWord t).1 *ᵥ ![1, 1]) 1).re := by
+    simp only [apollonianWord, SpecialLinearGroup.coe_mul, ← Matrix.mulVec_mulVec]
+    simp [apollonianSpinGen1, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  omega
+
+private lemma apollonianWord_true_gt (t : List Bool) :
+    (((apollonianWord (true :: t)).1 *ᵥ ![1, 1]) 0).re <
+      (((apollonianWord (true :: t)).1 *ᵥ ![1, 1]) 1).re := by
+  obtain ⟨h0, h1⟩ := apollonianWord_pos_vec t
+  have hv0 : (((apollonianWord (true :: t)).1 *ᵥ ![1, 1]) 0).re =
+      (((apollonianWord t).1 *ᵥ ![1, 1]) 0).re := by
+    simp only [apollonianWord, SpecialLinearGroup.coe_mul, ← Matrix.mulVec_mulVec]
+    simp [apollonianSpinGen2, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  have hv1 : (((apollonianWord (true :: t)).1 *ᵥ ![1, 1]) 1).re =
+      (((apollonianWord t).1 *ᵥ ![1, 1]) 0).re +
+        (((apollonianWord t).1 *ᵥ ![1, 1]) 1).re := by
+    simp only [apollonianWord, SpecialLinearGroup.coe_mul, ← Matrix.mulVec_mulVec]
+    simp [apollonianSpinGen2, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  omega
+
+/-- **Positive Ping-Pong Injectivity**: distinct `List Bool` words in `{γ₁, γ₂}` define
+distinct matrices in `apollonianSpinGroup`. -/
+theorem apollonianWord_injective : Function.Injective apollonianWord := by
+  intro l₁
+  induction l₁ with
+  | nil =>
+    intro l₂ h
+    cases l₂ with
+    | nil => rfl
+    | cons b t =>
+      cases b with
+      | false =>
+        have hgt := apollonianWord_false_gt t
+        rw [← h] at hgt
+        simp [apollonianWord] at hgt
+      | true =>
+        have hgt := apollonianWord_true_gt t
+        rw [← h] at hgt
+        simp [apollonianWord] at hgt
+  | cons b₁ t₁ ih =>
+    intro l₂ h
+    cases l₂ with
+    | nil =>
+      cases b₁ with
+      | false =>
+        have hgt := apollonianWord_false_gt t₁
+        rw [h] at hgt
+        simp [apollonianWord] at hgt
+      | true =>
+        have hgt := apollonianWord_true_gt t₁
+        rw [h] at hgt
+        simp [apollonianWord] at hgt
+    | cons b₂ t₂ =>
+      cases b₁ <;> cases b₂
+      · simp only [apollonianWord] at h
+        exact congr_arg (false :: ·) (ih (mul_left_cancel h))
+      · exfalso
+        have h1 := apollonianWord_false_gt t₁
+        have h2 := apollonianWord_true_gt t₂
+        rw [h] at h1
+        omega
+      · exfalso
+        have h1 := apollonianWord_true_gt t₁
+        have h2 := apollonianWord_false_gt t₂
+        rw [h] at h1
+        omega
+      · simp only [apollonianWord] at h
+        exact congr_arg (true :: ·) (ih (mul_left_cancel h))
+
+theorem apollonianWord_h3Dist_le :
+    ∀ l : List Bool,
+      h3Dist (h3Act (sl2GaussianToComplex (apollonianWord l)) h3Basepoint) h3Basepoint ≤
+        (l.length : ℝ) * Real.log 18
+  | [] => by simp [apollonianWord, h3Act_one, h3Dist_self]
+  | false :: t => by
+    have h1 : h3Dist (h3Act (sl2GaussianToComplex apollonianSpinGen1) h3Basepoint) h3Basepoint ≤
+        Real.log 18 :=
+      h3Dist_basepoint_le_of_sl2NormSq_le _
+        (by rw [sl2NormSq_apollonianSpinGen1, Real.exp_log (by norm_num : (0 : ℝ) < 18)])
+    have h2 := apollonianWord_h3Dist_le t
+    have htri := h3Dist_basepoint_mul_le (sl2GaussianToComplex apollonianSpinGen1)
+      (sl2GaussianToComplex (apollonianWord t))
+    simp only [apollonianWord, map_mul, List.length_cons, Nat.cast_add, Nat.cast_one]
+    linarith
+  | true :: t => by
+    have h1 : h3Dist (h3Act (sl2GaussianToComplex apollonianSpinGen2) h3Basepoint) h3Basepoint ≤
+        Real.log 18 :=
+      h3Dist_basepoint_le_of_sl2NormSq_le _
+        (by rw [sl2NormSq_apollonianSpinGen2, Real.exp_log (by norm_num : (0 : ℝ) < 18)]; norm_num)
+    have h2 := apollonianWord_h3Dist_le t
+    have htri := h3Dist_basepoint_mul_le (sl2GaussianToComplex apollonianSpinGen2)
+      (sl2GaussianToComplex (apollonianWord t))
+    simp only [apollonianWord, map_mul, List.length_cons, Nat.cast_add, Nat.cast_one]
+    linarith
+
+/-- **Unconditional Exponential Growth of `apollonianSpinBall`**:
+for every `L : ℕ`, the hyperbolic ball of radius `L * Real.log 18` in `apollonianSpinGroup`
+contains at least `2 ^ L` distinct elements (proving critical exponent
+`δ ≥ Real.log 2 / Real.log 18 > 0`). -/
+theorem apollonianSpinBall_card_ge_two_pow (L : ℕ) :
+    2 ^ L ≤ (apollonianSpinBall ((L : ℝ) * Real.log 18)).card := by
+  let f : (Fin L → Bool) → Matrix.SpecialLinearGroup (Fin 2) GaussianInt :=
+    fun w ↦ apollonianWord (List.ofFn w)
+  have hf_inj : Function.Injective f := fun w₁ w₂ h ↦
+    List.ofFn_injective (apollonianWord_injective h)
+  have hsub : Finset.univ.image f ⊆ apollonianSpinBall ((L : ℝ) * Real.log 18) := by
+    intro g hg
+    obtain ⟨w, _, rfl⟩ := Finset.mem_image.mp hg
+    rw [mem_apollonianSpinBall]
+    refine ⟨?_, apollonianWord_mem_apollonianSpinGroup _⟩
+    have hdist := apollonianWord_h3Dist_le (List.ofFn w)
+    simpa [List.length_ofFn] using hdist
+  calc 2 ^ L = (Finset.univ : Finset (Fin L → Bool)).card := by simp
+    _ = (Finset.univ.image f).card := (Finset.card_image_of_injective _ hf_inj).symm
+    _ ≤ (apollonianSpinBall ((L : ℝ) * Real.log 18)).card := Finset.card_le_card hsub
+
 end Papers.arxiv_1205_4416
