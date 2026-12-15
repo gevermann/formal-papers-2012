@@ -989,4 +989,460 @@ theorem apollonianSpinCongCriticalExponent_eq (q : ℕ) [Finite (varjuGammaBar q
   rw [hset]
   rfl
 
+private lemma gaussianBox_card_le (X : ℝ) (hX : 0 ≤ X) :
+    let B : ℕ := Nat.ceil (Real.sqrt X)
+    let I : Finset ℤ := Finset.Icc (-(B : ℤ)) (B : ℤ)
+    (((I ×ˢ I).card : ℝ)) ≤ 15 * (X + 1) := by
+  intro B I
+  have hcard_I : I.card = 2 * B + 1 := by
+    simp only [I, Int.card_Icc]; omega
+  have hcard : (I ×ˢ I).card = (2 * B + 1) ^ 2 := by
+    rw [Finset.card_product, hcard_I, sq]
+  have hB_lt : (B : ℝ) < Real.sqrt X + 1 := Nat.ceil_lt_add_one (Real.sqrt_nonneg X)
+  have h2B1 : (2 * (B : ℝ) + 1) ≤ 2 * Real.sqrt X + 3 := by linarith
+  have hsq : Real.sqrt X ^ 2 = X := Real.sq_sqrt hX
+  have hcast : ((I ×ˢ I).card : ℝ) = (2 * (B : ℝ) + 1) ^ 2 := by exact_mod_cast hcard
+  rw [hcast]
+  have hpow : (2 * (B : ℝ) + 1) ^ 2 ≤ (2 * Real.sqrt X + 3) ^ 2 :=
+    pow_le_pow_left₀ (by positivity) h2B1 2
+  nlinarith [sq_nonneg (Real.sqrt X - 1)]
+
+private lemma gaussian_mem_box_of_normSq {z : GaussianInt} {X : ℝ}
+    (hz : (z.re : ℝ) ^ 2 + (z.im : ℝ) ^ 2 ≤ X) :
+    let B : ℕ := Nat.ceil (Real.sqrt X)
+    let I : Finset ℤ := Finset.Icc (-(B : ℤ)) (B : ℤ)
+    (z.re, z.im) ∈ I ×ˢ I := by
+  intro B I
+  have hbound : ∀ w : ℤ, (w : ℝ) ^ 2 ≤ X → w ∈ I := by
+    intro w hw
+    have habs : |(w : ℝ)| ≤ (B : ℝ) := by
+      rw [← Real.sqrt_sq_eq_abs]
+      exact (Real.sqrt_le_sqrt hw).trans (Nat.le_ceil _)
+    have hp := abs_le.mp habs
+    exact Finset.mem_Icc.mpr ⟨by exact_mod_cast hp.1, by exact_mod_cast hp.2⟩
+  exact Finset.mem_product.mpr ⟨hbound z.re (by nlinarith [sq_nonneg (z.im : ℝ)]),
+    hbound z.im (by nlinarith [sq_nonneg (z.re : ℝ)])⟩
+
+/-- **Bianchi-Lattice `O((R + 2) e^{2R})` Ball Upper Bound**:
+using the `det = 1` congruence identity `c₁ - c₂ = a * (c₁ * d₂ - d₁ * c₂)` in `ℤ[i]`
+and dyadic summation over `N(a) ∈ [2^j, 2^{j+1})`,
+`#(sl2GaussianBall R) ≤ 1000000 * (R + 2) * Real.exp (2 * R)` for all `R ≥ 0`. -/
+theorem sl2GaussianBall_card_le_exp_two (R : ℝ) (hR : 0 ≤ R) :
+    ((sl2GaussianBall R).card : ℝ) ≤ 1000000 * (R + 2) * Real.exp (2 * R) := by
+  classical
+  let X : ℝ := 2 * Real.exp R
+  have hX_ge2 : 2 ≤ X := by dsimp only [X]; linarith [Real.one_le_exp hR]
+  have hX_pos : 0 < X := by linarith
+  have hbox_card : ∀ Y : ℝ, 0 ≤ Y →
+      ∀ S : Finset GaussianInt,
+        (∀ z ∈ S, (z.re : ℝ) ^ 2 + (z.im : ℝ) ^ 2 ≤ Y) →
+        (S.card : ℝ) ≤ 15 * (Y + 1) := by
+    intro Y hY S hS
+    let B : ℕ := Nat.ceil (Real.sqrt Y)
+    let I : Finset ℤ := Finset.Icc (-(B : ℤ)) (B : ℤ)
+    have hinj : Function.Injective (fun z : GaussianInt ↦ (z.re, z.im)) := by
+      intro z₁ z₂ h
+      ext
+      · exact congr_arg Prod.fst h
+      · exact congr_arg Prod.snd h
+    have hsub : S.image (fun z : GaussianInt ↦ (z.re, z.im)) ⊆ I ×ˢ I := by
+      intro p hp
+      obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp hp
+      exact gaussian_mem_box_of_normSq (hS z hz)
+    have hcard_le : S.card ≤ (I ×ˢ I).card := by
+      calc S.card = (S.image (fun z : GaussianInt ↦ (z.re, z.im))).card :=
+            (Finset.card_image_of_injective _ hinj).symm
+        _ ≤ (I ×ˢ I).card := Finset.card_le_card hsub
+    exact (Nat.cast_le.mpr hcard_le).trans (gaussianBox_card_le Y hY)
+  have hball_norm : ∀ g ∈ sl2GaussianBall R, ∀ i j : Fin 2,
+      ((g.1 i j).re : ℝ) ^ 2 + ((g.1 i j).im : ℝ) ^ 2 ≤ X := by
+    intro g hg i j
+    have hnorm := sl2NormSq_le_of_h3Dist_basepoint_le (sl2GaussianToComplex g)
+      ((mem_sl2GaussianBall R g).mp hg)
+    rw [sl2NormSq_sl2GaussianToComplex] at hnorm
+    fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one] <;>
+      nlinarith [sq_nonneg ((g.1 0 0).re : ℝ), sq_nonneg ((g.1 0 0).im : ℝ),
+        sq_nonneg ((g.1 0 1).re : ℝ), sq_nonneg ((g.1 0 1).im : ℝ),
+        sq_nonneg ((g.1 1 0).re : ℝ), sq_nonneg ((g.1 1 0).im : ℝ),
+        sq_nonneg ((g.1 1 1).re : ℝ), sq_nonneg ((g.1 1 1).im : ℝ)]
+  let S_z := (sl2GaussianBall R).filter (fun g ↦ g.1 0 0 = 0)
+  let S_nz := (sl2GaussianBall R).filter (fun g ↦ g.1 0 0 ≠ 0)
+  have hpart : (sl2GaussianBall R).card = S_z.card + S_nz.card := by
+    have h := Finset.card_filter_add_card_filter_not
+      (s := sl2GaussianBall R) (p := fun g ↦ g.1 0 0 = 0)
+    have hnz : {g ∈ sl2GaussianBall R | ¬g.1 0 0 = 0} = S_nz := rfl
+    rw [hnz] at h; dsimp only [S_z]; omega
+  -- Case 1: `a = 0` (`b` is a unit in `ℤ[i]`, so `N(b) = 1`, `c = -b⁻¹`, `d` in box)
+  have hS_z_card : (S_z.card : ℝ) ≤ 30 * (15 * (X + 1)) := by
+    let B_set := S_z.image (fun g ↦ g.1 0 1)
+    let D_set := S_z.image (fun g ↦ g.1 1 1)
+    have hB_le : (B_set.card : ℝ) ≤ 30 := by
+      have h1 : (B_set.card : ℝ) ≤ 15 * ((1 : ℝ) + 1) := by
+        refine hbox_card 1 zero_le_one B_set fun b hb ↦ ?_
+        obtain ⟨g, hg, rfl⟩ := Finset.mem_image.mp hb
+        have ha0 : g.1 0 0 = 0 := (Finset.mem_filter.mp hg).2
+        have hdet : g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 := by
+          have h := g.2; rw [Matrix.det_fin_two] at h; exact h
+        rw [ha0, zero_mul, zero_sub] at hdet
+        have hprod : (-g.1 0 1) * g.1 1 0 = 1 := by linear_combination hdet
+        have hns : (((-g.1 0 1).re : ℝ) ^ 2 + ((-g.1 0 1).im : ℝ) ^ 2) *
+            (((g.1 1 0).re : ℝ) ^ 2 + ((g.1 1 0).im : ℝ) ^ 2) = 1 := by
+          have hre : ((-g.1 0 1) * g.1 1 0).re = 1 := by rw [hprod]; rfl
+          have him : ((-g.1 0 1) * g.1 1 0).im = 0 := by rw [hprod]; rfl
+          simp only [Zsqrtd.re_mul, Zsqrtd.im_mul] at hre him
+          have hreR : ((-g.1 0 1).re : ℝ) * (g.1 1 0).re +
+              (-1 : ℝ) * ((-g.1 0 1).im : ℝ) * (g.1 1 0).im = 1 := by exact_mod_cast hre
+          have himR : ((-g.1 0 1).re : ℝ) * (g.1 1 0).im +
+              ((-g.1 0 1).im : ℝ) * (g.1 1 0).re = 0 := by exact_mod_cast him
+          nlinarith [sq_nonneg (((-g.1 0 1).re : ℝ) * (g.1 1 0).re -
+            ((-g.1 0 1).im : ℝ) * (g.1 1 0).im)]
+        have hns_int : ((g.1 0 1).re ^ 2 + (g.1 0 1).im ^ 2) *
+            ((g.1 1 0).re ^ 2 + (g.1 1 0).im ^ 2) = 1 := by
+          have : (((g.1 0 1).re : ℝ) ^ 2 + ((g.1 0 1).im : ℝ) ^ 2) *
+              (((g.1 1 0).re : ℝ) ^ 2 + ((g.1 1 0).im : ℝ) ^ 2) = 1 := by
+            simpa [Zsqrtd.re_neg, Zsqrtd.im_neg] using hns
+          exact_mod_cast this
+        have h1_eq : (g.1 0 1).re ^ 2 + (g.1 0 1).im ^ 2 = 1 := by
+          rcases Int.mul_eq_one_iff_eq_one_or_neg_one.mp hns_int with ⟨h1, _⟩ | ⟨h1, _⟩
+          · exact h1
+          · nlinarith [sq_nonneg (g.1 0 1).re, sq_nonneg (g.1 0 1).im]
+        exact_mod_cast h1_eq.le
+      linarith
+    have hD_le : (D_set.card : ℝ) ≤ 15 * (X + 1) :=
+      hbox_card X hX_pos.le D_set fun d hd ↦ by
+        obtain ⟨g, hg, rfl⟩ := Finset.mem_image.mp hd
+        exact hball_norm g (Finset.mem_filter.mp hg).1 1 1
+    have hinj : Set.InjOn (fun g : Matrix.SpecialLinearGroup (Fin 2) GaussianInt ↦
+        (g.1 0 1, g.1 1 1)) (S_z : Set _) := by
+      intro g₁ hg₁ g₂ hg₂ heq
+      have ha1 : g₁.1 0 0 = 0 := (Finset.mem_filter.mp hg₁).2
+      have ha2 : g₂.1 0 0 = 0 := (Finset.mem_filter.mp hg₂).2
+      have h01 : g₁.1 0 1 = g₂.1 0 1 := congr_arg Prod.fst heq
+      have h11 : g₁.1 1 1 = g₂.1 1 1 := congr_arg Prod.snd heq
+      have hdet1 : g₁.1 0 0 * g₁.1 1 1 - g₁.1 0 1 * g₁.1 1 0 = 1 := by
+        have h := g₁.2; rw [Matrix.det_fin_two] at h; exact h
+      have hdet2 : g₂.1 0 0 * g₂.1 1 1 - g₂.1 0 1 * g₂.1 1 0 = 1 := by
+        have h := g₂.2; rw [Matrix.det_fin_two] at h; exact h
+      rw [ha1, zero_mul, zero_sub] at hdet1
+      rw [ha2, zero_mul, zero_sub] at hdet2
+      have hb_nz : g₁.1 0 1 ≠ 0 := by
+        intro hb0; rw [hb0, zero_mul, neg_zero] at hdet1; exact zero_ne_one hdet1
+      have h10 : g₁.1 1 0 = g₂.1 1 0 := by
+        apply mul_left_cancel₀ hb_nz
+        rw [h01] at hdet1 ⊢; linear_combination hdet2 - hdet1
+      apply Subtype.ext; apply Matrix.ext; intro i j
+      fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one]
+      · rw [ha1, ha2]
+      · exact h01
+      · exact h10
+      · exact h11
+    have hsub : S_z.image (fun g ↦ (g.1 0 1, g.1 1 1)) ⊆ B_set ×ˢ D_set := by
+      intro p hp
+      obtain ⟨g, hg, rfl⟩ := Finset.mem_image.mp hp
+      exact Finset.mem_product.mpr ⟨Finset.mem_image_of_mem _ hg, Finset.mem_image_of_mem _ hg⟩
+    have hcard_le : S_z.card ≤ B_set.card * D_set.card := by
+      calc S_z.card = (S_z.image (fun g ↦ (g.1 0 1, g.1 1 1))).card :=
+            (Finset.card_image_of_injOn hinj).symm
+        _ ≤ (B_set ×ˢ D_set).card := Finset.card_le_card hsub
+        _ = B_set.card * D_set.card := Finset.card_product _ _
+    calc (S_z.card : ℝ)
+        ≤ (B_set.card : ℝ) * (D_set.card : ℝ) := by exact_mod_cast hcard_le
+      _ ≤ 30 * (15 * (X + 1)) := mul_le_mul hB_le hD_le (Nat.cast_nonneg _) (by positivity)
+  -- Case 2: `a ≠ 0` — fiber over `(a, b)` has size `≤ 15 * (4 * X / N(a) + 1)`
+  let A_set := S_nz.image (fun g ↦ g.1 0 0)
+  let B_set := S_nz.image (fun g ↦ g.1 0 1)
+  have hB_nz_le : (B_set.card : ℝ) ≤ 15 * (X + 1) :=
+    hbox_card X hX_pos.le B_set fun b hb ↦ by
+      obtain ⟨g, hg, rfl⟩ := Finset.mem_image.mp hb
+      exact hball_norm g (Finset.mem_filter.mp hg).1 0 1
+  have hfib_le : ∀ a ∈ A_set, ∀ b ∈ B_set,
+      ((S_nz.filter (fun g ↦ g.1 0 0 = a ∧ g.1 0 1 = b)).card : ℝ) ≤
+        15 * (4 * X / ((a.re : ℝ) ^ 2 + (a.im : ℝ) ^ 2) + 1) := by
+    intro a ha b _
+    let F := S_nz.filter (fun g ↦ g.1 0 0 = a ∧ g.1 0 1 = b)
+    by_cases hne : F.Nonempty
+    · obtain ⟨g₀, hg₀⟩ := hne
+      have hg₀_mem := Finset.mem_filter.mp hg₀
+      have ha_nz : a ≠ 0 := hg₀_mem.2.1 ▸ (Finset.mem_filter.mp hg₀_mem.1).2
+      have hNa_pos : (0 : ℝ) < (a.re : ℝ) ^ 2 + (a.im : ℝ) ^ 2 := by
+        by_contra hle
+        push Not at hle
+        have hre0 : a.re = 0 := by
+          have : (a.re : ℝ) ^ 2 = 0 := by nlinarith [sq_nonneg (a.re : ℝ), sq_nonneg (a.im : ℝ)]
+          have : (a.re : ℝ) = 0 := sq_eq_zero_iff.mp this
+          exact_mod_cast this
+        have him0 : a.im = 0 := by
+          have : (a.im : ℝ) ^ 2 = 0 := by nlinarith [sq_nonneg (a.re : ℝ), sq_nonneg (a.im : ℝ)]
+          have : (a.im : ℝ) = 0 := sq_eq_zero_iff.mp this
+          exact_mod_cast this
+        exact ha_nz (by ext <;> simp [hre0, him0])
+      let kMap : Matrix.SpecialLinearGroup (Fin 2) GaussianInt → GaussianInt :=
+        fun g ↦ g.1 1 0 * g₀.1 1 1 - g.1 1 1 * g₀.1 1 0
+      have hkey : ∀ g ∈ F, a * kMap g = g.1 1 0 - g₀.1 1 0 := by
+        intro g hg
+        have hgm := Finset.mem_filter.mp hg
+        have hd1 : g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 := by
+          have h := g.2; rw [Matrix.det_fin_two] at h; exact h
+        have hd0 : g₀.1 0 0 * g₀.1 1 1 - g₀.1 0 1 * g₀.1 1 0 = 1 := by
+          have h := g₀.2; rw [Matrix.det_fin_two] at h; exact h
+        rw [hgm.2.1, hgm.2.2] at hd1
+        rw [hg₀_mem.2.1, hg₀_mem.2.2] at hd0
+        dsimp only [kMap]
+        linear_combination g.1 1 0 * hd0 - g₀.1 1 0 * hd1
+      have hkinj : Set.InjOn kMap (F : Set _) := by
+        intro g₁ hg₁ g₂ hg₂ heq
+        have h1 := hkey g₁ hg₁
+        have h2 := hkey g₂ hg₂
+        have hc_eq : g₁.1 1 0 = g₂.1 1 0 := by rw [heq] at h1; linear_combination h2 - h1
+        have hgm1 := Finset.mem_filter.mp hg₁
+        have hgm2 := Finset.mem_filter.mp hg₂
+        have hd1 : a * g₁.1 1 1 - b * g₁.1 1 0 = 1 := by
+          have h := g₁.2; rw [Matrix.det_fin_two, hgm1.2.1, hgm1.2.2] at h; exact h
+        have hd2 : a * g₂.1 1 1 - b * g₂.1 1 0 = 1 := by
+          have h := g₂.2; rw [Matrix.det_fin_two, hgm2.2.1, hgm2.2.2] at h; exact h
+        have hd_eq : g₁.1 1 1 = g₂.1 1 1 := by
+          apply mul_left_cancel₀ ha_nz
+          rw [hc_eq] at hd1; linear_combination hd1 - hd2
+        apply Subtype.ext; apply Matrix.ext; intro i j
+        fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one]
+        · rw [hgm1.2.1, hgm2.2.1]
+        · rw [hgm1.2.2, hgm2.2.2]
+        · exact hc_eq
+        · exact hd_eq
+      have hk_norm : ∀ k ∈ F.image kMap,
+          (k.re : ℝ) ^ 2 + (k.im : ℝ) ^ 2 ≤ 4 * X / ((a.re : ℝ) ^ 2 + (a.im : ℝ) ^ 2) := by
+        intro k hk
+        obtain ⟨g, hg, rfl⟩ := Finset.mem_image.mp hk
+        have hmul_eq := hkey g hg
+        have hns_mul : ((a.re : ℝ) ^ 2 + (a.im : ℝ) ^ 2) *
+            (((kMap g).re : ℝ) ^ 2 + ((kMap g).im : ℝ) ^ 2) =
+            (((a * kMap g).re : ℝ) ^ 2 + ((a * kMap g).im : ℝ) ^ 2) := by
+          simp only [Zsqrtd.re_mul, Zsqrtd.im_mul]; push_cast; ring
+        have hc1 := hball_norm g (Finset.mem_filter.mp (Finset.mem_filter.mp hg).1).1 1 0
+        have hc0 := hball_norm g₀ (Finset.mem_filter.mp hg₀_mem.1).1 1 0
+        have hdiff : (((g.1 1 0 - g₀.1 1 0).re : ℝ) ^ 2 + ((g.1 1 0 - g₀.1 1 0).im : ℝ) ^ 2) ≤
+            4 * X := by
+          simp only [Zsqrtd.re_sub, Zsqrtd.im_sub]; push_cast
+          nlinarith [sq_nonneg (((g.1 1 0).re : ℝ) + ((g₀.1 1 0).re : ℝ)),
+            sq_nonneg (((g.1 1 0).im : ℝ) + ((g₀.1 1 0).im : ℝ))]
+        rw [hmul_eq] at hns_mul
+        rw [le_div_iff₀ hNa_pos]
+        linarith
+      calc (F.card : ℝ)
+          = ((F.image kMap).card : ℝ) := by exact_mod_cast (Finset.card_image_of_injOn hkinj).symm
+        _ ≤ 15 * (4 * X / ((a.re : ℝ) ^ 2 + (a.im : ℝ) ^ 2) + 1) :=
+            hbox_card _ (by positivity) (F.image kMap) hk_norm
+    · change (F.card : ℝ) ≤ _
+      rw [Finset.not_nonempty_iff_eq_empty.mp hne, Finset.card_empty, Nat.cast_zero]
+      have ha_nn : 0 ≤ (a.re : ℝ) ^ 2 + (a.im : ℝ) ^ 2 := by positivity
+      positivity
+  -- Partition `S_nz` over `(a, b) ∈ A_set ×ˢ B_set`
+  have hS_nz_eq : S_nz.card =
+      ∑ a ∈ A_set, ∑ b ∈ B_set, (S_nz.filter (fun g ↦ g.1 0 0 = a ∧ g.1 0 1 = b)).card := by
+    have hfib := Finset.card_eq_sum_card_fiberwise
+      (f := fun g : Matrix.SpecialLinearGroup (Fin 2) GaussianInt ↦ (g.1 0 0, g.1 0 1))
+      (s := S_nz) (t := A_set ×ˢ B_set) (fun g hg ↦
+        Finset.mem_product.mpr ⟨Finset.mem_image_of_mem _ hg, Finset.mem_image_of_mem _ hg⟩)
+    rw [hfib, Finset.sum_product]
+    refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
+    simp only [Prod.mk.injEq]
+  -- Dyadic shell bound on `∑ a ∈ A_set, 15 * (4 * X / N(a) + 1)`
+  let J : ℕ := Nat.ceil (2 * R) + 3
+  let shell : ℕ → Finset GaussianInt := fun j ↦
+    A_set.filter (fun a ↦ (2 : ℝ) ^ j ≤ (a.re : ℝ) ^ 2 + (a.im : ℝ) ^ 2 ∧
+      (a.re : ℝ) ^ 2 + (a.im : ℝ) ^ 2 < (2 : ℝ) ^ (j + 1))
+  have hA_cover : A_set ⊆ (Finset.range J).biUnion shell := by
+    intro a ha
+    obtain ⟨g, hg, rfl⟩ := Finset.mem_image.mp ha
+    have ha_nz : g.1 0 0 ≠ 0 := (Finset.mem_filter.mp hg).2
+    have hNa_ge1 : (1 : ℝ) ≤ ((g.1 0 0).re : ℝ) ^ 2 + ((g.1 0 0).im : ℝ) ^ 2 := by
+      have hint : (1 : ℤ) ≤ (g.1 0 0).re ^ 2 + (g.1 0 0).im ^ 2 := by
+        by_contra hlt
+        push Not at hlt
+        have hre0 : (g.1 0 0).re = 0 := by
+          nlinarith [sq_nonneg (g.1 0 0).re, sq_nonneg (g.1 0 0).im]
+        have him0 : (g.1 0 0).im = 0 := by
+          nlinarith [sq_nonneg (g.1 0 0).re, sq_nonneg (g.1 0 0).im]
+        exact ha_nz (by ext <;> simp [hre0, him0])
+      exact_mod_cast hint
+    have hNa_leX : ((g.1 0 0).re : ℝ) ^ 2 + ((g.1 0 0).im : ℝ) ^ 2 ≤ X :=
+      hball_norm g (Finset.mem_filter.mp hg).1 0 0
+    let j : ℕ := Nat.floor (Real.log (((g.1 0 0).re : ℝ) ^ 2 + ((g.1 0 0).im : ℝ) ^ 2) / Real.log 2)
+    have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
+    have hlog2_gt_half : (1 / 2 : ℝ) < Real.log 2 := by
+      have hneg : (1 / 2 : ℝ) < Real.exp (-(1 / 2 : ℝ)) := by
+        have h := Real.add_one_lt_exp (by norm_num : -(1 / 2 : ℝ) ≠ 0)
+        linarith
+      have he : Real.exp (1 / 2) < 2 := by
+        rw [Real.exp_neg] at hneg
+        have hpos : 0 < Real.exp (1 / 2) := Real.exp_pos _
+        have hmul : (1 / 2 : ℝ) * Real.exp (1 / 2) < 1 := by
+          have := mul_lt_mul_of_pos_right hneg hpos
+          rwa [inv_mul_cancel₀ hpos.ne'] at this
+        linarith
+      calc (1 / 2 : ℝ) = Real.log (Real.exp (1 / 2)) := (Real.log_exp _).symm
+        _ < Real.log 2 := Real.log_lt_log (Real.exp_pos _) he
+    have hj_lt : j < J := by
+      have h1 : Real.log (((g.1 0 0).re : ℝ) ^ 2 + ((g.1 0 0).im : ℝ) ^ 2) ≤ Real.log X :=
+        Real.log_le_log (by linarith) hNa_leX
+      have hlogX : Real.log X = Real.log 2 + R := by
+        dsimp only [X]; rw [Real.log_mul (by norm_num) (Real.exp_pos R).ne', Real.log_exp]
+      have hdiv_le : Real.log (((g.1 0 0).re : ℝ) ^ 2 + ((g.1 0 0).im : ℝ) ^ 2) / Real.log 2 ≤
+          2 * R + 1 := by
+        rw [div_le_iff₀ hlog2_pos]
+        nlinarith [hlog2_gt_half]
+      have hj_le : (j : ℝ) ≤ 2 * R + 1 :=
+        (Nat.floor_le (div_nonneg (Real.log_nonneg hNa_ge1) hlog2_pos.le)).trans hdiv_le
+      have hceil : 2 * R ≤ (Nat.ceil (2 * R) : ℝ) := Nat.le_ceil _
+      have hj_ltR : (j : ℝ) < (J : ℝ) := by dsimp only [J]; push_cast; linarith
+      exact_mod_cast hj_ltR
+    have hlow : (2 : ℝ) ^ j ≤ ((g.1 0 0).re : ℝ) ^ 2 + ((g.1 0 0).im : ℝ) ^ 2 := by
+      have h1 : (j : ℝ) * Real.log 2 ≤
+          Real.log (((g.1 0 0).re : ℝ) ^ 2 + ((g.1 0 0).im : ℝ) ^ 2) :=
+        (le_div_iff₀ hlog2_pos).mp
+          (Nat.floor_le (div_nonneg (Real.log_nonneg hNa_ge1) hlog2_pos.le))
+      have hpow : (2 : ℝ) ^ j = Real.exp ((j : ℝ) * Real.log 2) := by
+        rw [mul_comm, Real.exp_mul, Real.exp_log (by norm_num), Real.rpow_natCast]
+      rw [hpow]
+      exact (Real.exp_le_exp.mpr h1).trans_eq (Real.exp_log (by linarith))
+    have hhi : ((g.1 0 0).re : ℝ) ^ 2 + ((g.1 0 0).im : ℝ) ^ 2 < (2 : ℝ) ^ (j + 1) := by
+      have h1 : Real.log (((g.1 0 0).re : ℝ) ^ 2 + ((g.1 0 0).im : ℝ) ^ 2) <
+          ((j : ℝ) + 1) * Real.log 2 :=
+        (div_lt_iff₀ hlog2_pos).mp (Nat.lt_floor_add_one _)
+      have hpow : (2 : ℝ) ^ (j + 1) = Real.exp (((j : ℝ) + 1) * Real.log 2) := by
+        rw [mul_comm, Real.exp_mul, Real.exp_log (by norm_num), ← Nat.cast_add_one,
+          Real.rpow_natCast]
+      rw [hpow, ← Real.exp_log (by linarith :
+        (0 : ℝ) < ((g.1 0 0).re : ℝ) ^ 2 + ((g.1 0 0).im : ℝ) ^ 2)]
+      exact Real.exp_lt_exp.mpr h1
+    exact Finset.mem_biUnion.mpr ⟨j, Finset.mem_range.mpr hj_lt,
+      Finset.mem_filter.mpr ⟨ha, hlow, hhi⟩⟩
+  have hshell_sum : ∀ j ∈ Finset.range J,
+      ∑ a ∈ shell j, 15 * (4 * X / ((a.re : ℝ) ^ 2 + (a.im : ℝ) ^ 2) + 1) ≤ 3375 * X := by
+    intro j _
+    by_cases hne : (shell j).Nonempty
+    · obtain ⟨a₀, ha₀⟩ := hne
+      have ha₀_m := Finset.mem_filter.mp ha₀
+      obtain ⟨g₀, hg₀, rfl⟩ := Finset.mem_image.mp ha₀_m.1
+      have h2j_leX : (2 : ℝ) ^ j ≤ X :=
+        ha₀_m.2.1.trans (hball_norm g₀ (Finset.mem_filter.mp hg₀).1 0 0)
+      have hsh_card : ((shell j).card : ℝ) ≤ 45 * (2 : ℝ) ^ j := by
+        have h1 := hbox_card ((2 : ℝ) ^ (j + 1)) (by positivity) (shell j) fun a ha ↦
+          (Finset.mem_filter.mp ha).2.2.le
+        have h2j1 : (1 : ℝ) ≤ (2 : ℝ) ^ j := one_le_pow₀ (by norm_num)
+        have hpow : (2 : ℝ) ^ (j + 1) = 2 * (2 : ℝ) ^ j := by rw [pow_succ]; ring
+        linarith
+      have hterm : ∀ a ∈ shell j,
+          15 * (4 * X / ((a.re : ℝ) ^ 2 + (a.im : ℝ) ^ 2) + 1) ≤
+            15 * (4 * X / (2 : ℝ) ^ j + 1) := by
+        intro a ha
+        have hlo := (Finset.mem_filter.mp ha).2.1
+        gcongr
+      calc ∑ a ∈ shell j, 15 * (4 * X / ((a.re : ℝ) ^ 2 + (a.im : ℝ) ^ 2) + 1)
+          ≤ ∑ _a ∈ shell j, 15 * (4 * X / (2 : ℝ) ^ j + 1) := Finset.sum_le_sum hterm
+        _ = ((shell j).card : ℝ) * (15 * (4 * X / (2 : ℝ) ^ j + 1)) := by
+            rw [Finset.sum_const, nsmul_eq_mul]
+        _ ≤ (45 * (2 : ℝ) ^ j) * (15 * (4 * X / (2 : ℝ) ^ j + 1)) :=
+            mul_le_mul_of_nonneg_right hsh_card (by positivity)
+        _ = 2700 * X + 675 * (2 : ℝ) ^ j := by
+            have h2pos : ((2 : ℝ) ^ j) ≠ 0 := by positivity
+            field_simp [h2pos]; ring
+        _ ≤ 3375 * X := by linarith
+    · rw [Finset.not_nonempty_iff_eq_empty.mp hne, Finset.sum_empty]; positivity
+  have hA_sum : ∑ a ∈ A_set, 15 * (4 * X / ((a.re : ℝ) ^ 2 + (a.im : ℝ) ^ 2) + 1) ≤
+      (J : ℝ) * (3375 * X) := by
+    have hdisj : Set.PairwiseDisjoint (Finset.range J : Set ℕ) shell := by
+      intro j₁ _ j₂ _ hne
+      change Disjoint (shell j₁) (shell j₂)
+      rw [Finset.disjoint_left]
+      intro a ha₁ ha₂
+      have h1 := (Finset.mem_filter.mp ha₁).2
+      have h2 := (Finset.mem_filter.mp ha₂).2
+      rcases lt_or_gt_of_ne hne with hlt | hgt
+      · have hle : (2 : ℝ) ^ (j₁ + 1) ≤ (2 : ℝ) ^ j₂ :=
+          pow_le_pow_right₀ (by norm_num) (Nat.succ_le_of_lt hlt)
+        linarith
+      · have hle : (2 : ℝ) ^ (j₂ + 1) ≤ (2 : ℝ) ^ j₁ :=
+          pow_le_pow_right₀ (by norm_num) (Nat.succ_le_of_lt hgt)
+        linarith
+    calc ∑ a ∈ A_set, 15 * (4 * X / ((a.re : ℝ) ^ 2 + (a.im : ℝ) ^ 2) + 1)
+        ≤ ∑ a ∈ (Finset.range J).biUnion shell,
+            15 * (4 * X / ((a.re : ℝ) ^ 2 + (a.im : ℝ) ^ 2) + 1) :=
+          Finset.sum_le_sum_of_subset_of_nonneg hA_cover fun _ _ _ ↦ by positivity
+      _ = ∑ j ∈ Finset.range J, ∑ a ∈ shell j,
+            15 * (4 * X / ((a.re : ℝ) ^ 2 + (a.im : ℝ) ^ 2) + 1) :=
+          Finset.sum_biUnion hdisj
+      _ ≤ ∑ _j ∈ Finset.range J, 3375 * X := Finset.sum_le_sum hshell_sum
+      _ = (J : ℝ) * (3375 * X) := by simp
+  have hS_nz_card : (S_nz.card : ℝ) ≤ (15 * (X + 1)) * ((J : ℝ) * (3375 * X)) := by
+    have hcast : (S_nz.card : ℝ) =
+        ∑ a ∈ A_set, ∑ b ∈ B_set,
+          ((S_nz.filter (fun g ↦ g.1 0 0 = a ∧ g.1 0 1 = b)).card : ℝ) := by
+      exact_mod_cast hS_nz_eq
+    rw [hcast]
+    calc ∑ a ∈ A_set, ∑ b ∈ B_set,
+          ((S_nz.filter (fun g ↦ g.1 0 0 = a ∧ g.1 0 1 = b)).card : ℝ)
+        ≤ ∑ a ∈ A_set, ∑ _b ∈ B_set,
+            15 * (4 * X / ((a.re : ℝ) ^ 2 + (a.im : ℝ) ^ 2) + 1) :=
+          Finset.sum_le_sum fun a ha ↦ Finset.sum_le_sum fun b hb ↦ hfib_le a ha b hb
+      _ = (B_set.card : ℝ) *
+            ∑ a ∈ A_set, 15 * (4 * X / ((a.re : ℝ) ^ 2 + (a.im : ℝ) ^ 2) + 1) := by
+          simp only [Finset.sum_const, nsmul_eq_mul, ← Finset.mul_sum]
+      _ ≤ (15 * (X + 1)) * ((J : ℝ) * (3375 * X)) :=
+          mul_le_mul hB_nz_le hA_sum
+            (Finset.sum_nonneg fun _ _ ↦ by positivity) (by positivity)
+  have hJ_le : (J : ℝ) ≤ 2 * R + 4 := by
+    have hlt : (Nat.ceil (2 * R) : ℝ) < 2 * R + 1 := Nat.ceil_lt_add_one (by linarith)
+    dsimp only [J]; push_cast; linarith
+  have hX1_le : X + 1 ≤ 3 * Real.exp R := by dsimp only [X]; linarith [Real.one_le_exp hR]
+  have hexp2 : Real.exp R * Real.exp R = Real.exp (2 * R) := by
+    rw [← Real.exp_add]; congr 1; ring
+  have hpartR : ((sl2GaussianBall R).card : ℝ) = (S_z.card : ℝ) + (S_nz.card : ℝ) := by
+    exact_mod_cast hpart
+  have h1 : (S_z.card : ℝ) ≤ 1350 * Real.exp (2 * R) := by
+    have h2 : Real.exp R ≤ Real.exp (2 * R) := Real.exp_le_exp.mpr (by linarith)
+    nlinarith [Real.exp_pos R]
+  have h2 : (S_nz.card : ℝ) ≤ 607500 * (R + 2) * Real.exp (2 * R) := by
+    calc (S_nz.card : ℝ)
+        ≤ (15 * (X + 1)) * ((J : ℝ) * (3375 * X)) := hS_nz_card
+      _ ≤ (15 * (3 * Real.exp R)) * ((2 * R + 4) * (3375 * (2 * Real.exp R))) := by
+          gcongr
+      _ = 607500 * (R + 2) * (Real.exp R * Real.exp R) := by ring
+      _ = 607500 * (R + 2) * Real.exp (2 * R) := by rw [hexp2]
+  nlinarith [Real.exp_pos (2 * R)]
+
+/-- **Optimal Ambient Critical-Exponent Upper Bound**: `apollonianCriticalExponent ≤ 2`. -/
+theorem apollonianCriticalExponent_le_two : apollonianCriticalExponent ≤ 2 := by
+  by_contra hgt
+  push Not at hgt
+  let s := (2 + apollonianCriticalExponent) / 2
+  have h2s : 2 < s := by dsimp only [s]; linarith
+  have hs_lt : s < apollonianCriticalExponent := by dsimp only [s]; linarith
+  let ε := (s - 2) / 2
+  have hε_pos : 0 < ε := by dsimp only [ε]; linarith
+  have hα_lt : 2 + ε < s := by dsimp only [ε]; linarith
+  refine not_apollonianPoincareBounded_of_lt_crit hs_lt ?_
+  refine apollonianPoincareBounded_of_card_le (by positivity : (0 : ℝ) ≤ 2 + ε) hα_lt
+    (by positivity : (0 : ℝ) ≤ 1000000 * (1 / ε + 2)) ?_
+  intro r hr
+  have hsub : apollonianSpinBall r ⊆ sl2GaussianBall r := by
+    open scoped Classical in
+    exact Finset.filter_subset _ _
+  have hlin : r + 2 ≤ (1 / ε + 2) * Real.exp (ε * r) := by
+    have h1 : 1 + ε * r ≤ Real.exp (ε * r) := by linarith [Real.add_one_le_exp (ε * r)]
+    have h2 : r ≤ (1 / ε) * Real.exp (ε * r) := by
+      have : ε * r ≤ Real.exp (ε * r) := by linarith
+      rw [one_div, inv_mul_eq_div, le_div_iff₀ hε_pos]; linarith
+    have h3 : (2 : ℝ) ≤ 2 * Real.exp (ε * r) := by
+      linarith [Real.one_le_exp (mul_nonneg hε_pos.le hr)]
+    linarith
+  have hexp_add : Real.exp (ε * r) * Real.exp (2 * r) = Real.exp ((2 + ε) * r) := by
+    rw [← Real.exp_add]; congr 1; ring
+  calc ((apollonianSpinBall r).card : ℝ)
+      ≤ ((sl2GaussianBall r).card : ℝ) := Nat.cast_le.mpr (Finset.card_le_card hsub)
+    _ ≤ 1000000 * (r + 2) * Real.exp (2 * r) := sl2GaussianBall_card_le_exp_two r hr
+    _ ≤ 1000000 * ((1 / ε + 2) * Real.exp (ε * r)) * Real.exp (2 * r) := by gcongr
+    _ = 1000000 * (1 / ε + 2) * (Real.exp (ε * r) * Real.exp (2 * r)) := by ring
+    _ = 1000000 * (1 / ε + 2) * Real.exp ((2 + ε) * r) := by rw [hexp_add]
+
 end Papers.arxiv_1205_4416
