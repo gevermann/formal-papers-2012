@@ -603,4 +603,118 @@ theorem dispersion_dyadic_oscillatory_integral_bound {ι : Type*}
         ≤ (hi p.1 p.2 f - lo p.1 p.2 f) * M_g p.1 p.2 := htriv
       _ ≤ L_int p.1 p.2 * M_g p.1 p.2 := mul_le_mul_of_nonneg_right hlen (hM_nn p hp)
 
+/-- **Section 7.1 `I_{Q_0}` Dispersion Bound from Quadratic Oscillatory Integrals & Squarefree
+Local Exponential Sums**: specializes `thm_7_1_IQ0_from_prop_7_2` by discharging `hfu`
+via `cJ_quadratic_prop_7_2_bound` and `lemma_5_7_squarefree` (`pairExpSum`). -/
+theorem thm_7_1_IQ0_from_quadratic_squarefree {ι : Type*}
+    (Q₀ U_nat : ℕ) (R : ℕ → ℕ → ℝ → ℂ) (B : ℕ → ℝ)
+    (U_set : ℕ → Finset ℕ) (F_set : Finset ι)
+    (Rhat_fu : ℕ → ℕ → ℕ → ι → ℝ → ℂ)
+    (C_box C_J C_S C_F N K₀ T Tdelta1 : ℝ)
+    (hC_box : 0 ≤ C_box) (hC_J : 0 ≤ C_J) (hC_S : 0 ≤ C_S) (hC_F : 0 ≤ C_F)
+    (hT : 0 < T) (hTdelta : 0 ≤ Tdelta1) (hN : 0 < N) (hK₀ : 0 < K₀)
+    (hB : ∀ q ∈ Finset.Ico 1 Q₀, K₀ / N ≤ B q)
+    (hU_sub : ∀ q ∈ Finset.Ico 1 Q₀, U_set q ⊆ Finset.Ico 1 (U_nat + 1))
+    (hF_card : (F_set.card : ℝ) ≤ C_F * T * Tdelta1)
+    (hR_eq : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ∀ β ∈ Set.Icc (-B q) (B q),
+      R q r β = ∑ u ∈ U_set q, ∑ f ∈ F_set, Rhat_fu q r u f β)
+    (hR_int_in : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      IntervalIntegrable (fun β ↦ ‖R q r β‖ ^ 2) MeasureTheory.volume (-K₀ / N) (K₀ / N))
+    (hR_int_pos : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      IntervalIntegrable (fun β ↦ ‖R q r β‖ ^ 2) MeasureTheory.volume (K₀ / N) (B q))
+    (hR_int_neg : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      IntervalIntegrable (fun β ↦ ‖R q r β‖ ^ 2) MeasureTheory.volume (-B q) (-K₀ / N))
+    (hquad : ∀ q ∈ Finset.Ico 1 Q₀, ∀ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+      ∀ u ∈ U_set q, ∃ q₀ u₀ : ℕ, 1 ≤ q₀ ∧ 1 ≤ u₀ ∧ u ^ 2 * q₀ = u₀ * q ∧
+        Odd q₀ ∧ Squarefree q₀ ∧
+        ∀ f ∈ F_set, ∀ β ∈ Set.Icc (-B q) (B q),
+          ∃ (A B_c C a A' B' C' a' u_mod : ℤ) (nm_box : Finset (ℤ × ℤ))
+            (lo hi A_int B_int C_int M M' lam : ℝ) (g g' : ℝ → ℂ),
+            Nat.Coprime u_mod.natAbs q₀ ∧ Nat.Coprime C.natAbs q₀ ∧
+            Nat.Coprime C'.natAbs q₀ ∧ Nat.Coprime (a' - a).natAbs q₀ ∧
+            (∀ p : ℕ, p.Prime → p ∣ q₀ →
+              (((a : ZMod p) = 0) ↔ (((A * C - B_c ^ 2 : ℤ) : ZMod p) = 0))) ∧
+            (∀ p : ℕ, p.Prime → p ∣ q₀ →
+              (((a' : ZMod p) = 0) ↔ (((A' * C' - B' ^ 2 : ℤ) : ZMod p) = 0))) ∧
+            lo ≤ hi ∧ 0 ≤ M ∧ 0 ≤ M' ∧ 0 < lam ∧
+            (∀ y ∈ Set.Icc lo hi, HasDerivAt g (g' y) y) ∧
+            ContinuousOn g' (Set.Icc lo hi) ∧
+            (∀ y ∈ Set.Icc lo hi, ‖g y‖ ≤ M) ∧
+            (∀ y ∈ Set.Icc lo hi, ‖g' y‖ ≤ M') ∧
+            (∀ y ∈ Set.Icc lo hi, lam ≤ |2 * A_int * y + B_int|) ∧
+            (nm_box.card : ℝ) ≤ C_box * (u : ℝ) ^ 2 ∧
+            (2 : ℝ) ^ q₀.primeFactors.card *
+              ((Nat.gcd (a ^ 2).natAbs q₀ * Nat.gcd (a' ^ 2).natAbs q₀ : ℝ) ^ (1 / 2 : ℝ)) ≤
+              C_S ∧
+            max ((hi - lo) * M * (K₀ / N))
+              ((2 * M / lam + (hi - lo) *
+                (M' / lam + M * (2 * |A_int|) / lam ^ 2)) / (2 * Real.pi)) ≤ C_J ∧
+            ‖Rhat_fu q r u f β‖ ≤
+              (1 / (u : ℝ) ^ 2) * ∑ nm ∈ nm_box,
+                ‖(1 / (T : ℂ)) * ∫ y in lo..hi, g y * Complex.exp (2 * Real.pi * Complex.I *
+                  (β : ℂ) * ((A_int * y ^ 2 + B_int * y + C_int : ℝ) : ℂ))‖ *
+                ‖pairExpSum q₀ q₀ A B_c C a A' B' C' a' nm.1 nm.2 nm.1 nm.2 u_mod‖) :
+    (∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (-K₀ / N)..(K₀ / N), ‖R q r β‖ ^ 2) +
+    (∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (K₀ / N)..(B q), ‖R q r β‖ ^ 2) +
+    (∑ q ∈ Finset.Ico 1 Q₀,
+      ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+        ∫ β in (-B q)..(-K₀ / N), ‖R q r β‖ ^ 2) ≤
+      4 * (C_box * C_J * C_S * C_F) ^ 2 * (Q₀ : ℝ) * (U_nat : ℝ) ^ 4 *
+        (N / K₀) * Tdelta1 ^ 2 := by
+  refine thm_7_1_IQ0_from_prop_7_2 Q₀ U_nat R B U_set F_set Rhat_fu
+    C_box C_J C_S C_F N K₀ T Tdelta1 hC_box hC_J hC_S hC_F hN hK₀ hT hTdelta
+    hB hU_sub hF_card hR_eq hR_int_in hR_int_pos hR_int_neg ?_
+  intro q hq r hr u hu
+  rcases hquad q hq r hr u hu with
+    ⟨q₀, u₀, hq₀, hu₀, hrel, hq₀_odd, hq₀_sf, hrest⟩
+  refine ⟨q₀, u₀, hq₀, hu₀, hrel, fun f hf β hβ ↦ ?_⟩
+  rcases hrest f hf β hβ with
+    ⟨A, B_c, C, a, A', B', C', a', u_mod, nm_box, lo, hi, A_int, B_int, C_int, M, M', lam,
+      g, g', hu_cop, hC_cop, hC'_cop, ha_diff, hdet, hdet', hlo_hi, hM, hM', hlam,
+      hg_deriv, hg'_cont, hg_bd, hg'_bd, hψ'_lb, hbox_le, hCS_le, hCJ_le, hrepr⟩
+  let cJ_val : ℂ := (1 / (T : ℂ)) * ∫ y in lo..hi, g y * Complex.exp
+    (2 * Real.pi * Complex.I * (β : ℂ) * ((A_int * y ^ 2 + B_int * y + C_int : ℝ) : ℂ))
+  refine ⟨nm_box, fun _ ↦ cJ_val,
+    fun nm ↦ pairExpSum q₀ q₀ A B_c C a A' B' C' a' nm.1 nm.2 nm.1 nm.2 u_mod,
+    hrepr, hbox_le, ?_, ?_, ?_⟩
+  · intro nm _
+    have h57 := lemma_5_7_squarefree hq₀ hq₀_odd hq₀_sf A B_c C a A' B' C' a'
+      nm.1 nm.2 nm.1 nm.2 u_mod hu_cop hC_cop hC'_cop ha_diff hdet hdet'
+    have hq₀_pos : (0 : ℝ) < (q₀ : ℝ) := Nat.cast_pos.mpr hq₀
+    have hq₀_ge1 : (1 : ℝ) ≤ (q₀ : ℝ) := by exact_mod_cast hq₀
+    have hpow_le : (q₀ : ℝ) ^ (-(5 / 4 : ℝ)) ≤ 1 / Real.sqrt (q₀ : ℝ) := by
+      rw [Real.sqrt_eq_rpow, one_div, ← Real.rpow_neg hq₀_pos.le]
+      exact Real.rpow_le_rpow_of_exponent_le hq₀_ge1 (by norm_num)
+    have h57_sqrt := h57.trans (mul_le_mul_of_nonneg_left hpow_le (by positivity))
+    calc ‖pairExpSum q₀ q₀ A B_c C a A' B' C' a' nm.1 nm.2 nm.1 nm.2 u_mod‖
+        ≤ ((2 : ℝ) ^ q₀.primeFactors.card *
+            ((Nat.gcd (a ^ 2).natAbs q₀ *
+              Nat.gcd (a' ^ 2).natAbs q₀ : ℝ) ^ (1 / 2 : ℝ))) *
+            (1 / Real.sqrt (q₀ : ℝ)) := h57_sqrt
+      _ ≤ C_S * (1 / Real.sqrt (q₀ : ℝ)) :=
+          mul_le_mul_of_nonneg_right hCS_le (by positivity)
+      _ = C_S / Real.sqrt (q₀ : ℝ) := by ring
+  · intro nm _
+    have hcJ := cJ_quadratic_prop_7_2_bound (a := lo) (b := hi) (A := A_int) (B := B_int)
+      (C := C_int) hlo_hi hM hM' hlam hN hK₀ hT hg_deriv hg'_cont hg_bd hg'_bd hψ'_lb
+    calc ‖cJ_val‖
+        ≤ max ((hi - lo) * M * (K₀ / N))
+            ((2 * M / lam + (hi - lo) *
+              (M' / lam + M * (2 * |A_int|) / lam ^ 2)) / (2 * Real.pi)) * (N / K₀) / T := hcJ.1 β
+      _ ≤ C_J * (N / K₀) / T := by gcongr
+  · intro hβ0 nm _
+    have hcJ := cJ_quadratic_prop_7_2_bound (a := lo) (b := hi) (A := A_int) (B := B_int)
+      (C := C_int) hlo_hi hM hM' hlam hN hK₀ hT hg_deriv hg'_cont hg_bd hg'_bd hψ'_lb
+    calc ‖cJ_val‖
+        ≤ max ((hi - lo) * M * (K₀ / N))
+            ((2 * M / lam + (hi - lo) *
+              (M' / lam + M * (2 * |A_int|) / lam ^ 2)) / (2 * Real.pi)) / (|β| * T) :=
+          hcJ.2 β hβ0
+      _ ≤ C_J / (|β| * T) := by gcongr
+
 end Papers.arxiv_1205_4416
