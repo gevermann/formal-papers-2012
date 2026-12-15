@@ -742,4 +742,302 @@ theorem lemma_4_4_spec1_from_h3Ball {Γ₁ : Type*} (F₁ : Finset Γ₁)
       nlinarith
     exact hshift.trans (hann.trans hbd)
 
+/-- **Coset Hyperbolic-Ball Counting from Total Ball Counting & Coset Equidistribution**:
+combines the total ball count `|#(Γ_1 ∩ B_r) - C_main * e^{δ r}| ≤ C_err * e^{Θ₀ r}`
+with the coset equidistribution bound
+`|#(Γ_q ∩ B_r) - (1 / I_q) * #(Γ_1 ∩ B_r)| ≤ C_mix * e^{Θ₁ r}`
+to deduce the coset ball count with main term `(C_main / I_q) * e^{δ r}`
+and exponent `max Θ₀ Θ₁`. -/
+theorem coset_h3BallCount_of_equidist
+    (Γ_q Γ_1 : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (I_q δ Θ₀ Θ₁ C_main C_err C_mix : ℝ)
+    (hIq : 0 < I_q) (hC_err : 0 ≤ C_err) (hC_mix : 0 ≤ C_mix)
+    (hcount_1 : ∀ r : ℝ, 0 ≤ r →
+      |((Γ_1.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (hequidist : ∀ r : ℝ, 0 ≤ r →
+      |((Γ_q.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        (1 / I_q) * ((Γ_1.filter (fun g ↦
+          h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ)| ≤
+        C_mix * Real.exp (Θ₁ * r)) :
+    ∀ r : ℝ, 0 ≤ r →
+      |((Γ_q.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        (C_main / I_q) * Real.exp (δ * r)| ≤
+        (C_err / I_q + C_mix) * Real.exp (max Θ₀ Θ₁ * r) := by
+  intro r hr
+  let n_q : ℝ := ((Γ_q.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ)
+  let n_1 : ℝ := ((Γ_1.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ)
+  have h1 := hcount_1 r hr
+  have h2 := hequidist r hr
+  have hexp0 : Real.exp (Θ₀ * r) ≤ Real.exp (max Θ₀ Θ₁ * r) :=
+    Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (le_max_left _ _) hr)
+  have hexp1 : Real.exp (Θ₁ * r) ≤ Real.exp (max Θ₀ Θ₁ * r) :=
+    Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (le_max_right _ _) hr)
+  have hdiv : |(1 / I_q) * (n_1 - C_main * Real.exp (δ * r))| ≤
+      (C_err / I_q) * Real.exp (Θ₀ * r) := by
+    rw [abs_mul, abs_of_pos (one_div_pos.mpr hIq)]
+    calc (1 / I_q) * |n_1 - C_main * Real.exp (δ * r)|
+        ≤ (1 / I_q) * (C_err * Real.exp (Θ₀ * r)) :=
+          mul_le_mul_of_nonneg_left h1 (one_div_nonneg.mpr hIq.le)
+      _ = (C_err / I_q) * Real.exp (Θ₀ * r) := by ring
+  have htri : |n_q - (C_main / I_q) * Real.exp (δ * r)| ≤
+      |n_q - (1 / I_q) * n_1| + |(1 / I_q) * (n_1 - C_main * Real.exp (δ * r))| := by
+    have heq : n_q - (C_main / I_q) * Real.exp (δ * r) =
+        (n_q - (1 / I_q) * n_1) + (1 / I_q) * (n_1 - C_main * Real.exp (δ * r)) := by
+      ring
+    rw [heq]
+    exact abs_add_le _ _
+  calc |n_q - (C_main / I_q) * Real.exp (δ * r)|
+      ≤ C_mix * Real.exp (Θ₁ * r) + (C_err / I_q) * Real.exp (Θ₀ * r) := by linarith
+    _ ≤ C_mix * Real.exp (max Θ₀ Θ₁ * r) + (C_err / I_q) * Real.exp (max Θ₀ Θ₁ * r) := by
+        gcongr
+    _ = (C_err / I_q + C_mix) * Real.exp (max Θ₀ Θ₁ * r) := by ring
+
+/-- **Coset Weighted-Sum Mixing from Shell-Wise Ball Equidistribution**:
+if a weight `w : SL₂(ℂ) → ℂ` is approximated within `ε_w` on each of $M$ radius shells
+`[r k, r (k+1))` partitioning `[0, R]` (with `r 0 = 0`, `r M = R`), and the unweighted
+ball count in `Γ_q` matches `(1 / I_q)` times `Γ_1` up to `C_mix * (e^R)^Θ₁`, then
+the weighted sum `H_q` matches `(1 / I_q) * H_1` up to
+`2 * ε_w * |Γ_1 ∩ B_R| + 2 * M * C_mix * (e^R)^Θ₁`. -/
+theorem coset_weighted_sum_mix_of_shell_equidist
+    (Γ_q Γ_1 : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (hsub : Γ_q ⊆ Γ_1)
+    (w : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℂ)
+    (I_q R Θ₁ C_mix ε_w : ℝ) (M : ℕ) (r : ℕ → ℝ) (w_shell : ℕ → ℂ)
+    (hIq : 1 ≤ I_q) (hC_mix : 0 ≤ C_mix) (hε_w : 0 ≤ ε_w) (hM : 1 ≤ M)
+    (hr0 : r 0 = 0) (hrM : r M = R) (hrmono : ∀ k < M, r k ≤ r (k + 1))
+    (hw_shell : ∀ k < M, ∀ g ∈ Γ_1,
+      r k ≤ h3Dist (h3Act g h3Basepoint) h3Basepoint →
+      h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r (k + 1) →
+      ‖w g - w_shell k‖ ≤ ε_w)
+    (hw_bd : ∀ k < M, ‖w_shell k‖ ≤ 1)
+    (hequidist : ∀ t : ℝ, 0 ≤ t → t ≤ R →
+      |((Γ_q.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ t)).card : ℝ) -
+        (1 / I_q) * ((Γ_1.filter (fun g ↦
+          h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ t)).card : ℝ)| ≤
+        C_mix * (Real.exp R) ^ Θ₁) :
+    let H_q : ℂ := ∑ g ∈ Γ_q,
+      if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R then w g else 0
+    let H_1 : ℂ := ∑ g ∈ Γ_1,
+      if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R then w g else 0
+    ‖H_q - (1 / (I_q : ℂ)) * H_1‖ ≤
+      2 * ε_w * ((Γ_1.filter (fun g ↦
+        h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R)).card : ℝ) +
+      2 * (M : ℝ) * C_mix * (Real.exp R) ^ Θ₁ := by
+  intro H_q H_1
+  let B := fun (Γ : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)) (t : ℝ) ↦
+    Γ.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ t)
+  have hr_nonneg : ∀ k ≤ M, 0 ≤ r k := by
+    intro k hk
+    induction k with
+    | zero => rw [hr0]
+    | succ k ih => exact (ih (by omega)).trans (hrmono k (by omega))
+  have hr_le_R : ∀ k ≤ M, r k ≤ R := by
+    intro k hk
+    have hdiff : M = k + (M - k) := by omega
+    have hmono_chain : ∀ m : ℕ, k + m ≤ M → r k ≤ r (k + m) := by
+      intro m hm
+      induction m with
+      | zero => simp
+      | succ m ih => exact (ih (by omega)).trans (hrmono (k + m) (by omega))
+    calc r k ≤ r (k + (M - k)) := hmono_chain (M - k) (by omega)
+      _ = r M := by congr 1; omega
+      _ = R := hrM
+  let shell := fun (Γ : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)) (k : ℕ) ↦
+    match k with
+    | 0 => B Γ (r 1)
+    | j + 1 => B Γ (r (j + 2)) \ B Γ (r (j + 1))
+  have hB_mono : ∀ (Γ : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)) (k : ℕ),
+      k < M → B Γ (r k) ⊆ B Γ (r (k + 1)) := by
+    intro Γ k hk g hg
+    simp only [B, Finset.mem_filter] at hg ⊢
+    exact ⟨hg.1, hg.2.trans (hrmono k hk)⟩
+  have hshell_sum : ∀ {α : Type} [AddCommMonoid α]
+      (Γ : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)) (f : _ → α) (m : ℕ),
+      1 ≤ m → m ≤ M →
+      ∑ g ∈ B Γ (r m), f g = ∑ k ∈ Finset.range m, ∑ g ∈ shell Γ k, f g := by
+    intro α _ Γ f m hm1 hmM
+    induction m with
+    | zero => omega
+    | succ m ih =>
+      rcases eq_or_lt_of_le hm1 with h1 | hm_gt
+      · have hm0 : m = 0 := by omega
+        subst hm0
+        simp [shell]
+      · have hm1' : 1 ≤ m := by omega
+        have hsub_m : B Γ (r m) ⊆ B Γ (r (m + 1)) := hB_mono Γ m (by omega)
+        have hsplit : B Γ (r (m + 1)) = B Γ (r m) ∪ (B Γ (r (m + 1)) \ B Γ (r m)) :=
+          (Finset.union_sdiff_of_subset hsub_m).symm
+        have hdisj : Disjoint (B Γ (r m)) (B Γ (r (m + 1)) \ B Γ (r m)) :=
+          disjoint_sdiff_self_right
+        rw [Finset.sum_range_succ, ← ih hm1' (by omega)]
+        conv_lhs => rw [hsplit, Finset.sum_union hdisj]
+        cases m with
+        | zero => omega
+        | succ j => rfl
+  have hshell_card_sum : ∀ (Γ : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)),
+      ((B Γ R).card : ℝ) = ∑ k ∈ Finset.range M, ((shell Γ k).card : ℝ) := by
+    intro Γ
+    have hs := hshell_sum (α := ℝ) Γ (fun _ ↦ (1 : ℝ)) M hM le_rfl
+    rw [← hrM]
+    simpa using hs
+  have hH_q_eq : H_q = ∑ k ∈ Finset.range M, ∑ g ∈ shell Γ_q k, w g := by
+    have h1 : H_q = ∑ g ∈ B Γ_q (r M), w g := by
+      dsimp only [H_q, B]
+      rw [hrM, ← Finset.sum_filter]
+    rw [h1, hshell_sum Γ_q w M hM le_rfl]
+  have hH_1_eq : H_1 = ∑ k ∈ Finset.range M, ∑ g ∈ shell Γ_1 k, w g := by
+    have h1 : H_1 = ∑ g ∈ B Γ_1 (r M), w g := by
+      dsimp only [H_1, B]
+      rw [hrM, ← Finset.sum_filter]
+    rw [h1, hshell_sum Γ_1 w M hM le_rfl]
+  have hshell_diff_err : ∀ k ∈ Finset.range M,
+      ‖∑ g ∈ shell Γ_q k, (w g - w_shell k)‖ ≤ ε_w * ((shell Γ_q k).card : ℝ) := by
+    intro k hk
+    rw [Finset.mem_range] at hk
+    refine (norm_sum_le _ _).trans ?_
+    calc ∑ g ∈ shell Γ_q k, ‖w g - w_shell k‖
+        ≤ ∑ _g ∈ shell Γ_q k, ε_w := by
+          refine Finset.sum_le_sum fun g hg ↦ ?_
+          cases k with
+          | zero =>
+            simp only [shell, B, Finset.mem_filter] at hg
+            exact hw_shell 0 hk g (hsub hg.1)
+              (hr0 ▸ h3Dist_nonneg _ _) hg.2
+          | succ j =>
+            simp only [shell, B, Finset.mem_sdiff, Finset.mem_filter, not_and, not_le] at hg
+            exact hw_shell (j + 1) hk g (hsub hg.1.1)
+              (hg.2 hg.1.1).le hg.1.2
+      _ = ε_w * ((shell Γ_q k).card : ℝ) := by
+          rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+  have hshell_diff_err1 : ∀ k ∈ Finset.range M,
+      ‖∑ g ∈ shell Γ_1 k, (w g - w_shell k)‖ ≤ ε_w * ((shell Γ_1 k).card : ℝ) := by
+    intro k hk
+    rw [Finset.mem_range] at hk
+    refine (norm_sum_le _ _).trans ?_
+    calc ∑ g ∈ shell Γ_1 k, ‖w g - w_shell k‖
+        ≤ ∑ _g ∈ shell Γ_1 k, ε_w := by
+          refine Finset.sum_le_sum fun g hg ↦ ?_
+          cases k with
+          | zero =>
+            simp only [shell, B, Finset.mem_filter] at hg
+            exact hw_shell 0 hk g hg.1 (hr0 ▸ h3Dist_nonneg _ _) hg.2
+          | succ j =>
+            simp only [shell, B, Finset.mem_sdiff, Finset.mem_filter, not_and, not_le] at hg
+            exact hw_shell (j + 1) hk g hg.1.1 (hg.2 hg.1.1).le hg.1.2
+      _ = ε_w * ((shell Γ_1 k).card : ℝ) := by
+          rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+  have hshell_count_mix : ∀ k ∈ Finset.range M,
+      |((shell Γ_q k).card : ℝ) - (1 / I_q) * ((shell Γ_1 k).card : ℝ)| ≤
+        2 * C_mix * (Real.exp R) ^ Θ₁ := by
+    intro k hk
+    rw [Finset.mem_range] at hk
+    have hnn : 0 ≤ C_mix * (Real.exp R) ^ Θ₁ :=
+      mul_nonneg hC_mix (Real.rpow_nonneg (Real.exp_pos _).le _)
+    cases k with
+    | zero =>
+      dsimp only [shell]
+      have he1 := hequidist (r 1) (hr_nonneg 1 hM) (hr_le_R 1 hM)
+      linarith
+    | succ j =>
+      have hj_le : j + 2 ≤ M := by omega
+      have hj1_le : j + 1 ≤ M := by omega
+      have hcard_eq : ∀ (Γ : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)),
+          ((shell Γ (j + 1)).card : ℝ) =
+            ((B Γ (r (j + 2))).card : ℝ) - ((B Γ (r (j + 1))).card : ℝ) := by
+        intro Γ
+        dsimp only [shell]
+        have hsub_j := hB_mono Γ (j + 1) hk
+        rw [Finset.card_sdiff_of_subset hsub_j, Nat.cast_sub (Finset.card_le_card hsub_j)]
+      rw [hcard_eq Γ_q, hcard_eq Γ_1]
+      have he2 := hequidist (r (j + 2)) (hr_nonneg (j + 2) hj_le) (hr_le_R (j + 2) hj_le)
+      have he1 := hequidist (r (j + 1)) (hr_nonneg (j + 1) hj1_le) (hr_le_R (j + 1) hj1_le)
+      have htri : |((B Γ_q (r (j + 2))).card : ℝ) - ((B Γ_q (r (j + 1))).card : ℝ) -
+          (1 / I_q) * (((B Γ_1 (r (j + 2))).card : ℝ) - ((B Γ_1 (r (j + 1))).card : ℝ))| ≤
+          |((B Γ_q (r (j + 2))).card : ℝ) - (1 / I_q) * ((B Γ_1 (r (j + 2))).card : ℝ)| +
+          |((B Γ_q (r (j + 1))).card : ℝ) - (1 / I_q) * ((B Γ_1 (r (j + 1))).card : ℝ)| := by
+        have heq : ((B Γ_q (r (j + 2))).card : ℝ) - ((B Γ_q (r (j + 1))).card : ℝ) -
+            (1 / I_q) * (((B Γ_1 (r (j + 2))).card : ℝ) - ((B Γ_1 (r (j + 1))).card : ℝ)) =
+            (((B Γ_q (r (j + 2))).card : ℝ) - (1 / I_q) * ((B Γ_1 (r (j + 2))).card : ℝ)) -
+            (((B Γ_q (r (j + 1))).card : ℝ) - (1 / I_q) * ((B Γ_1 (r (j + 1))).card : ℝ)) := by
+          ring
+        rw [heq]
+        exact abs_sub _ _
+      linarith
+  have hdecomp : H_q - (1 / (I_q : ℂ)) * H_1 =
+      ∑ k ∈ Finset.range M,
+        ((∑ g ∈ shell Γ_q k, (w g - w_shell k)) -
+          (1 / (I_q : ℂ)) * (∑ g ∈ shell Γ_1 k, (w g - w_shell k)) +
+          w_shell k *
+            ((((shell Γ_q k).card : ℝ) - (1 / I_q) * ((shell Γ_1 k).card : ℝ) : ℝ) : ℂ)) := by
+    rw [hH_q_eq, hH_1_eq, Finset.mul_sum, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    simp only [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, Complex.ofReal_sub,
+      Complex.ofReal_mul, Complex.ofReal_one, Complex.ofReal_div, Complex.ofReal_natCast]
+    ring
+  have hterm_le : ∀ k ∈ Finset.range M,
+      ‖(∑ g ∈ shell Γ_q k, (w g - w_shell k)) -
+        (1 / (I_q : ℂ)) * (∑ g ∈ shell Γ_1 k, (w g - w_shell k)) +
+        w_shell k * ((((shell Γ_q k).card : ℝ) - (1 / I_q) * ((shell Γ_1 k).card : ℝ) : ℝ) : ℂ)‖ ≤
+      ε_w * ((shell Γ_q k).card : ℝ) + ε_w * ((shell Γ_1 k).card : ℝ) +
+        2 * C_mix * (Real.exp R) ^ Θ₁ := by
+    intro k hk
+    rw [Finset.mem_range] at hk
+    have hIq_pos : (0 : ℝ) < I_q := by linarith
+    have hinv_le : ‖(1 : ℂ) / (I_q : ℂ)‖ ≤ 1 := by
+      rw [one_div, norm_inv, Complex.norm_real, Real.norm_of_nonneg hIq_pos.le]
+      exact inv_le_one_of_one_le₀ hIq
+    have h1 := hshell_diff_err k (Finset.mem_range.mpr hk)
+    have h2 : ‖(1 / (I_q : ℂ)) * (∑ g ∈ shell Γ_1 k, (w g - w_shell k))‖ ≤
+        ε_w * ((shell Γ_1 k).card : ℝ) := by
+      rw [norm_mul]
+      calc ‖(1 : ℂ) / (I_q : ℂ)‖ * ‖∑ g ∈ shell Γ_1 k, (w g - w_shell k)‖
+          ≤ 1 * (ε_w * ((shell Γ_1 k).card : ℝ)) :=
+            mul_le_mul hinv_le (hshell_diff_err1 k (Finset.mem_range.mpr hk))
+              (norm_nonneg _) zero_le_one
+        _ = ε_w * ((shell Γ_1 k).card : ℝ) := one_mul _
+    have h3 : ‖w_shell k * ((((shell Γ_q k).card : ℝ) -
+          (1 / I_q) * ((shell Γ_1 k).card : ℝ) : ℝ) : ℂ)‖ ≤
+        2 * C_mix * (Real.exp R) ^ Θ₁ := by
+      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+      calc ‖w_shell k‖ * |((shell Γ_q k).card : ℝ) - (1 / I_q) * ((shell Γ_1 k).card : ℝ)|
+          ≤ 1 * (2 * C_mix * (Real.exp R) ^ Θ₁) :=
+            mul_le_mul (hw_bd k hk) (hshell_count_mix k (Finset.mem_range.mpr hk))
+              (abs_nonneg _) zero_le_one
+        _ = 2 * C_mix * (Real.exp R) ^ Θ₁ := one_mul _
+    calc ‖(∑ g ∈ shell Γ_q k, (w g - w_shell k)) -
+          (1 / (I_q : ℂ)) * (∑ g ∈ shell Γ_1 k, (w g - w_shell k)) +
+          w_shell k * ((((shell Γ_q k).card : ℝ) - (1 / I_q) * ((shell Γ_1 k).card : ℝ) : ℝ) : ℂ)‖
+        ≤ ‖(∑ g ∈ shell Γ_q k, (w g - w_shell k)) -
+            (1 / (I_q : ℂ)) * (∑ g ∈ shell Γ_1 k, (w g - w_shell k))‖ +
+          ‖w_shell k * ((((shell Γ_q k).card : ℝ) -
+            (1 / I_q) * ((shell Γ_1 k).card : ℝ) : ℝ) : ℂ)‖ := norm_add_le _ _
+      _ ≤ (‖∑ g ∈ shell Γ_q k, (w g - w_shell k)‖ +
+            ‖(1 / (I_q : ℂ)) * (∑ g ∈ shell Γ_1 k, (w g - w_shell k))‖) +
+          ‖w_shell k * ((((shell Γ_q k).card : ℝ) -
+            (1 / I_q) * ((shell Γ_1 k).card : ℝ) : ℝ) : ℂ)‖ := by
+          gcongr; exact norm_sub_le _ _
+      _ ≤ ε_w * ((shell Γ_q k).card : ℝ) + ε_w * ((shell Γ_1 k).card : ℝ) +
+            2 * C_mix * (Real.exp R) ^ Θ₁ := by linarith
+  have hB_q_le : ((B Γ_q R).card : ℝ) ≤ ((B Γ_1 R).card : ℝ) := by
+    exact_mod_cast Finset.card_le_card (Finset.filter_subset_filter _ hsub)
+  calc ‖H_q - (1 / (I_q : ℂ)) * H_1‖
+      ≤ ∑ k ∈ Finset.range M,
+          ‖(∑ g ∈ shell Γ_q k, (w g - w_shell k)) -
+            (1 / (I_q : ℂ)) * (∑ g ∈ shell Γ_1 k, (w g - w_shell k)) +
+            w_shell k *
+              ((((shell Γ_q k).card : ℝ) -
+                (1 / I_q) * ((shell Γ_1 k).card : ℝ) : ℝ) : ℂ)‖ := by
+        rw [hdecomp]; exact norm_sum_le _ _
+    _ ≤ ∑ k ∈ Finset.range M,
+          (ε_w * ((shell Γ_q k).card : ℝ) + ε_w * ((shell Γ_1 k).card : ℝ) +
+            2 * C_mix * (Real.exp R) ^ Θ₁) := Finset.sum_le_sum hterm_le
+    _ = ε_w * ((B Γ_q R).card : ℝ) + ε_w * ((B Γ_1 R).card : ℝ) +
+          2 * (M : ℝ) * C_mix * (Real.exp R) ^ Θ₁ := by
+        simp_rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← hshell_card_sum]
+        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+        ring
+    _ ≤ 2 * ε_w * ((B Γ_1 R).card : ℝ) + 2 * (M : ℝ) * C_mix * (Real.exp R) ^ Θ₁ := by
+        nlinarith
+
 end Papers.arxiv_1205_4416
