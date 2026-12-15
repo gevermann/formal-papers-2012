@@ -38,7 +38,9 @@ namespace Papers.arxiv_1205_4416
 
 /-- The quotient ring $\mathbb{Z}[i]/(q)$ represented as pairs `(re, im) : ZMod q × ZMod q`. -/
 @[ext] structure ZiMod (q : ℕ) where
+  /-- Real part modulo `q`. -/
   re : ZMod q
+  /-- Imaginary part modulo `q`. -/
   im : ZMod q
   deriving DecidableEq
 
@@ -154,13 +156,15 @@ theorem generators_iso {R : Type*} [CommRing R] (i : R) (hi : i ^ 2 = -1) :
     all_goals simp only [hi2, hi3, hi4]
     all_goals ring
 
-/-- Varjú's generators $\gamma_1, \gamma_2, \gamma_3 \in \mathrm{SL}_2(\mathbb{Z}[i]/(q))$. -/
+/-- Varjú's first generator $\gamma_1 \in \mathrm{SL}_2(\mathbb{Z}[i]/(q))$. -/
 @[expose] def varjuG1 (q : ℕ) : SpecialLinearGroup (Fin 2) (ZiMod q) :=
   ⟨!![1, 4; 0, 1], by simp [Matrix.det_fin_two]⟩
 
+/-- Varjú's second generator $\gamma_2 \in \mathrm{SL}_2(\mathbb{Z}[i]/(q))$. -/
 @[expose] def varjuG2 (q : ℕ) : SpecialLinearGroup (Fin 2) (ZiMod q) :=
   ⟨!![1, 0; 1, 1], by simp [Matrix.det_fin_two]⟩
 
+/-- Varjú's third generator $\gamma_3 \in \mathrm{SL}_2(\mathbb{Z}[i]/(q))$. -/
 @[expose] def varjuG3 (q : ℕ) : SpecialLinearGroup (Fin 2) (ZiMod q) :=
   ⟨!![1 + 2 * ZiMod.I q, 4; 1, 1 - 2 * ZiMod.I q], by
     simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,

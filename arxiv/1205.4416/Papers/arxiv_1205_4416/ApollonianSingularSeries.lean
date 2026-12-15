@@ -110,16 +110,19 @@ theorem quadForm0Mod_spinIota0Mod (p : ℕ) (h : SpecialLinearGroup (Fin 2) (ZiM
     Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
   linear_combination (w 1 ^ 2 + w 2 ^ 2 + 4 * w 0 * w 3) * hsq
 
-/-- Modular conjugation matrices `U`, `U⁻¹`, `J`, `4 J⁻¹` over `ZiMod p` / `ZMod p`. -/
+/-- Modular conjugation matrix `U` over `ZiMod p`. -/
 @[expose] def varjuConjUMod (p : ℕ) : Matrix (Fin 2) (Fin 2) (ZiMod p) :=
   !![1, 1; 0, ⟨0, -1⟩]
 
+/-- Inverse modular conjugation matrix `U⁻¹` over `ZiMod p`. -/
 @[expose] def varjuConjUInvMod (p : ℕ) : Matrix (Fin 2) (Fin 2) (ZiMod p) :=
   !![1, ⟨0, -1⟩; 0, ⟨0, 1⟩]
 
+/-- Modular change-of-basis matrix `J` over `ZMod p`. -/
 @[expose] def spinConjJMod (p : ℕ) : Matrix (Fin 4) (Fin 4) (ZMod p) :=
   spinConjJ.map (Int.castRingHom (ZMod p))
 
+/-- Modular rescaled inverse change-of-basis matrix `4 J⁻¹` over `ZMod p`. -/
 @[expose] def spinConjJInv4Mod (p : ℕ) : Matrix (Fin 4) (Fin 4) (ZMod p) :=
   spinConjJInv4.map (Int.castRingHom (ZMod p))
 

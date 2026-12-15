@@ -326,11 +326,73 @@ private lemma four_mul_phase_zmod_eq (q : ℕ) (hq_odd : Odd q)
     simp [Matrix.mulVec, dotProduct, Fin.sum_univ_four, mul_add]
   exact hcast.trans hvec
 
-/-- **Unconditional Prime-Power Vanishing of Apollonian Local Densities ($p \ge 5$, $k \ge 2$)**:
-for every prime $p \ge 5$, every $k \ge 2$, every Descartes quadruple $v_0$ primitive at $p$,
-every curvature coordinate $i \in \mathrm{Fin}\ 4$, and every $n \in \mathbb{Z}$,
+private lemma sl2Infinitesimal_conj_mem_varjuGammaBar {p k : ℕ} (hp : Nat.Prime p) (hp3 : 3 ≤ p)
+    (hk : 2 ≤ k) (t : Fin 6 → ZMod (p ^ k)) :
+    let ε : ZMod (p ^ k) := ((p ^ (k - 1) : ℕ) : ZMod (p ^ k))
+    have hε2 : ε ^ 2 = 0 := by
+      dsimp only [ε]
+      rw [← Nat.cast_pow (p ^ (k - 1)) 2, ZMod.natCast_eq_zero_iff, ← pow_mul]
+      exact Nat.pow_dvd_pow p (by omega)
+    let M : Matrix (Fin 2) (Fin 2) (ZiMod (p ^ k)) :=
+      varjuConjUInvMod (p ^ k) * sl2Infinitesimal (p ^ k) ε t * varjuConjUMod (p ^ k)
+    have hdet : M.det = 1 := by
+      have hUdet : (varjuConjUInvMod (p ^ k)).det * (varjuConjUMod (p ^ k)).det = 1 := by
+        rw [← Matrix.det_mul, varjuConjUInvMod_mul, Matrix.det_one]
+      dsimp only [M]
+      rw [Matrix.det_mul, Matrix.det_mul, sl2Infinitesimal_det (p ^ k) ε hε2, mul_one, hUdet]
+    (⟨M, hdet⟩ : SpecialLinearGroup (Fin 2) (ZiMod (p ^ k))) ∈ varjuGammaBar (p ^ k) := by
+  have : NeZero (p ^ k) := ⟨(pow_pos hp.pos k).ne'⟩
+  have hpk_pos : 1 ≤ p ^ k := Nat.one_le_pow k p hp.pos
+  have hpk_odd : Odd (p ^ k) := (hp.odd_of_ne_two (by omega)).pow
+  have hgcd_dvd_p : Nat.gcd (p ^ k) (2 ^ 8 * 3) ∣ p := by
+    obtain ⟨j, hj_le, hgcd_eq⟩ := (Nat.dvd_prime_pow hp).mp (Nat.gcd_dvd_left (p ^ k) (2 ^ 8 * 3))
+    rw [hgcd_eq]
+    by_cases hj1 : j ≤ 1
+    · exact (Nat.pow_dvd_pow p hj1).trans (by simp)
+    · exfalso
+      have hp2_dvd : p ^ 2 ∣ 2 ^ 8 * 3 :=
+        (Nat.pow_dvd_pow p (by omega : 2 ≤ j)).trans
+          (hgcd_eq ▸ Nat.gcd_dvd_right (p ^ k) (2 ^ 8 * 3))
+      have hp_dvd_768 : p ∣ 2 ^ 8 * 3 := (dvd_pow_self p (by decide : 2 ≠ 0)).trans hp2_dvd
+      rcases hp.dvd_mul.mp hp_dvd_768 with h2 | h3
+      · have hp_dvd_2 : p ∣ 2 := hp.dvd_of_dvd_pow h2
+        have : p ≤ 2 := Nat.le_of_dvd (by decide) hp_dvd_2
+        omega
+      · have hp3_eq : p = 3 := (Nat.prime_dvd_prime_iff_eq hp (by decide)).mp h3
+        subst hp3_eq
+        norm_num at hp2_dvd
+  intro ε hε2 M hdet
+  refine inVarjuAk_mem_varjuGammaBar_of_odd hpk_odd 72 ⟨M, hdet⟩
+    (lemma_A_4_full_ker (p ^ k) hpk_pos ⟨M, hdet⟩ ?_)
+  let d := Nat.gcd (p ^ k) (2 ^ 8 * 3)
+  have hd_dvd_pk : d ∣ p ^ k := Nat.gcd_dvd_left (p ^ k) (2 ^ 8 * 3)
+  let f : ZMod (p ^ k) →+* ZMod d := ZMod.castHom hd_dvd_pk (ZMod d)
+  have hε0 : f ε = 0 := by
+    dsimp only [f, ε]
+    rw [map_natCast, ZMod.natCast_eq_zero_iff]
+    exact hgcd_dvd_p.trans (dvd_pow_self p (by omega))
+  have hcast_eq : ∀ x : ZMod (p ^ k), (ZMod.cast x : ZMod d) = f x := fun x ↦
+    (ZMod.castHom_apply x).symm
+  have hinf1 : (sl2Infinitesimal (p ^ k) ε t).map (ziModReduce hd_dvd_pk) = 1 := by
+    apply Matrix.ext; intro r c
+    fin_cases r <;> fin_cases c <;>
+      apply ZiMod.ext <;>
+      simp [sl2Infinitesimal, ziModReduce, Matrix.map_apply, hcast_eq, hε0]
+  apply Subtype.ext
+  change M.map (ziModReduce hd_dvd_pk) = 1
+  dsimp only [M]
+  rw [Matrix.map_mul, Matrix.map_mul, hinf1, Matrix.mul_one, ← Matrix.map_mul,
+    varjuConjUInvMod_mul]
+  apply Matrix.ext; intro r c
+  fin_cases r <;> fin_cases c <;>
+    simp [Matrix.map_apply, map_one, map_zero]
+
+/-- **Unconditional Prime-Power Vanishing of Apollonian Local Densities ($p \ge 3$, $k \ge 2$)**:
+for every odd prime $p \ge 3$ (including $p = 3$ and all $p \ge 5$), every $k \ge 2$, every
+Descartes quadruple $v_0$ primitive at $p$, every curvature coordinate $i \in \mathrm{Fin}\ 4$,
+and every $n \in \mathbb{Z}$,
 $$\mathrm{apollonianLocalDensity}(v_0, i, n, p^k) = 0.$$ -/
-theorem apollonianLocalDensity_prime_pow_eq_zero {p k : ℕ} (hp : Nat.Prime p) (hp5 : 5 ≤ p)
+theorem apollonianLocalDensity_prime_pow_eq_zero {p k : ℕ} (hp : Nat.Prime p) (hp3 : 3 ≤ p)
     (hk : 2 ≤ k) [Fintype (varjuGammaBar (p ^ k))]
     (v₀ : Fin 4 → ℤ) (hdesc : descartesForm v₀ = 0)
     (hprim : ∃ j : Fin 4, ¬ (p : ℤ) ∣ v₀ j) (i : Fin 4) (n : ℤ) :
@@ -338,19 +400,8 @@ theorem apollonianLocalDensity_prime_pow_eq_zero {p k : ℕ} (hp : Nat.Prime p) 
   have : Fact p.Prime := ⟨hp⟩
   have : NeZero p := ⟨hp.ne_zero⟩
   have : NeZero (p ^ k) := ⟨(pow_pos hp.pos k).ne'⟩
-  have hp3 : 3 ≤ p := by omega
   have hpk_pos : 1 ≤ p ^ k := Nat.one_le_pow k p hp.pos
-  have hcop6 : Nat.Coprime (p ^ k) 6 := by
-    refine Nat.Coprime.pow_left k ?_
-    refine hp.coprime_iff_not_dvd.mpr fun hdvd ↦ ?_
-    have hle : p ≤ 6 := Nat.le_of_dvd (by norm_num) hdvd
-    have : p = 5 ∨ p = 6 := by omega
-    rcases this with rfl | rfl
-    · norm_num at hdvd
-    · exact absurd hp (by decide)
-  have hpk_odd : Odd (p ^ k) :=
-    Nat.coprime_two_right.mp (hcop6.coprime_dvd_right (by norm_num))
-  have htop : varjuGammaBar (p ^ k) = ⊤ := varjuGammaBar_eq_top_of_coprime_six hpk_pos hcop6
+  have hpk_odd : Odd (p ^ k) := (hp.odd_of_ne_two (by omega)).pow
   have hcop4 : Nat.Coprime 4 (p ^ k) := by
     have h2 : Nat.Coprime 2 (p ^ k) := Nat.coprime_two_left.mpr hpk_odd
     simpa [show (4 : ℕ) = 2 ^ 2 by norm_num] using h2.pow_left 2
@@ -373,7 +424,7 @@ theorem apollonianLocalDensity_prime_pow_eq_zero {p k : ℕ} (hp : Nat.Prime p) 
         rw [← Matrix.det_mul, varjuConjUInvMod_mul, Matrix.det_one]
       dsimp only [M]
       rw [Matrix.det_mul, Matrix.det_mul, sl2Infinitesimal_det (p ^ k) ε hε2, mul_one, hUdet]
-    ⟨⟨M, hdet⟩, htop.symm ▸ Subgroup.mem_top _⟩
+    ⟨⟨M, hdet⟩, sl2Infinitesimal_conj_mem_varjuGammaBar hp hp3 hk (liftT t)⟩
   let F : varjuGammaBar (p ^ k) → ℂ := fun g ↦
     ramanujanSum (p ^ k) (apollonianSpinPhase v₀ i (p ^ k) g - n)
   -- Show ∑ g, F g = 0 by averaging over φ t for t : Fin 6 → ZMod p
@@ -408,8 +459,9 @@ theorem apollonianLocalDensity_prime_pow_eq_zero {p k : ℕ} (hp : Nat.Prime p) 
       simpa [descartesForm, descartesFormMod, Fin.sum_univ_four] using h0
     have h4p : (4 : ZMod p) ≠ 0 := by
       intro h4
-      have hdvd : p ∣ 4 := (ZMod.natCast_eq_zero_iff 4 p).mp h4
-      have hle : p ≤ 4 := Nat.le_of_dvd (by norm_num) hdvd
+      have hdvd : p ∣ 2 ^ 2 := by simpa using (ZMod.natCast_eq_zero_iff 4 p).mp h4
+      have hp2 : p ∣ 2 := hp.dvd_of_dvd_pow hdvd
+      have hle : p ≤ 2 := Nat.le_of_dvd (by decide) hp2
       omega
     have hwP_eq : wP = (spinIota0Mod p (varjuConjUMod p * (sl2ZiReduce hred_dvd g.1).1 *
         varjuConjUInvMod p) * spinConjJInv4Mod p) *ᵥ (fun j ↦ (v₀ j : ZMod p)) := by
@@ -669,7 +721,8 @@ theorem apollonianLocalDensity_eq_zero_of_not_squarefree {q : ℕ} (hq : 1 ≤ q
       apollonianLocalDensity v₀ i n (p ^ k) * apollonianLocalDensity v₀ i n m :=
     apollonianLocalDensity_mul_coprime_six v₀ i n hpk_pos hm_pos hcop_pm hcop_pk6 hcop_m6
   have hzero : apollonianLocalDensity v₀ i n (p ^ k) = 0 :=
-    apollonianLocalDensity_prime_pow_eq_zero hp hp5 hk_ge2 v₀ hdesc (hprim p hp hp_dvd_q) i n
+    apollonianLocalDensity_prime_pow_eq_zero hp (by omega) hk_ge2 v₀ hdesc
+      (hprim p hp hp_dvd_q) i n
   have hfinal : apollonianLocalDensity v₀ i n (p ^ k * m) = 0 := by
     rw [hmul, hzero, zero_mul]
   have hsubst : ∀ {a b : ℕ} (h : a = b),

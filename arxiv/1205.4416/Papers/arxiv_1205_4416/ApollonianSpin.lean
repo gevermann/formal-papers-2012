@@ -319,14 +319,15 @@ theorem mem_sl2GaussianBall (R : ℝ) (g : Matrix.SpecialLinearGroup (Fin 2) Gau
       h3Dist (h3Act (sl2GaussianToComplex g) h3Basepoint) h3Basepoint ≤ R := by
   simp [sl2GaussianBall]
 
-/-- Varjú's three Apollonian spin-cover generators
-$\gamma_1, \gamma_2, \gamma_3 \in \mathrm{SL}_2(\mathbb{Z}[i])$. -/
+/-- Varjú's first Apollonian spin-cover generator $\gamma_1 \in \mathrm{SL}_2(\mathbb{Z}[i])$. -/
 @[expose] def apollonianSpinGen1 : Matrix.SpecialLinearGroup (Fin 2) GaussianInt :=
   ⟨!![1, 4; 0, 1], by simp [Matrix.det_fin_two]⟩
 
+/-- Varjú's second Apollonian spin-cover generator $\gamma_2 \in \mathrm{SL}_2(\mathbb{Z}[i])$. -/
 @[expose] def apollonianSpinGen2 : Matrix.SpecialLinearGroup (Fin 2) GaussianInt :=
   ⟨!![1, 0; 1, 1], by simp [Matrix.det_fin_two]⟩
 
+/-- Varjú's third Apollonian spin-cover generator $\gamma_3 \in \mathrm{SL}_2(\mathbb{Z}[i])$. -/
 @[expose] def apollonianSpinGen3 : Matrix.SpecialLinearGroup (Fin 2) GaussianInt :=
   ⟨!![⟨1, 2⟩, 4; 1, ⟨1, -2⟩], by
     simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,

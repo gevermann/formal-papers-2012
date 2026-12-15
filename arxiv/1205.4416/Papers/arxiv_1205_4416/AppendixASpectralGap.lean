@@ -98,7 +98,7 @@ $1 - \lambda_{\mathrm{sub}, 2} \ge c_2 > 0$ on $(\Gamma_2/\Gamma_2(q), S \cap \G
 the Cayley averaging operator on $(\bar\Gamma/\bar\Gamma(q), S)$ has $L^2$ spectral gap
 $\ge \frac{\min(c_1, c_2)}{12 \cdot (2K)^2}$ on all mean-zero functions
 $f : \bar\Gamma / \bar\Gamma(q) \to \mathbb{R}$, via `lemma_A_2_transference`. -/
-theorem th_sg_l2_gap (q K : ℕ) [NeZero q] (hK : 1 ≤ K) [Fintype (varjuGammaBar q)]
+theorem th_sg_l2_gap (q K : ℕ) (hK : 1 ≤ K) [Fintype (varjuGammaBar q)]
     (hgen : ∀ g : varjuGammaBar q, inVarjuGamma12Prod q K g)
     (c₁ c₂ : ℝ) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
     (hgap₁ : ∀ [Fintype (varjuGamma1Sub q)] [DecidablePred (· ∈ varjuGamma1Sub q)],
@@ -229,7 +229,7 @@ theorem th_sg_l2_gap (q K : ℕ) [NeZero q] (hK : 1 ≤ K) [Fintype (varjuGammaB
   exact (mul_le_mul_of_nonneg_right hinf_ge hnorm_nn).trans htrans
 
 /-- Eigenvalue form of **Appendix A (`th_sg`)**, derived from `th_sg_l2_gap`. -/
-theorem th_sg_transference (q K : ℕ) [NeZero q] (hK : 1 ≤ K) [Fintype (varjuGammaBar q)]
+theorem th_sg_transference (q K : ℕ) (hK : 1 ≤ K) [Fintype (varjuGammaBar q)]
     (hgen : ∀ g : varjuGammaBar q, inVarjuGamma12Prod q K g)
     (c₁ c₂ : ℝ) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
     (hgap₁ : ∀ [Fintype (varjuGamma1Sub q)] [DecidablePred (· ∈ varjuGamma1Sub q)],
@@ -281,7 +281,7 @@ theorem th_sg_transference (q K : ℕ) [NeZero q] (hK : 1 ≤ K) [Fintype (varju
 
 /-- Specialization of **Theorem A.1 (`th_sg`)** to Varjú's explicit generation bound
 $K = 72 + 768^8$ from `lemma_A_4_generation`. -/
-theorem th_sg_varju_bound (q : ℕ) [NeZero q] [Fintype (varjuGammaBar q)]
+theorem th_sg_varju_bound (q : ℕ) [Fintype (varjuGammaBar q)]
     (hgen : ∀ g : varjuGammaBar q, inVarjuGamma12Prod q (72 + 768 ^ 8) g)
     (c₁ c₂ : ℝ) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
     (hgap₁ : ∀ [Fintype (varjuGamma1Sub q)] [DecidablePred (· ∈ varjuGamma1Sub q)],

@@ -555,7 +555,7 @@ private lemma sl2_congr16_decomp {m : ℕ} (hm : 4 ≤ m)
   · simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul, ← hR r c]
     exact congr_arg ZiMod.im (add_sub_cancel _ _).symm
 
-private lemma lemma_A_4_p2_ker_strong (m : ℕ) (hm : 8 ≤ m) :
+theorem lemma_A_4_p2_ker_strong (m : ℕ) (hm : 8 ≤ m) :
     ∀ g : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ m)), sl2ZiProj hm g = 1 →
     ∃ h₁ h₂ h₃ : SpecialLinearGroup (Fin 2) (ZiMod (2 ^ m)),
       isGamma1 h₁ ∧ isGamma1 h₂ ∧ isGamma1 h₃ ∧

@@ -299,6 +299,66 @@ status:
     - declaration: "Papers.arxiv_1205_4416.th_sg_varju_bound"
       file: "Papers/arxiv_1205_4416/AppendixASpectralGap.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.one_lt_apollonianCriticalExponent"
+      file: "Papers/arxiv_1205_4416/CriticalExponentStrict.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.apollonian_singularSeries_full_lower"
+      file: "Papers/arxiv_1205_4416/ApollonianSingularSeriesFull.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.apollonian_singularSeries_lower_of_admissible"
+      file: "Papers/arxiv_1205_4416/ConcreteCircleMethod.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.bilinearRepCount_sub_main_L1_le"
+      file: "Papers/arxiv_1205_4416/ConcreteCircleMethod.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.mainTheorem_of_concrete_apollonian_circle_method"
+      file: "Papers/arxiv_1205_4416/ConcreteCircleMethod.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.dirichlet_approx_unit"
+      file: "Papers/arxiv_1205_4416/DirichletFareyCover.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.bilinearExpSumSlice_mode_dispersion"
+      file: "Papers/arxiv_1205_4416/BilinearFourierCompletion.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.apollonianOrbitFinset_repCount_mem_gasket"
+      file: "Papers/arxiv_1205_4416/ApollonianOrbitEnsemble.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.exists_apollonian_conformalDensity"
+      file: "Papers/arxiv_1205_4416/PattersonSullivanConstruction.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.exists_apollonian_pattersonSullivan_eigenfunction"
+      file: "Papers/arxiv_1205_4416/PattersonSullivanConstruction.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3Green_first"
+      file: "Papers/arxiv_1205_4416/HyperbolicMeasure.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3GroundState_identity"
+      file: "Papers/arxiv_1205_4416/HyperbolicMeasure.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3McKean_spectral_gap"
+      file: "Papers/arxiv_1205_4416/HyperbolicMeasure.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3Laplacian_comp_h3Dist"
+      file: "Papers/arxiv_1205_4416/HyperbolicRadial.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3Laplacian_sphericalFunc"
+      file: "Papers/arxiv_1205_4416/HyperbolicRadial.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3Laplacian_greenKernel"
+      file: "Papers/arxiv_1205_4416/HyperbolicRadial.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3SphericalFunc_eq_harishChandra"
+      file: "Papers/arxiv_1205_4416/HyperbolicRadial.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3BallVolume_eq_integral"
+      file: "Papers/arxiv_1205_4416/HyperbolicRadial.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3Wave_dAlembert"
+      file: "Papers/arxiv_1205_4416/HyperbolicWave.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.h3LaxPhillipsEnergy_nonneg"
+      file: "Papers/arxiv_1205_4416/HyperbolicWave.lean"
+      sorry_count: 0
 
 review:
   status: "agent-reviewed"
