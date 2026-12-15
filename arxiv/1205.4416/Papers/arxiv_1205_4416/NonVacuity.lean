@@ -22,7 +22,10 @@ public import Papers.arxiv_1205_4416.HyperbolicSpace
 public import Papers.arxiv_1205_4416.InfiniteVolumeCounting
 public import Papers.arxiv_1205_4416.LocalAnalysis
 public import Papers.arxiv_1205_4416.MainTheoremPipeline
+public import Papers.arxiv_1205_4416.MajorMinorAssembly
 public import Papers.arxiv_1205_4416.MinorArcDispersion
+public import Papers.arxiv_1205_4416.OscillatoryIntegrals
+public import Papers.arxiv_1205_4416.PattersonSullivan
 public import Papers.arxiv_1205_4416.Section4Counting
 public import Papers.arxiv_1205_4416.SingularSeries
 public import Papers.arxiv_1205_4416.SpectralTransference
@@ -882,5 +885,55 @@ example : majorArcTerm (fareySpike 2 10 1)
               Complex.exp (2 * Real.pi * Complex.I * β * ((0 - 0 : ℤ) : ℝ)) :=
   majorArcTerm_eq_local_sum (∅ : Finset Unit) (fun _ ↦ 0) 0 2 10 1
     (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+
+example : ∑ n ∈ ({0} : Finset ℤ), ‖minorArcTerm (fareySpike 2 10 1) (fun _ ↦ 1) n‖ ^ 2 ≤
+    ∫ _θ in (0 : ℝ)..1, ‖(1 : ℂ)‖ ^ 2 :=
+  minorArc_fareySpike_L2_le_unit (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (fun _ ↦ 1) continuous_const {0}
+
+example : |h3Busemann 0 h3Basepoint h3Basepoint| ≤ h3Dist h3Basepoint h3Basepoint :=
+  abs_h3Busemann_le_h3Dist 0 h3Basepoint h3Basepoint
+
+example : h3PoissonKernel (h3Act 1 h3Basepoint) (mobiusAct 1 0) =
+    Complex.normSq ((1 : Matrix.SpecialLinearGroup (Fin 2) ℂ).1 1 0 * 0 +
+      (1 : Matrix.SpecialLinearGroup (Fin 2) ℂ).1 1 1) * h3PoissonKernel h3Basepoint 0 :=
+  h3PoissonKernel_h3Act 1 h3Basepoint (by simp)
+
+example : h3Busemann (mobiusAct 1 0) (h3Act 1 h3Basepoint) (h3Act 1 h3Basepoint) =
+    h3Busemann 0 h3Basepoint h3Basepoint :=
+  h3Busemann_h3Act 1 h3Basepoint h3Basepoint (by simp)
+
+example : poincarePartial ∅ 2 ≤
+    (0 + 1) + 0 * Real.exp 1 / (1 - Real.exp (-(2 - 1))) +
+      2 * 1 * Real.exp 0 / (1 - Real.exp (-(2 - 0))) :=
+  poincarePartial_upper_of_hcount ∅ 1 (s := 2) (δ := 1) (Θ₀ := 0) (C_main := 0) (C_err := 1)
+    le_rfl (by norm_num) (by norm_num) le_rfl (fun _ h ↦ by simp at h)
+    (fun r hr ↦ by simp)
+
+example : ((1 : ℕ) : ℝ) * 0 * (1 - Real.exp (-1)) -
+      1 * (Real.exp 0 + 1) * Real.exp (-1) / (1 - Real.exp (-(1 - 0))) ≤
+    poincarePartial ∅ 1 :=
+  poincarePartial_lower_at_delta_of_hcount ∅ 1 (δ := 1) (Θ₀ := 0) (C_main := 0) (C_err := 1)
+    le_rfl (by norm_num) le_rfl (fun r hr ↦ by simp)
+
+example : (∀ β : ℝ,
+      ‖(1 / (1 : ℂ)) * ∫ y in (0 : ℝ)..1, (1 : ℂ) * Complex.exp (2 * Real.pi * Complex.I *
+          (β : ℂ) * ((0 * y ^ 2 + 1 * y + 0 : ℝ) : ℂ))‖ ≤
+        max ((1 - 0) * 1 * (1 / 1))
+          ((2 * 1 / 1 + (1 - 0) * (0 / 1 + 1 * (2 * |(0 : ℝ)|) / 1 ^ 2)) / (2 * Real.pi)) *
+          (1 / 1) / 1) ∧
+    (∀ β : ℝ, β ≠ 0 →
+      ‖(1 / (1 : ℂ)) * ∫ y in (0 : ℝ)..1, (1 : ℂ) * Complex.exp (2 * Real.pi * Complex.I *
+          (β : ℂ) * ((0 * y ^ 2 + 1 * y + 0 : ℝ) : ℂ))‖ ≤
+        max ((1 - 0) * 1 * (1 / 1))
+          ((2 * 1 / 1 + (1 - 0) * (0 / 1 + 1 * (2 * |(0 : ℝ)|) / 1 ^ 2)) / (2 * Real.pi)) /
+          (|β| * 1)) :=
+  cJ_quadratic_prop_7_2_bound (a := 0) (b := 1) (A := 0) (B := 1) (C := 0)
+    (M := 1) (M' := 0) (lam := 1) (N := 1) (K₀ := 1) (T := 1)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num)
+    (g := fun _ ↦ 1) (g' := fun _ ↦ 0)
+    (fun _ _ ↦ hasDerivAt_const _ _) continuousOn_const
+    (fun _ _ ↦ by norm_num) (fun _ _ ↦ by norm_num) (fun _ _ ↦ by norm_num)
 
 end Papers.arxiv_1205_4416
