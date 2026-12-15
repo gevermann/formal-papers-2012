@@ -728,4 +728,92 @@ theorem cJ_quadratic_prop_7_2_bound
       _ ≤ (1 / T) * (C_J / |β|) := by gcongr
       _ = C_J / (|β| * T) := by ring
 
+/-- **Abel summation (summation by parts)** on `Finset.Ico a b` ($a < b$ in $\mathbb{Z}$):
+with partial sums $S(k) = \sum_{x \in [a, k)} e(x)$,
+$$\sum_{x \in [a, b)} w(x) e(x) = w(b - 1) S(b)
+  - \sum_{k \in [a, b - 1)} (w(k + 1) - w(k)) S(k + 1).$$ -/
+theorem abel_summation_Ico {a b : ℤ} (hab : a < b) (w e : ℤ → ℂ) :
+    let S : ℤ → ℂ := fun k ↦ ∑ x ∈ Finset.Ico a k, e x
+    ∑ x ∈ Finset.Ico a b, w x * e x =
+      w (b - 1) * S b - ∑ k ∈ Finset.Ico a (b - 1), (w (k + 1) - w k) * S (k + 1) := by
+  intro S
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, b = a + (n + 1 : ℕ) := by
+    refine ⟨(b - a - 1).toNat, ?_⟩
+    omega
+  subst hn
+  induction n with
+  | zero =>
+    simp only [Nat.zero_add, Nat.cast_one, add_sub_cancel_right]
+    have h1 : Finset.Ico a (a + 1) = {a} := by
+      ext x; simp [Finset.mem_Ico]; omega
+    simp [S, h1]
+  | succ n ih =>
+    have hab' : a < a + ((n + 1 : ℕ) : ℤ) := by omega
+    have hih := ih hab'
+    have hsplit1 : Finset.Ico a (a + ((n + 1 + 1 : ℕ) : ℤ)) =
+        insert (a + ((n + 1 : ℕ) : ℤ)) (Finset.Ico a (a + ((n + 1 : ℕ) : ℤ))) := by
+      ext x
+      simp only [Finset.mem_Ico, Finset.mem_insert]
+      omega
+    have hnot1 : (a + ((n + 1 : ℕ) : ℤ)) ∉ Finset.Ico a (a + ((n + 1 : ℕ) : ℤ)) := by
+      simp [Finset.mem_Ico]
+    have hsplit2 : Finset.Ico a (a + ((n + 1 + 1 : ℕ) : ℤ) - 1) =
+        insert (a + ((n + 1 : ℕ) : ℤ) - 1)
+          (Finset.Ico a (a + ((n + 1 : ℕ) : ℤ) - 1)) := by
+      ext x
+      simp only [Finset.mem_Ico, Finset.mem_insert]
+      omega
+    have hnot2 : (a + ((n + 1 : ℕ) : ℤ) - 1) ∉
+        Finset.Ico a (a + ((n + 1 : ℕ) : ℤ) - 1) := by
+      simp [Finset.mem_Ico]
+    have hS_step : S (a + ((n + 1 + 1 : ℕ) : ℤ)) =
+        S (a + ((n + 1 : ℕ) : ℤ)) + e (a + ((n + 1 : ℕ) : ℤ)) := by
+      dsimp only [S]
+      rw [hsplit1, Finset.sum_insert hnot1, add_comm]
+    have heq_sub : a + ((n + 1 + 1 : ℕ) : ℤ) - 1 = a + ((n + 1 : ℕ) : ℤ) := by
+      push_cast; ring
+    have heq_sub2 : a + ((n + 1 : ℕ) : ℤ) - 1 + 1 = a + ((n + 1 : ℕ) : ℤ) := by ring
+    rw [hsplit1, Finset.sum_insert hnot1, hih, hsplit2, Finset.sum_insert hnot2,
+      hS_step, heq_sub, heq_sub2]
+    ring
+
+/-- Norm bound from `abel_summation_Ico`:
+`‖∑ x ∈ Finset.Ico a b, w x * e x‖ ≤
+  (‖w (b - 1)‖ + ∑ k ∈ Finset.Ico a (b - 1), ‖w (k + 1) - w k‖) * M_S`. -/
+theorem abel_summation_Ico_norm_le {a b : ℤ} (hab : a < b) (w e : ℤ → ℂ) {M_S : ℝ}
+    (hM_S : ∀ k ∈ Finset.Icc (a + 1) b, ‖∑ x ∈ Finset.Ico a k, e x‖ ≤ M_S) :
+    ‖∑ x ∈ Finset.Ico a b, w x * e x‖ ≤
+      (‖w (b - 1)‖ + ∑ k ∈ Finset.Ico a (b - 1), ‖w (k + 1) - w k‖) * M_S := by
+  rw [abel_summation_Ico hab w e]
+  have hb_mem : b ∈ Finset.Icc (a + 1) b := Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩
+  have hS_b : ‖∑ x ∈ Finset.Ico a b, e x‖ ≤ M_S := hM_S b hb_mem
+  have hM_nn : 0 ≤ M_S := (norm_nonneg _).trans hS_b
+  have h1 : ‖w (b - 1) * ∑ x ∈ Finset.Ico a b, e x‖ ≤ ‖w (b - 1)‖ * M_S := by
+    rw [norm_mul]
+    exact mul_le_mul_of_nonneg_left hS_b (norm_nonneg _)
+  have h2 : ‖∑ k ∈ Finset.Ico a (b - 1),
+      (w (k + 1) - w k) * ∑ x ∈ Finset.Ico a (k + 1), e x‖ ≤
+      (∑ k ∈ Finset.Ico a (b - 1), ‖w (k + 1) - w k‖) * M_S := by
+    calc ‖∑ k ∈ Finset.Ico a (b - 1),
+            (w (k + 1) - w k) * ∑ x ∈ Finset.Ico a (k + 1), e x‖
+        ≤ ∑ k ∈ Finset.Ico a (b - 1),
+            ‖(w (k + 1) - w k) * ∑ x ∈ Finset.Ico a (k + 1), e x‖ := norm_sum_le _ _
+      _ ≤ ∑ k ∈ Finset.Ico a (b - 1), ‖w (k + 1) - w k‖ * M_S := by
+          refine Finset.sum_le_sum fun k hk ↦ ?_
+          rw [norm_mul]
+          have hk_mem := Finset.mem_Ico.mp hk
+          have hk1_mem : k + 1 ∈ Finset.Icc (a + 1) b :=
+            Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+          exact mul_le_mul_of_nonneg_left (hM_S (k + 1) hk1_mem) (norm_nonneg _)
+      _ = (∑ k ∈ Finset.Ico a (b - 1), ‖w (k + 1) - w k‖) * M_S := by
+          rw [Finset.sum_mul]
+  calc ‖w (b - 1) * ∑ x ∈ Finset.Ico a b, e x -
+        ∑ k ∈ Finset.Ico a (b - 1), (w (k + 1) - w k) * ∑ x ∈ Finset.Ico a (k + 1), e x‖
+      ≤ ‖w (b - 1) * ∑ x ∈ Finset.Ico a b, e x‖ +
+          ‖∑ k ∈ Finset.Ico a (b - 1),
+            (w (k + 1) - w k) * ∑ x ∈ Finset.Ico a (k + 1), e x‖ := norm_sub_le _ _
+    _ ≤ ‖w (b - 1)‖ * M_S + (∑ k ∈ Finset.Ico a (b - 1), ‖w (k + 1) - w k‖) * M_S :=
+        add_le_add h1 h2
+    _ = (‖w (b - 1)‖ + ∑ k ∈ Finset.Ico a (b - 1), ‖w (k + 1) - w k‖) * M_S := by ring
+
 end Papers.arxiv_1205_4416
