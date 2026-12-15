@@ -8,6 +8,8 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 module
 
 public import Papers.arxiv_1205_4416.MainTheoremPipeline
+public import Papers.arxiv_1205_4416.OscillatoryIntegrals
+public import Papers.arxiv_1205_4416.ExponentialSumsSection5
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -352,5 +354,79 @@ theorem majorArc_lower_with_fareySpike
     rw [cexp_modEq hq_mem.1 hmod]
   rw [heq]
   exact hlow
+
+/-- **Proposition 7.2 specialization** combining `lemma_5_7_squarefree` (`pairExpSum`)
+and `cJ_quadratic_prop_7_2_bound` (Archimedean quadratic oscillatory integral) into the exact
+hypothesis of `prop_7_2_hatRfu_bound` / `thm_7_1_IQ0_from_prop_7_2`. -/
+theorem prop_7_2_quadratic_oscillatory_squarefree
+    {q q₀ u u₀ : ℕ} (hq : 1 ≤ q) (hu : 1 ≤ u) (hq₀ : 1 ≤ q₀) (hu₀ : 1 ≤ u₀)
+    (hrel : u ^ 2 * q₀ = u₀ * q)
+    (hq₀_odd : Odd q₀) (hq₀_sf : Squarefree q₀)
+    (A B C a A' B' C' a' u_mod : ℤ)
+    (hu_cop : Nat.Coprime u_mod.natAbs q₀)
+    (hC_cop : Nat.Coprime C.natAbs q₀) (hC'_cop : Nat.Coprime C'.natAbs q₀)
+    (ha_diff : Nat.Coprime (a' - a).natAbs q₀)
+    (hdet : ∀ p : ℕ, p.Prime → p ∣ q₀ →
+      (((a : ZMod p) = 0) ↔ (((A * C - B ^ 2 : ℤ) : ZMod p) = 0)))
+    (hdet' : ∀ p : ℕ, p.Prime → p ∣ q₀ →
+      (((a' : ZMod p) = 0) ↔ (((A' * C' - B' ^ 2 : ℤ) : ZMod p) = 0)))
+    {lo hi A_int B_int C_int M M' lam N K₀ T : ℝ}
+    (hlo_hi : lo ≤ hi) (hM : 0 ≤ M) (hM' : 0 ≤ M') (hlam : 0 < lam)
+    (hN : 0 < N) (hK₀ : 0 < K₀) (hT : 0 < T)
+    {g g' : ℝ → ℂ}
+    (hg_deriv : ∀ y ∈ Set.Icc lo hi, HasDerivAt g (g' y) y)
+    (hg'_cont : ContinuousOn g' (Set.Icc lo hi))
+    (hg_bd : ∀ y ∈ Set.Icc lo hi, ‖g y‖ ≤ M)
+    (hg'_bd : ∀ y ∈ Set.Icc lo hi, ‖g' y‖ ≤ M')
+    (hψ'_lb : ∀ y ∈ Set.Icc lo hi, lam ≤ |2 * A_int * y + B_int|)
+    (nm_box : Finset (ℤ × ℤ)) (hC_box : (nm_box.card : ℝ) ≤ 1 * (u : ℝ) ^ 2)
+    (Rhat_fu : ℝ → ℂ) (β : ℝ)
+    (hrepr : ‖Rhat_fu β‖ ≤
+      (1 / (u : ℝ) ^ 2) * ∑ nm ∈ nm_box,
+        ‖(1 / (T : ℂ)) * ∫ y in lo..hi, g y * Complex.exp (2 * Real.pi * Complex.I *
+          (β : ℂ) * ((A_int * y ^ 2 + B_int * y + C_int : ℝ) : ℂ))‖ *
+        ‖pairExpSum q₀ q₀ A B C a A' B' C' a' nm.1 nm.2 nm.1 nm.2 u_mod‖) :
+    let K_int := (2 * M / lam + (hi - lo) *
+      (M' / lam + M * (2 * |A_int|) / lam ^ 2)) / (2 * Real.pi)
+    let C_J := max ((hi - lo) * M * (K₀ / N)) K_int
+    let C_S := (2 : ℝ) ^ q₀.primeFactors.card *
+      ((Nat.gcd (a ^ 2).natAbs q₀ * Nat.gcd (a' ^ 2).natAbs q₀ : ℝ) ^ (1 / 2 : ℝ))
+    β ≠ 0 →
+    ‖Rhat_fu β‖ ≤ C_J * C_S * (u : ℝ) / (Real.sqrt (q : ℝ) * |β| * T) := by
+  intro K_int C_J C_S hβ
+  have hcJ := cJ_quadratic_prop_7_2_bound (a := lo) (b := hi) (A := A_int) (B := B_int)
+    (C := C_int) hlo_hi hM hM' hlam hN hK₀ hT hg_deriv hg'_cont hg_bd hg'_bd hψ'_lb
+  let cJ_val : ℂ := (1 / (T : ℂ)) * ∫ y in lo..hi, g y * Complex.exp
+    (2 * Real.pi * Complex.I * (β : ℂ) * ((A_int * y ^ 2 + B_int * y + C_int : ℝ) : ℂ))
+  have hcJ_bd : ‖cJ_val‖ ≤ C_J / (|β| * T) := hcJ.2 β hβ
+  have hcS_bd : ∀ nm ∈ nm_box,
+      ‖pairExpSum q₀ q₀ A B C a A' B' C' a' nm.1 nm.2 nm.1 nm.2 u_mod‖ ≤
+        C_S / Real.sqrt (q₀ : ℝ) := by
+    intro nm _
+    have h57 := lemma_5_7_squarefree hq₀ hq₀_odd hq₀_sf A B C a A' B' C' a'
+      nm.1 nm.2 nm.1 nm.2 u_mod hu_cop hC_cop hC'_cop ha_diff hdet hdet'
+    have hq₀_pos : (0 : ℝ) < (q₀ : ℝ) := Nat.cast_pos.mpr hq₀
+    have hq₀_ge1 : (1 : ℝ) ≤ (q₀ : ℝ) := by exact_mod_cast hq₀
+    have hpow_le : (q₀ : ℝ) ^ (-(5 / 4 : ℝ)) ≤ 1 / Real.sqrt (q₀ : ℝ) := by
+      rw [Real.sqrt_eq_rpow, one_div, ← Real.rpow_neg hq₀_pos.le]
+      exact Real.rpow_le_rpow_of_exponent_le hq₀_ge1 (by norm_num)
+    have hC_S_nn : 0 ≤ C_S := by
+      dsimp only [C_S]
+      positivity
+    calc ‖pairExpSum q₀ q₀ A B C a A' B' C' a' nm.1 nm.2 nm.1 nm.2 u_mod‖
+        ≤ C_S * (q₀ : ℝ) ^ (-(5 / 4 : ℝ)) := h57
+      _ ≤ C_S * (1 / Real.sqrt (q₀ : ℝ)) := mul_le_mul_of_nonneg_left hpow_le hC_S_nn
+      _ = C_S / Real.sqrt (q₀ : ℝ) := by ring
+  have hC_J_nn : 0 ≤ C_J := by
+    dsimp only [C_J, K_int]
+    exact le_trans (by positivity) (le_max_left _ _)
+  have hC_S_nn : 0 ≤ C_S := by dsimp only [C_S]; positivity
+  have h72 := prop_7_2_hatRfu_bound hq hu hq₀ hu₀ hrel nm_box
+    (fun _ ↦ cJ_val)
+    (fun nm ↦ pairExpSum q₀ q₀ A B C a A' B' C' a' nm.1 nm.2 nm.1 nm.2 u_mod)
+    (Rhat_fu β) 1 C_J C_S β T
+    zero_le_one hC_J_nn hC_S_nn hβ hT
+    hrepr hC_box (fun _ _ ↦ hcJ_bd) hcS_bd
+  simpa using h72
 
 end Papers.arxiv_1205_4416
