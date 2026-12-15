@@ -10,6 +10,7 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 public import Papers.arxiv_1205_4416.DescartesAndApollonian
+public import Papers.arxiv_1205_4416.AppendixASpectralGap
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -349,5 +350,102 @@ theorem mem_apollonianSpinBall (R : ℝ) (g : Matrix.SpecialLinearGroup (Fin 2) 
         g ∈ apollonianSpinGroup := by
   open scoped Classical in
   simp [apollonianSpinBall, mem_sl2GaussianBall]
+
+/-- Canonical ring homomorphism `ℤ[i] →+* ZiMod q` reducing real and imaginary parts mod `q`. -/
+@[expose] def gaussianToZiMod (q : ℕ) : GaussianInt →+* ZiMod q where
+  toFun z := ⟨(z.re : ZMod q), (z.im : ZMod q)⟩
+  map_one' := by
+    ext <;> simp
+  map_mul' x y := by
+    ext <;> simp; ring
+  map_zero' := by
+    ext <;> simp
+  map_add' x y := by
+    ext <;> simp
+
+/-- Congruence reduction homomorphism `SL₂(ℤ[i]) →* SL₂(ZiMod q)`. -/
+@[expose] def sl2GaussianMod (q : ℕ) :
+    Matrix.SpecialLinearGroup (Fin 2) GaussianInt →*
+      Matrix.SpecialLinearGroup (Fin 2) (ZiMod q) :=
+  Matrix.SpecialLinearGroup.map (gaussianToZiMod q)
+
+theorem sl2GaussianMod_gen1 (q : ℕ) :
+    sl2GaussianMod q apollonianSpinGen1 = varjuG1 q := by
+  apply Subtype.ext
+  apply Matrix.ext
+  intro i j
+  fin_cases i <;> fin_cases j <;>
+    (ext <;> simp [sl2GaussianMod, Matrix.SpecialLinearGroup.map, gaussianToZiMod,
+      apollonianSpinGen1, varjuG1] <;> rfl)
+
+theorem sl2GaussianMod_gen2 (q : ℕ) :
+    sl2GaussianMod q apollonianSpinGen2 = varjuG2 q := by
+  apply Subtype.ext
+  apply Matrix.ext
+  intro i j
+  fin_cases i <;> fin_cases j <;>
+    (ext <;> simp [sl2GaussianMod, Matrix.SpecialLinearGroup.map, gaussianToZiMod,
+      apollonianSpinGen2, varjuG2])
+
+theorem sl2GaussianMod_gen3 (q : ℕ) :
+    sl2GaussianMod q apollonianSpinGen3 = varjuG3 q := by
+  apply Subtype.ext
+  apply Matrix.ext
+  intro i j
+  fin_cases i <;> fin_cases j <;>
+    (ext <;> simp [sl2GaussianMod, Matrix.SpecialLinearGroup.map, gaussianToZiMod,
+      apollonianSpinGen3, varjuG3, ZiMod.I] <;> rfl)
+
+/-- The image of `apollonianSpinGroup` under `sl2GaussianMod q` equals Varjú's finite quotient
+`varjuGammaBar q`. -/
+theorem apollonianSpinGroup_map_eq_varjuGammaBar (q : ℕ) :
+    Subgroup.map (sl2GaussianMod q) apollonianSpinGroup = varjuGammaBar q := by
+  rw [apollonianSpinGroup, varjuGammaBar, MonoidHom.map_closure]
+  congr 1
+  simp only [Set.image_insert_eq, Set.image_singleton,
+    sl2GaussianMod_gen1, sl2GaussianMod_gen2, sl2GaussianMod_gen3]
+
+/-- Surjective congruence quotient homomorphism `apollonianSpinGroup →* varjuGammaBar q`. -/
+@[expose] def apollonianSpinMod (q : ℕ) : apollonianSpinGroup →* varjuGammaBar q where
+  toFun g := ⟨sl2GaussianMod q g.1, by
+    rw [← apollonianSpinGroup_map_eq_varjuGammaBar q]
+    exact ⟨g.1, g.2, rfl⟩⟩
+  map_one' := by
+    apply Subtype.ext
+    simp
+  map_mul' a b := by
+    apply Subtype.ext
+    simp
+
+theorem apollonianSpinMod_surjective (q : ℕ) :
+    Function.Surjective (apollonianSpinMod q) := by
+  intro y
+  have hy : y.1 ∈ Subgroup.map (sl2GaussianMod q) apollonianSpinGroup := by
+    rw [apollonianSpinGroup_map_eq_varjuGammaBar q]
+    exact y.2
+  obtain ⟨g, hg, hgy⟩ := hy
+  exact ⟨⟨g, hg⟩, Subtype.ext hgy⟩
+
+/-- The symmetric generating set `S = {γ₁^{±1}, γ₂^{±1}, γ₃^{±1}}` inside `apollonianSpinGroup`. -/
+@[expose] def apollonianSpinCayleySet : Finset apollonianSpinGroup :=
+  let g1 : apollonianSpinGroup := ⟨apollonianSpinGen1, Subgroup.subset_closure (Or.inl rfl)⟩
+  let g2 : apollonianSpinGroup :=
+    ⟨apollonianSpinGen2, Subgroup.subset_closure (Or.inr (Or.inl rfl))⟩
+  let g3 : apollonianSpinGroup :=
+    ⟨apollonianSpinGen3, Subgroup.subset_closure (Or.inr (Or.inr rfl))⟩
+  {g1, g2, g3, g1⁻¹, g2⁻¹, g3⁻¹}
+
+theorem apollonianSpinCayleySet_image_eq_varjuCayleySet (q : ℕ) :
+    apollonianSpinCayleySet.image (apollonianSpinMod q) = varjuCayleySet q := by
+  have h1 : apollonianSpinMod q
+      ⟨apollonianSpinGen1, Subgroup.subset_closure (Or.inl rfl)⟩ = varjuG1Bar q :=
+    Subtype.ext (sl2GaussianMod_gen1 q)
+  have h2 : apollonianSpinMod q
+      ⟨apollonianSpinGen2, Subgroup.subset_closure (Or.inr (Or.inl rfl))⟩ = varjuG2Bar q :=
+    Subtype.ext (sl2GaussianMod_gen2 q)
+  have h3 : apollonianSpinMod q
+      ⟨apollonianSpinGen3, Subgroup.subset_closure (Or.inr (Or.inr rfl))⟩ = varjuG3Bar q :=
+    Subtype.ext (sl2GaussianMod_gen3 q)
+  simp [apollonianSpinCayleySet, varjuCayleySet, h1, h2, h3]
 
 end Papers.arxiv_1205_4416
