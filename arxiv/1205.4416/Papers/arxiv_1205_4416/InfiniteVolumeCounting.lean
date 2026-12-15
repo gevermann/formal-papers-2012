@@ -580,4 +580,46 @@ theorem claim_wStar_fiber_card_le (S : Finset (Fin 4 → ℤ)) (v : Fin 4 → �
     claim_wStar S v r q T₁ hT₁ hq hcop hbound hcong
   exact affineHyperplane_card_le S T₁ vStar hvStar zStar hbound hplane
 
+/-- **Section 5.1 Matrix Curvature-Fiber Multiplicity Bound (`M_a`)**:
+for a finite set `F ⊆ M₄(ℤ)` whose 0-th rows lie in `[-T₁, T₁]^4` and have multiplicity at
+most `M_row`, and a vector `v : Fin 4 → ℤ` with `IsCoprime (v 0) (q : ℤ)` for some
+`q > 120 * T₁^4`, the number of `γ ∈ F` with `(γ *ᵥ v) 0 = a₀` is at most
+`M_row * (2 * T₁ + 1)^3`. -/
+theorem matrix_curv_fiber_card_le (F : Finset (Matrix (Fin 4) (Fin 4) ℤ)) (v : Fin 4 → ℤ)
+    (q T₁ M_row : ℕ) (hT₁ : 1 ≤ T₁) (hq : 120 * T₁ ^ 4 < q)
+    (hcop : IsCoprime (v 0) (q : ℤ))
+    (hbound : ∀ γ ∈ F, ∀ j : Fin 4, (γ 0 j).natAbs ≤ T₁)
+    (hrow : ∀ w : Fin 4 → ℤ, (F.filter (fun γ ↦ γ 0 = w)).card ≤ M_row)
+    (a₀ : ℤ) :
+    (F.filter (fun γ ↦ (γ *ᵥ v) 0 = a₀)).card ≤ M_row * (2 * T₁ + 1) ^ 3 := by
+  let F_a := F.filter (fun γ ↦ (γ *ᵥ v) 0 = a₀)
+  let S := F_a.image (fun γ ↦ γ 0)
+  have hcard_Fa : F_a.card ≤ S.card * M_row := by
+    have hfib : F_a.card = ∑ w ∈ S, (F_a.filter (fun γ ↦ γ 0 = w)).card :=
+      Finset.card_eq_sum_card_fiberwise (fun γ hγ ↦ Finset.mem_image_of_mem _ hγ)
+    rw [hfib]
+    calc ∑ w ∈ S, (F_a.filter (fun γ ↦ γ 0 = w)).card
+        ≤ ∑ _w ∈ S, M_row := by
+          refine Finset.sum_le_sum fun w _ ↦ ?_
+          have hsub : F_a.filter (fun γ ↦ γ 0 = w) ⊆ F.filter (fun γ ↦ γ 0 = w) := by
+            intro γ hγ
+            simp only [Finset.mem_filter, F_a] at hγ ⊢
+            exact ⟨hγ.1.1, hγ.2⟩
+          exact (Finset.card_le_card hsub).trans (hrow w)
+      _ = S.card * M_row := by simp [Finset.sum_const]
+  have hS_bd : S.card ≤ (2 * T₁ + 1) ^ 3 := by
+    refine claim_wStar_fiber_card_le S v a₀ q T₁ hT₁ hq hcop ?_ ?_
+    · intro w hw j
+      obtain ⟨γ, hγ, rfl⟩ := Finset.mem_image.mp hw
+      exact hbound γ (Finset.filter_subset _ _ hγ) j
+    · intro w hw
+      obtain ⟨γ, hγ, rfl⟩ := Finset.mem_image.mp hw
+      have hγ_eq : (γ *ᵥ v) 0 = a₀ := (Finset.mem_filter.mp hγ).2
+      have hdot : (∑ j : Fin 4, γ 0 j * v j) = a₀ := by
+        simpa [Matrix.mulVec, dotProduct] using hγ_eq
+      rw [hdot]
+  calc F_a.card ≤ S.card * M_row := hcard_Fa
+    _ ≤ (2 * T₁ + 1) ^ 3 * M_row := Nat.mul_le_mul_right M_row hS_bd
+    _ = M_row * (2 * T₁ + 1) ^ 3 := Nat.mul_comm _ _
+
 end Papers.arxiv_1205_4416
