@@ -539,4 +539,68 @@ theorem thm_9_1_incomplete_dyadic_box_integral_bound {ι ν : Type*}
           mul_le_mul (hw_bd p hp β hβ u hu f hf) hsum_le (norm_nonneg _) (hW_max p hp)
       _ = Λ_max p.1 p.2 := by dsimp only [Λ_max]; ring
 
+/-- **Section 8 Integrated Dyadic Dispersion Bound with Oscillatory Integral Weights**:
+specializes `dispersion_dyadic_integral_bound` to weights given by Archimedean oscillatory
+integrals `w(q₀, u₀, f, β) = ∫ y in lo..hi, g y * e(β ψ(y))`, discharging `hW` via
+`oscillatoryIntegral_trivial_bound` from the interval length bound `L_int` and amplitude
+bound `M_g`. -/
+theorem dispersion_dyadic_oscillatory_integral_bound {ι : Type*}
+    (Q_pairs : Finset (ℕ × ℕ)) (F : Finset ι)
+    (A B_f C_f a n m : ι → ℤ)
+    (lo hi : ℕ → ℕ → ι → ℝ)
+    (g : ℕ → ℕ → ι → ℝ → ℝ → ℂ)
+    (ψ : ℕ → ℕ → ι → ℝ → ℝ)
+    (B L_int M_g : ℕ → ℕ → ℝ) (L M_a : ℕ)
+    (hQ : ∀ p ∈ Q_pairs, 1 ≤ p.1 ∧ 1 ≤ p.2 ∧ Nat.Coprime p.1 p.2)
+    (hB : ∀ p ∈ Q_pairs, 0 ≤ B p.1 p.2)
+    (hL_nn : ∀ p ∈ Q_pairs, 0 ≤ L_int p.1 p.2)
+    (hM_nn : ∀ p ∈ Q_pairs, 0 ≤ M_g p.1 p.2)
+    (hdom : ∀ p ∈ Q_pairs, ∀ f ∈ F,
+      lo p.1 p.2 f ≤ hi p.1 p.2 f ∧ hi p.1 p.2 f - lo p.1 p.2 f ≤ L_int p.1 p.2)
+    (hg_cont : ∀ p ∈ Q_pairs, ∀ β ∈ Set.Icc (-B p.1 p.2) (B p.1 p.2), ∀ f ∈ F,
+      ContinuousOn (g p.1 p.2 f β) (Set.Icc (lo p.1 p.2 f) (hi p.1 p.2 f)))
+    (hψ_cont : ∀ p ∈ Q_pairs, ∀ f ∈ F,
+      ContinuousOn (ψ p.1 p.2 f) (Set.Icc (lo p.1 p.2 f) (hi p.1 p.2 f)))
+    (hg_bd : ∀ p ∈ Q_pairs, ∀ β ∈ Set.Icc (-B p.1 p.2) (B p.1 p.2), ∀ f ∈ F,
+      ∀ y ∈ Set.Icc (lo p.1 p.2 f) (hi p.1 p.2 f), ‖g p.1 p.2 f β y‖ ≤ M_g p.1 p.2)
+    (hdiff : ∀ f ∈ F, ∀ f' ∈ F, (a f' - a f).natAbs ≤ L)
+    (hmult : ∀ a₀ : ℤ, (F.filter (fun f ↦ a f = a₀)).card ≤ M_a)
+    (hint : ∀ p ∈ Q_pairs,
+      IntervalIntegrable
+        (fun β ↦ ∑ r ∈ (Finset.range (p.1 * p.2)).filter (fun r ↦ Nat.Coprime r (p.1 * p.2)),
+          ‖∑ f ∈ F,
+            (∫ y in (lo p.1 p.2 f)..(hi p.1 p.2 f),
+              g p.1 p.2 f β y *
+                Complex.exp (2 * Real.pi * Complex.I * (β : ℂ) * (ψ p.1 p.2 f y : ℂ))) *
+              expSumQuad (A f) (B_f f) (C_f f) p.1 ((r : ℤ) * (p.2 : ℤ)) (n f) (m f) *
+              addCharMod (p.1 * p.2) (-(r : ℤ) * a f)‖ ^ 2)
+        MeasureTheory.volume (-B p.1 p.2) (B p.1 p.2)) :
+    let w := fun q₀ u₀ f β ↦
+      ∫ y in (lo q₀ u₀ f)..(hi q₀ u₀ f),
+        g q₀ u₀ f β y *
+          Complex.exp (2 * Real.pi * Complex.I * (β : ℂ) * (ψ q₀ u₀ f y : ℂ))
+    let W_max := fun q₀ u₀ ↦ L_int q₀ u₀ * M_g q₀ u₀
+    ∑ p ∈ Q_pairs,
+      ∫ β in (-B p.1 p.2)..(B p.1 p.2),
+        ∑ r ∈ (Finset.range (p.1 * p.2)).filter (fun r ↦ Nat.Coprime r (p.1 * p.2)),
+          ‖∑ f ∈ F, w p.1 p.2 f β *
+            expSumQuad (A f) (B_f f) (C_f f) p.1 ((r : ℤ) * (p.2 : ℤ)) (n f) (m f) *
+            addCharMod (p.1 * p.2) (-(r : ℤ) * a f)‖ ^ 2 ≤
+      ∑ p ∈ Q_pairs,
+        2 * B p.1 p.2 * W_max p.1 p.2 ^ 2 * (F.card : ℝ) * (M_a : ℝ) * (p.1 : ℝ) *
+          ((p.2 : ℝ) + 2 * (p.2.divisors.card : ℝ) * (L : ℝ)) := by
+  intro w W_max
+  refine dispersion_dyadic_integral_bound Q_pairs F A B_f C_f a n m w B W_max L M_a
+    hQ hB ?_ ?_ hdiff hmult hint
+  · intro p hp
+    dsimp only [W_max]
+    exact mul_nonneg (hL_nn p hp) (hM_nn p hp)
+  · intro p hp β hβ f hf
+    rcases hdom p hp f hf with ⟨hlo_hi, hlen⟩
+    have htriv := oscillatoryIntegral_trivial_bound (β := β) hlo_hi (hM_nn p hp)
+      (hg_cont p hp β hβ f hf) (hψ_cont p hp f hf) (hg_bd p hp β hβ f hf)
+    calc ‖w p.1 p.2 f β‖
+        ≤ (hi p.1 p.2 f - lo p.1 p.2 f) * M_g p.1 p.2 := htriv
+      _ ≤ L_int p.1 p.2 * M_g p.1 p.2 := mul_le_mul_of_nonneg_right hlen (hM_nn p hp)
+
 end Papers.arxiv_1205_4416
