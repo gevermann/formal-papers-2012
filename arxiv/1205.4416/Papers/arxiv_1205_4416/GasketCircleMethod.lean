@@ -339,4 +339,71 @@ theorem mainTheorem_of_fareySpike_equidist (v₀ : Fin 4 → ℤ)
       _ ≤ (N₀ : ℝ) * (N : ℝ) ^ (1 - η) := by gcongr
       _ ≤ max C_hi (N₀ : ℝ) * (N : ℝ) ^ (1 - η) := by gcongr; exact le_max_right _ _
 
+/-- **Three-Regime Minor-Arc Power-Saving Exponent Budget**:
+given major-arc lower bound `c_maj * N ^ (δ - 1 - ε_maj) ≤ L_min` and three-regime
+minor-arc $L^2$ bounds `I_lo ≤ C_lo * N ^ (2 * δ - 1 - η_lo)`,
+`I_mid ≤ C_mid * N ^ (2 * δ - 1 - η_mid)`, `I_hi ≤ C_hi' * N ^ (2 * δ - 1 - η_hi)`
+with `2 * ε_maj < min η_lo (min η_mid η_hi)`, the ratio `3 * (I_lo + I_mid + I_hi) / L_min ^ 2`
+satisfies the power-saving bound
+`(3 * (C_lo + C_mid + C_hi') / c_maj ^ 2) * N ^ (1 - η)` with
+`η := min η_lo (min η_mid η_hi) - 2 * ε_maj > 0`. -/
+theorem minorArc_three_regime_power_saving
+    (N δ C_lo C_mid C_hi' c_maj η_lo η_mid η_hi ε_maj L_min I_lo I_mid I_hi : ℝ)
+    (hN : 1 ≤ N) (hC_lo : 0 ≤ C_lo) (hC_mid : 0 ≤ C_mid) (hC_hi' : 0 ≤ C_hi')
+    (hc_maj : 0 < c_maj)
+    (hI_lo : I_lo ≤ C_lo * N ^ (2 * δ - 1 - η_lo))
+    (hI_mid : I_mid ≤ C_mid * N ^ (2 * δ - 1 - η_mid))
+    (hI_hi : I_hi ≤ C_hi' * N ^ (2 * δ - 1 - η_hi))
+    (hL_min : c_maj * N ^ (δ - 1 - ε_maj) ≤ L_min) :
+    let η : ℝ := min η_lo (min η_mid η_hi) - 2 * ε_maj
+    3 * (I_lo + I_mid + I_hi) / L_min ^ 2 ≤
+      (3 * (C_lo + C_mid + C_hi') / c_maj ^ 2) * N ^ (1 - η) := by
+  intro η
+  have hN_pos : 0 < N := lt_of_lt_of_le zero_lt_one hN
+  let η_min : ℝ := min η_lo (min η_mid η_hi)
+  have hη_min_lo : η_min ≤ η_lo := min_le_left _ _
+  have hη_min_mid : η_min ≤ η_mid := (min_le_right _ _).trans (min_le_left _ _)
+  have hη_min_hi : η_min ≤ η_hi := (min_le_right _ _).trans (min_le_right _ _)
+  have hpow_lo : N ^ (2 * δ - 1 - η_lo) ≤ N ^ (2 * δ - 1 - η_min) :=
+    Real.rpow_le_rpow_of_exponent_le hN (by linarith)
+  have hpow_mid : N ^ (2 * δ - 1 - η_mid) ≤ N ^ (2 * δ - 1 - η_min) :=
+    Real.rpow_le_rpow_of_exponent_le hN (by linarith)
+  have hpow_hi : N ^ (2 * δ - 1 - η_hi) ≤ N ^ (2 * δ - 1 - η_min) :=
+    Real.rpow_le_rpow_of_exponent_le hN (by linarith)
+  have hnum : 3 * (I_lo + I_mid + I_hi) ≤
+      3 * (C_lo + C_mid + C_hi') * N ^ (2 * δ - 1 - η_min) := by
+    have h1 : I_lo ≤ C_lo * N ^ (2 * δ - 1 - η_min) :=
+      hI_lo.trans (mul_le_mul_of_nonneg_left hpow_lo hC_lo)
+    have h2 : I_mid ≤ C_mid * N ^ (2 * δ - 1 - η_min) :=
+      hI_mid.trans (mul_le_mul_of_nonneg_left hpow_mid hC_mid)
+    have h3 : I_hi ≤ C_hi' * N ^ (2 * δ - 1 - η_min) :=
+      hI_hi.trans (mul_le_mul_of_nonneg_left hpow_hi hC_hi')
+    linarith
+  have hL_lb_pos : 0 < c_maj * N ^ (δ - 1 - ε_maj) :=
+    mul_pos hc_maj (Real.rpow_pos_of_pos hN_pos _)
+  have hden : c_maj ^ 2 * N ^ (2 * (δ - 1 - ε_maj)) ≤ L_min ^ 2 := by
+    calc c_maj ^ 2 * N ^ (2 * (δ - 1 - ε_maj))
+        = c_maj ^ 2 * (N ^ (δ - 1 - ε_maj)) ^ 2 := by
+          rw [← Real.rpow_natCast (N ^ (δ - 1 - ε_maj)) 2, ← Real.rpow_mul hN_pos.le]
+          ring_nf
+      _ = (c_maj * N ^ (δ - 1 - ε_maj)) ^ 2 := by ring
+      _ ≤ L_min ^ 2 := sq_le_sq' (by linarith) hL_min
+  have hden_pos : 0 < c_maj ^ 2 * N ^ (2 * (δ - 1 - ε_maj)) :=
+    mul_pos (sq_pos_of_pos hc_maj) (Real.rpow_pos_of_pos hN_pos _)
+  have hdiv : 3 * (I_lo + I_mid + I_hi) / L_min ^ 2 ≤
+      (3 * (C_lo + C_mid + C_hi') * N ^ (2 * δ - 1 - η_min)) /
+        (c_maj ^ 2 * N ^ (2 * (δ - 1 - ε_maj))) :=
+    div_le_div₀ (by positivity) hnum hden_pos hden
+  refine hdiv.trans_eq ?_
+  have hexp : N ^ (2 * δ - 1 - η_min) / N ^ (2 * (δ - 1 - ε_maj)) = N ^ (1 - η) := by
+    rw [← Real.rpow_sub hN_pos]
+    congr 1
+    dsimp only [η, η_min]
+    ring
+  calc (3 * (C_lo + C_mid + C_hi') * N ^ (2 * δ - 1 - η_min)) /
+        (c_maj ^ 2 * N ^ (2 * (δ - 1 - ε_maj)))
+      = (3 * (C_lo + C_mid + C_hi') / c_maj ^ 2) *
+          (N ^ (2 * δ - 1 - η_min) / N ^ (2 * (δ - 1 - ε_maj))) := by ring
+    _ = (3 * (C_lo + C_mid + C_hi') / c_maj ^ 2) * N ^ (1 - η) := by rw [hexp]
+
 end Papers.arxiv_1205_4416
