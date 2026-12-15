@@ -475,4 +475,41 @@ theorem lemma_A_2_eigenvalue {G : Type*} [Fintype G] [Group G]
     Finset.sum_pos' (fun g _ ↦ sq_nonneg (f g)) ⟨g₀, Finset.mem_univ g₀, sq_pos_of_ne_zero hg₀⟩
   exact le_of_mul_le_mul_right hmain hnorm_pos
 
+/-- Left-invariance of `cayleyAvg S` on mean-zero functions on a finite group $G$. -/
+theorem cayleyAvg_sum_eq {G : Type*} [Fintype G] [Group G]
+    (S : Finset G) (hS_ne : S.Nonempty) (f : G → ℝ) :
+    ∑ g : G, cayleyAvg S f g = ∑ g : G, f g := by
+  dsimp only [cayleyAvg]
+  simp_rw [div_eq_mul_inv]
+  rw [← Finset.sum_mul, Finset.sum_comm]
+  have hshift : ∀ s ∈ S, ∑ g : G, f (s * g) = ∑ g : G, f g := fun s _ ↦
+    Equiv.sum_comp (Equiv.mulLeft s) f
+  rw [Finset.sum_congr rfl hshift, Finset.sum_const, nsmul_eq_mul]
+  have hS_pos : (S.card : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hS_ne.card_pos.ne'
+  field_simp [hS_pos]
+
+/-- **Iterated $L^2$ spectral contraction** for `cayleyAvg S` on mean-zero functions:
+if `∑ g, (cayleyAvg S φ g) ^ 2 ≤ ρ ^ 2 * ∑ g, φ g ^ 2` for all mean-zero `φ`, then the $n$-fold
+iterate `Nat.iterate (cayleyAvg S) n f` satisfies
+`∑ g, ((cayleyAvg S)^[n] f g) ^ 2 ≤ (ρ ^ 2) ^ n * ∑ g, f g ^ 2`. -/
+theorem cayleyAvg_iter_l2_decay {G : Type*} [Fintype G] [Group G]
+    (S : Finset G) (hS_ne : S.Nonempty) {ρ : ℝ}
+    (hstep : ∀ φ : G → ℝ, (∑ g : G, φ g = 0) →
+      ∑ g : G, (cayleyAvg S φ g) ^ 2 ≤ ρ ^ 2 * ∑ g : G, φ g ^ 2)
+    (n : ℕ) (f : G → ℝ) (hf0 : ∑ g : G, f g = 0) :
+    ∑ g : G, ((cayleyAvg S)^[n] f g) ^ 2 ≤ (ρ ^ 2) ^ n * ∑ g : G, f g ^ 2 := by
+  induction n generalizing f with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply]
+    have hmean : ∑ g : G, cayleyAvg S f g = 0 := by
+      rw [cayleyAvg_sum_eq S hS_ne f, hf0]
+    have h1 := ih (cayleyAvg S f) hmean
+    have h2 := hstep f hf0
+    have hpow_nn : 0 ≤ (ρ ^ 2) ^ n := pow_nonneg (sq_nonneg ρ) n
+    calc ∑ g : G, ((cayleyAvg S)^[n] (cayleyAvg S f) g) ^ 2
+        ≤ (ρ ^ 2) ^ n * ∑ g : G, (cayleyAvg S f g) ^ 2 := h1
+      _ ≤ (ρ ^ 2) ^ n * (ρ ^ 2 * ∑ g : G, f g ^ 2) := mul_le_mul_of_nonneg_left h2 hpow_nn
+      _ = (ρ ^ 2) ^ (n + 1) * ∑ g : G, f g ^ 2 := by rw [pow_succ]; ring
+
 end Papers.arxiv_1205_4416
