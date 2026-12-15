@@ -1258,4 +1258,111 @@ theorem hatFuncFT_shell_mix_of_ball_equidist
     rw [Complex.norm_real, Real.norm_of_nonneg (hatFuncFT_nonneg _)]
     exact hatFuncFT_le_one _
 
+/-- **Major-Arc Lower Bound from Ball-Level Coset Equidistribution & Shell Approximation**:
+connects `majorArcTerm (fareySpike Q₀ N K₀) Rhat n` directly to `thm_6_1_major_arc_lower` via
+`hatFuncFT_shell_mix_of_ball_equidist`, eliminating the auxiliary `g_q`/`g_1`/`η` smoothing
+parameters whenever `F` lies inside the hyperbolic ball of radius `R`. -/
+theorem majorArc_lower_with_fareySpike_of_equidist
+    (F : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (n_γ : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℤ) (n : ℤ)
+    (Q₀ : ℕ) (hQ₀ : 2 ≤ Q₀)
+    (G₀ : ℕ → Type*) [∀ q, Fintype (G₀ q)] [∀ q, DecidableEq (G₀ q)]
+    (coset : ∀ q, Matrix.SpecialLinearGroup (Fin 2) ℂ → G₀ q)
+    (phase : ∀ q, G₀ q → ℤ) (idx : ℕ → ℕ)
+    (hphase_mod : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ ∈ F,
+      n_γ γ - n ≡ phase q (coset q γ) [ZMOD q])
+    (hG₀_card : ∀ q, 1 ≤ q → q < Q₀ → Fintype.card (G₀ q) ≤ q ^ 2)
+    (N K₀ R δ Θ₁ C_mix Δ_val c_S c_arch : ℝ)
+    (hN : 0 < N) (hK₀ : 0 < K₀) (hdisj : 2 * K₀ * (Q₀ : ℝ) ^ 2 ≤ N)
+    (hC_mix : 0 ≤ C_mix) (hΔ : 0 ≤ Δ_val) (hc_S : 0 ≤ c_S)
+    (hidx : ∀ q, 1 ≤ q → q < Q₀ → 1 ≤ (idx q : ℝ))
+    (hF_ball : ∀ γ ∈ F, h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ R)
+    (M : ℕ) (hM : 1 ≤ M) (r : ℕ → ℝ) (val_shell : ℕ → ℝ)
+    (hr0 : r 0 = 0) (hrM : r M = R) (hrmono : ∀ k < M, r k ≤ r (k + 1))
+    (hval_shell : ∀ k < M, ∀ g ∈ F,
+      r k ≤ h3Dist (h3Act g h3Basepoint) h3Basepoint →
+      h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r (k + 1) →
+      |((n_γ g - n : ℤ) : ℝ) - val_shell k| ≤ Δ_val)
+    (hequidist : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q, ∀ t : ℝ, 0 ≤ t → t ≤ R →
+      |(((F.filter (fun γ ↦ coset q γ = γ₀)).filter
+          (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ t)).card : ℝ) -
+        (1 / (idx q : ℝ)) * ((F.filter
+          (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ t)).card : ℝ)| ≤
+        C_mix * (Real.exp R) ^ Θ₁)
+    (hS_re : c_S ≤ (singularSeriesTrunc Q₀ G₀ phase idx).re)
+    (harch_card : c_arch * (N / K₀) * N ^ (δ - 1) ≤
+      ((F.filter (fun γ ↦ |((n_γ γ - n : ℤ) : ℝ)| < N / (2 * K₀))).card : ℝ))
+    (herr :
+      let E_coset : ℝ :=
+        2 * (2 * Real.pi * (K₀ / N) * Δ_val) * (F.card : ℝ) +
+          2 * (M : ℝ) * C_mix * (Real.exp R) ^ Θ₁
+      (Q₀ : ℝ) ^ 4 * (K₀ / N * E_coset) ≤
+        (1 / 2 : ℝ) * c_S * archimedeanWeight F (fun γ ↦ ((n_γ γ - n : ℤ) : ℝ)) N K₀) :
+    let Rhat : ℝ → ℂ := fun θ ↦
+      ∑ γ ∈ F, Complex.exp (2 * Real.pi * Complex.I * θ * (n_γ γ : ℝ))
+    (1 / 5 : ℝ) * c_S * c_arch * N ^ (δ - 1) ≤
+      (majorArcTerm (fareySpike Q₀ N K₀) Rhat n).re := by
+  intro Rhat
+  let E_coset : ℝ :=
+    2 * (2 * Real.pi * (K₀ / N) * Δ_val) * (F.card : ℝ) +
+      2 * (M : ℝ) * C_mix * (Real.exp R) ^ Θ₁
+  have hE_nn : 0 ≤ E_coset := by positivity
+  have hcoset : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q,
+      ‖∑ γ ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+          ((hatFuncFT (K₀ / N * ((n_γ γ - n : ℤ) : ℝ)) : ℝ) : ℂ) -
+        (1 / (idx q : ℂ)) * ∑ γ ∈ F,
+          ((hatFuncFT (K₀ / N * ((n_γ γ - n : ℤ) : ℝ)) : ℝ) : ℂ)‖ ≤ E_coset := by
+    intro q hq1 hqQ γ₀
+    have hsm := hatFuncFT_shell_mix_of_ball_equidist
+      (F.filter (fun γ ↦ coset q γ = γ₀)) F (Finset.filter_subset _ F)
+      (fun γ ↦ ((n_γ γ - n : ℤ) : ℝ)) N K₀ (idx q : ℝ) R Θ₁ C_mix Δ_val
+      M r val_shell hN hK₀ (hidx q hq1 hqQ) hC_mix hΔ hM hr0 hrM hrmono
+      hval_shell (hequidist q hq1 hqQ γ₀)
+    have hHq :
+        (∑ g ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+          if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R
+          then ((hatFuncFT (K₀ / N * ((n_γ g - n : ℤ) : ℝ)) : ℝ) : ℂ) else 0) =
+        ∑ γ ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+          ((hatFuncFT (K₀ / N * ((n_γ γ - n : ℤ) : ℝ)) : ℝ) : ℂ) := by
+      refine Finset.sum_congr rfl fun g hg ↦ ?_
+      simp [hF_ball g (Finset.filter_subset _ F hg)]
+    have hH1 :
+        (∑ g ∈ F,
+          if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R
+          then ((hatFuncFT (K₀ / N * ((n_γ g - n : ℤ) : ℝ)) : ℝ) : ℂ) else 0) =
+        ∑ γ ∈ F, ((hatFuncFT (K₀ / N * ((n_γ γ - n : ℤ) : ℝ)) : ℝ) : ℂ) := by
+      refine Finset.sum_congr rfl fun g hg ↦ ?_
+      simp [hF_ball g hg]
+    have hF_filt : F.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R) = F :=
+      Finset.filter_eq_self.mpr hF_ball
+    simpa only [hHq, hH1, hF_filt, Complex.ofReal_natCast] using hsm
+  have hlow := thm_6_1_major_arc_lower F Q₀ (by omega) G₀ coset phase idx hG₀_card
+    (fun γ ↦ ((n_γ γ - n : ℤ) : ℝ)) N K₀ E_coset c_S hN hK₀ hE_nn hc_S
+    hcoset hS_re herr
+  have heq : majorArcTerm (fareySpike Q₀ N K₀) Rhat n =
+      ∑ q ∈ Finset.Ico 1 Q₀,
+        ∑ r ∈ (Finset.range q).filter (fun r ↦ Nat.Coprime r q),
+          ∑ γ ∈ F,
+            Complex.exp (2 * Real.pi * Complex.I *
+              (((r : ℤ) * phase q (coset q γ) : ℤ) : ℝ) / (q : ℝ)) *
+            ∫ β in (-K₀ / N)..(K₀ / N), (hatFunc (N / K₀ * β) : ℂ) *
+              Complex.exp (2 * Real.pi * Complex.I * β * ((n_γ γ - n : ℤ) : ℝ)) := by
+    rw [majorArcTerm_eq_local_sum F n_γ n Q₀ N K₀ hQ₀ hN hK₀ hdisj]
+    refine Finset.sum_congr rfl fun q hq ↦ Finset.sum_congr rfl fun r _ ↦
+      Finset.sum_congr rfl fun γ hγ ↦ ?_
+    have hq_mem := Finset.mem_Ico.mp hq
+    have hmod := (hphase_mod q hq_mem.1 hq_mem.2 γ hγ).mul_left (r : ℤ)
+    rw [cexp_modEq hq_mem.1 hmod]
+  rw [heq]
+  have harch_mul : (1 / 5 : ℝ) * c_S * c_arch * N ^ (δ - 1) ≤
+      (1 / 5 : ℝ) * c_S * (K₀ / N) *
+        ((F.filter (fun γ ↦ |((n_γ γ - n : ℤ) : ℝ)| < N / (2 * K₀))).card : ℝ) := by
+    have h1 : (1 / 5 : ℝ) * c_S * c_arch * N ^ (δ - 1) =
+        (1 / 5 : ℝ) * c_S * (K₀ / N) * (c_arch * (N / K₀) * N ^ (δ - 1)) := by
+      field_simp
+    rw [h1]
+    have hpos : 0 ≤ (1 / 5 : ℝ) * c_S * (K₀ / N) := by positivity
+    exact mul_le_mul_of_nonneg_left harch_card hpos
+  exact harch_mul.trans hlow
+
 end Papers.arxiv_1205_4416
