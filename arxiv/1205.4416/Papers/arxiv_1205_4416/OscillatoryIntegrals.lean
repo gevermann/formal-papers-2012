@@ -1200,4 +1200,85 @@ theorem weyl_differencing_Ico_bound {a b : ℤ} (hab : a ≤ b) (φ : ℤ → �
   gcongr with h _
   exact Complex.re_le_norm _
 
+/-- **Weyl quadratic exponential sum bound** on `Finset.Ico a b` ($a \le b$ in $\mathbb{Z}$,
+$N = (b - a)_{\ge 0}$): for any quadratic phase $\varphi(x) = \alpha x^2 + \beta x + \gamma$,
+$$\left\|\sum_{x \in [a, b)} e(\alpha x^2 + \beta x + \gamma)\right\|^2 \le N +
+  2 \sum_{h = 1}^{N - 1} \begin{cases} N - h & \text{if } 2\alpha h \in \mathbb{Z}, \\
+    \min\left(N - h, \frac{1}{2 \|2\alpha h\|_{\mathbb{Z}}}\right) & \text{otherwise.}
+  \end{cases}$$ -/
+theorem weyl_quadratic_Ico_bound {a b : ℤ} (hab : a ≤ b) (α β γ : ℝ) :
+    let N : ℕ := (b - a).toNat
+    ‖∑ x ∈ Finset.Ico a b, Complex.exp (2 * Real.pi * Complex.I *
+        ((α * (x : ℝ) ^ 2 + β * (x : ℝ) + γ : ℝ) : ℂ))‖ ^ 2 ≤
+      (N : ℝ) + 2 * ∑ h ∈ Finset.Ico 1 N,
+        if 2 * α * (h : ℝ) - (round (2 * α * (h : ℝ)) : ℝ) = 0 then ((N - h : ℕ) : ℝ)
+        else min ((N - h : ℕ) : ℝ)
+          (1 / (2 * |2 * α * (h : ℝ) - (round (2 * α * (h : ℝ)) : ℝ)|)) := by
+  intro N
+  let φ : ℤ → ℝ := fun x ↦ α * (x : ℝ) ^ 2 + β * (x : ℝ) + γ
+  refine (weyl_differencing_Ico_bound hab φ).trans ?_
+  gcongr with h hh
+  rw [Finset.mem_Ico] at hh
+  have hba_eq : ((N : ℤ)) = b - a := Int.toNat_of_nonneg (sub_nonneg.mpr hab)
+  have hab_h : a ≤ b - (h : ℤ) := by omega
+  have hlen : (b - (h : ℤ) - a).toNat = N - h := by omega
+  have hphase : ∀ x : ℤ,
+      Complex.exp (2 * Real.pi * Complex.I * ((φ (x + (h : ℤ)) - φ x : ℝ) : ℂ)) =
+        Complex.exp (2 * Real.pi * Complex.I * ((α * (h : ℝ) ^ 2 + β * (h : ℝ) : ℝ) : ℂ)) *
+          Complex.exp (2 * Real.pi * Complex.I * ((2 * α * (h : ℝ) : ℝ) : ℂ) * (x : ℂ)) := by
+    intro x
+    rw [← Complex.exp_add]
+    congr 1
+    dsimp only [φ]
+    push_cast
+    ring
+  have hsum_norm :
+      ‖∑ x ∈ Finset.Ico a (b - (h : ℤ)),
+          Complex.exp (2 * Real.pi * Complex.I * ((φ (x + (h : ℤ)) - φ x : ℝ) : ℂ))‖ =
+        ‖∑ x ∈ Finset.Ico a (b - (h : ℤ)),
+          Complex.exp (2 * Real.pi * Complex.I * ((2 * α * (h : ℝ) : ℝ) : ℂ) * (x : ℂ))‖ := by
+    simp_rw [hphase, ← Finset.mul_sum, norm_mul]
+    have hnorm_exp_real : ∀ r : ℝ,
+        ‖Complex.exp (2 * Real.pi * Complex.I * (r : ℂ))‖ = 1 := fun r ↦ by
+      have hre : (2 * Real.pi * Complex.I * (r : ℂ)).re = 0 := by simp [Complex.mul_re]
+      rw [Complex.norm_exp, hre, Real.exp_zero]
+    rw [hnorm_exp_real, one_mul]
+  rw [hsum_norm]
+  split_ifs with hθ
+  · calc ‖∑ x ∈ Finset.Ico a (b - (h : ℤ)),
+            Complex.exp (2 * Real.pi * Complex.I * ((2 * α * (h : ℝ) : ℝ) : ℂ) * (x : ℂ))‖
+        ≤ ∑ x ∈ Finset.Ico a (b - (h : ℤ)),
+            ‖Complex.exp (2 * Real.pi * Complex.I *
+              ((2 * α * (h : ℝ) : ℝ) : ℂ) * (x : ℂ))‖ := norm_sum_le _ _
+      _ = ∑ _x ∈ Finset.Ico a (b - (h : ℤ)), (1 : ℝ) := by
+          refine Finset.sum_congr rfl fun x _ ↦ ?_
+          have harg : (2 * Real.pi * Complex.I * ((2 * α * (h : ℝ) : ℝ) : ℂ) * (x : ℂ)) =
+              2 * Real.pi * Complex.I * ((2 * α * (h : ℝ) * (x : ℝ) : ℝ) : ℂ) := by
+            push_cast; ring
+          have hre : (2 * Real.pi * Complex.I * ((2 * α * (h : ℝ) * (x : ℝ) : ℝ) : ℂ)).re =
+              0 := by simp [Complex.mul_re]
+          rw [harg, Complex.norm_exp, hre, Real.exp_zero]
+      _ = ((Finset.Ico a (b - (h : ℤ))).card : ℝ) := by simp
+      _ = ((N - h : ℕ) : ℝ) := by rw [Int.card_Ico, hlen]
+  · simpa [hlen] using linear_expSum_Ico_min_bound hab_h hθ
+
+/-- Specialization of `weyl_quadratic_Ico_bound` when $2\alpha h \notin \mathbb{Z}$ for all
+$1 \le h < N$. -/
+theorem weyl_quadratic_Ico_bound_of_nonint {a b : ℤ} (hab : a ≤ b) (α β γ : ℝ)
+    (h_nonint : ∀ h ∈ Finset.Ico 1 (b - a).toNat,
+      2 * α * (h : ℝ) - (round (2 * α * (h : ℝ)) : ℝ) ≠ 0) :
+    let N : ℕ := (b - a).toNat
+    ‖∑ x ∈ Finset.Ico a b, Complex.exp (2 * Real.pi * Complex.I *
+        ((α * (x : ℝ) ^ 2 + β * (x : ℝ) + γ : ℝ) : ℂ))‖ ^ 2 ≤
+      (N : ℝ) + 2 * ∑ h ∈ Finset.Ico 1 N,
+        min ((N - h : ℕ) : ℝ)
+          (1 / (2 * |2 * α * (h : ℝ) - (round (2 * α * (h : ℝ)) : ℝ)|)) := by
+  intro N
+  refine (weyl_quadratic_Ico_bound hab α β γ).trans_eq ?_
+  congr 2
+  refine Finset.sum_congr rfl fun h hh ↦ ?_
+  split_ifs with h0
+  · exact absurd h0 (h_nonint h hh)
+  · rfl
+
 end Papers.arxiv_1205_4416
