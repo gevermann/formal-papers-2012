@@ -511,4 +511,73 @@ theorem claim_wStar (S : Finset (Fin 4 → ℤ)) (v : Fin 4 → ℤ) (r : ℤ) (
         linear_combination (D : ℚ) * hlin
       exact Int.cast_injective hQ
 
+/-- **Affine-Hyperplane Lattice-Point Bound in $[-T_1, T_1]^4$**:
+any finite subset $S \subseteq [-T_1, T_1]^4 \cap \mathbb{Z}^4$ lying in a proper affine
+hyperplane $\langle \gamma, v_* \rangle = z_*$ ($v_* \neq 0$) has cardinality at most
+$(2 T_1 + 1)^3$. -/
+theorem affineHyperplane_card_le (S : Finset (Fin 4 → ℤ)) (T₁ : ℕ)
+    (vStar : Fin 4 → ℤ) (hv : vStar ≠ 0) (zStar : ℤ)
+    (hbound : ∀ γ ∈ S, ∀ j : Fin 4, (γ j).natAbs ≤ T₁)
+    (hplane : ∀ γ ∈ S, ∑ j : Fin 4, γ j * vStar j = zStar) :
+    S.card ≤ (2 * T₁ + 1) ^ 3 := by
+  classical
+  obtain ⟨j₀, hj₀⟩ := Function.ne_iff.mp hv
+  let proj : (Fin 4 → ℤ) → (Fin 3 → ℕ) :=
+    fun γ k ↦ (γ (j₀.succAbove k) + (T₁ : ℤ)).toNat
+  let box : Finset (Fin 3 → ℕ) :=
+    Fintype.piFinset fun _ : Fin 3 ↦ Finset.range (2 * T₁ + 1)
+  have hmaps : ∀ γ ∈ S, proj γ ∈ box := by
+    intro γ hγ
+    simp only [box, Fintype.mem_piFinset, Finset.mem_range, proj]
+    intro k
+    have hb := hbound γ hγ (j₀.succAbove k)
+    omega
+  have hinj : Set.InjOn proj (S : Set (Fin 4 → ℤ)) := by
+    intro γ₁ hγ₁ γ₂ hγ₂ hproj
+    have hother : ∀ j : Fin 4, j ≠ j₀ → γ₁ j = γ₂ j := by
+      intro j hj
+      obtain ⟨k, rfl⟩ := Fin.exists_succAbove_eq hj
+      have hk_eq := congrFun hproj k
+      have hb1 := hbound γ₁ hγ₁ (j₀.succAbove k)
+      have hb2 := hbound γ₂ hγ₂ (j₀.succAbove k)
+      dsimp only [proj] at hk_eq
+      omega
+    have hsum1 : ∑ j : Fin 4, γ₁ j * vStar j =
+        γ₁ j₀ * vStar j₀ + ∑ j ∈ Finset.univ.erase j₀, γ₁ j * vStar j :=
+      (Finset.add_sum_erase Finset.univ (fun j ↦ γ₁ j * vStar j) (Finset.mem_univ j₀)).symm
+    have hsum2 : ∑ j : Fin 4, γ₂ j * vStar j =
+        γ₂ j₀ * vStar j₀ + ∑ j ∈ Finset.univ.erase j₀, γ₂ j * vStar j :=
+      (Finset.add_sum_erase Finset.univ (fun j ↦ γ₂ j * vStar j) (Finset.mem_univ j₀)).symm
+    have hrest_eq : ∑ j ∈ Finset.univ.erase j₀, γ₁ j * vStar j =
+        ∑ j ∈ Finset.univ.erase j₀, γ₂ j * vStar j := by
+      refine Finset.sum_congr rfl fun j hj ↦ ?_
+      rw [hother j (Finset.ne_of_mem_erase hj)]
+    have hz1 := hplane γ₁ hγ₁
+    have hz2 := hplane γ₂ hγ₂
+    have hj0_mul : (γ₁ j₀ - γ₂ j₀) * vStar j₀ = 0 := by linarith
+    have hj0_eq : γ₁ j₀ = γ₂ j₀ := sub_eq_zero.mp ((mul_eq_zero.mp hj0_mul).resolve_right hj₀)
+    ext j
+    by_cases hj : j = j₀
+    · subst hj; exact hj0_eq
+    · exact hother j hj
+  have hcard_le : S.card ≤ box.card := Finset.card_le_card_of_injOn proj hmaps hinj
+  have hbox_card : box.card = (2 * T₁ + 1) ^ 3 := by
+    dsimp only [box]
+    rw [Fintype.card_piFinset, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
+      Finset.card_range]
+  omega
+
+/-- **Section 5.1 Congruence-Fiber Counting Bound**:
+for $q > 120 T_1^4$ and $\gcd(v_0, q) = 1$, any finite subset $S \subseteq [-T_1, T_1]^4$
+satisfying the modular linear condition $\langle \gamma, v \rangle \equiv r \pmod q$ has
+cardinality at most $(2 T_1 + 1)^3$. -/
+theorem claim_wStar_fiber_card_le (S : Finset (Fin 4 → ℤ)) (v : Fin 4 → ℤ) (r : ℤ) (q T₁ : ℕ)
+    (hT₁ : 1 ≤ T₁) (hq : 120 * T₁ ^ 4 < q) (hcop : IsCoprime (v 0) (q : ℤ))
+    (hbound : ∀ γ ∈ S, ∀ j : Fin 4, (γ j).natAbs ≤ T₁)
+    (hcong : ∀ γ ∈ S, (∑ j : Fin 4, γ j * v j) ≡ r [ZMOD q]) :
+    S.card ≤ (2 * T₁ + 1) ^ 3 := by
+  obtain ⟨vStar, hvStar, zStar, hplane⟩ :=
+    claim_wStar S v r q T₁ hT₁ hq hcop hbound hcong
+  exact affineHyperplane_card_le S T₁ vStar hvStar zStar hbound hplane
+
 end Papers.arxiv_1205_4416
