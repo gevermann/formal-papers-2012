@@ -717,4 +717,62 @@ theorem thm_7_1_IQ0_from_quadratic_squarefree {ι : Type*}
           hcJ.2 β hβ0
       _ ≤ C_J / (|β| * T) := by gcongr
 
+/-- **Three-Regime Farey-Spike Minor-Arc $L^2$ Bound**:
+combines `minorArc_fareySpike_L2_le` with a three-regime pointwise domination
+$\|(1 - \mathcal{M}(\theta)) \widehat{\mathcal{R}_N}(\theta)\| \le
+  \|E_{\mathrm{lo}}(\theta)\| + \|E_{\mathrm{mid}}(\theta)\| + \|E_{\mathrm{hi}}(\theta)\|$
+on $[0, 1]$ to bound the minor-arc $L^2$ energy by
+$$3 \left(\int_0^1 \|E_{\mathrm{lo}}\|^2 + \int_0^1 \|E_{\mathrm{mid}}\|^2 +
+  \int_0^1 \|E_{\mathrm{hi}}\|^2\right).$$ -/
+theorem minorArc_fareySpike_three_regime_L2_le (Q₀ : ℕ) (N K₀ : ℝ)
+    (Rhat E_lo E_mid E_hi : ℝ → ℂ) (hRhat : Continuous Rhat) (S : Finset ℤ)
+    (hInt_lo : IntervalIntegrable (fun θ ↦ ‖E_lo θ‖ ^ 2) MeasureTheory.volume 0 1)
+    (hInt_mid : IntervalIntegrable (fun θ ↦ ‖E_mid θ‖ ^ 2) MeasureTheory.volume 0 1)
+    (hInt_hi : IntervalIntegrable (fun θ ↦ ‖E_hi θ‖ ^ 2) MeasureTheory.volume 0 1)
+    (hdom : ∀ θ ∈ Set.Icc (0 : ℝ) 1,
+      ‖(1 - fareySpike Q₀ N K₀ θ) * Rhat θ‖ ≤ ‖E_lo θ‖ + ‖E_mid θ‖ + ‖E_hi θ‖) :
+    ∑ n ∈ S, ‖minorArcTerm (fareySpike Q₀ N K₀) Rhat n‖ ^ 2 ≤
+      3 * ((∫ θ in (0 : ℝ)..1, ‖E_lo θ‖ ^ 2) +
+           (∫ θ in (0 : ℝ)..1, ‖E_mid θ‖ ^ 2) +
+           (∫ θ in (0 : ℝ)..1, ‖E_hi θ‖ ^ 2)) := by
+  have h1 : Continuous (fun θ : ℝ ↦ (1 - fareySpike Q₀ N K₀ θ) * Rhat θ) :=
+    (continuous_const.sub (fareySpike_continuous Q₀ N K₀)).mul hRhat
+  have hE_sq : IntervalIntegrable
+      (fun θ ↦ ‖(1 - fareySpike Q₀ N K₀ θ) * Rhat θ‖ ^ 2) MeasureTheory.volume 0 1 :=
+    (h1.norm.pow 2).intervalIntegrable 0 1
+  have hR_int : IntervalIntegrable
+      (fun θ ↦ 3 * (‖E_lo θ‖ ^ 2 + ‖E_mid θ‖ ^ 2 + ‖E_hi θ‖ ^ 2)) MeasureTheory.volume 0 1 :=
+    ((hInt_lo.add hInt_mid).add hInt_hi).const_mul 3
+  have hmono :
+      ∫ θ in (0 : ℝ)..1, ‖1 - fareySpike Q₀ N K₀ θ‖ ^ 2 * ‖Rhat θ‖ ^ 2 ≤
+        ∫ θ in (0 : ℝ)..1, 3 * (‖E_lo θ‖ ^ 2 + ‖E_mid θ‖ ^ 2 + ‖E_hi θ‖ ^ 2) := by
+    have heq : (fun θ : ℝ ↦ ‖1 - fareySpike Q₀ N K₀ θ‖ ^ 2 * ‖Rhat θ‖ ^ 2) =
+        (fun θ : ℝ ↦ ‖(1 - fareySpike Q₀ N K₀ θ) * Rhat θ‖ ^ 2) := by
+      ext θ
+      rw [norm_mul, mul_pow]
+    rw [heq]
+    refine intervalIntegral.integral_mono_on (by norm_num) hE_sq hR_int ?_
+    intro θ hθ
+    have hd := hdom θ hθ
+    have ha : 0 ≤ ‖E_lo θ‖ := norm_nonneg _
+    have hb : 0 ≤ ‖E_mid θ‖ := norm_nonneg _
+    have hc : 0 ≤ ‖E_hi θ‖ := norm_nonneg _
+    have hsq1 : ‖(1 - fareySpike Q₀ N K₀ θ) * Rhat θ‖ ^ 2 ≤
+        (‖E_lo θ‖ + ‖E_mid θ‖ + ‖E_hi θ‖) ^ 2 :=
+      pow_le_pow_left₀ (norm_nonneg _) hd 2
+    have hsq2 : (‖E_lo θ‖ + ‖E_mid θ‖ + ‖E_hi θ‖) ^ 2 ≤
+        3 * (‖E_lo θ‖ ^ 2 + ‖E_mid θ‖ ^ 2 + ‖E_hi θ‖ ^ 2) := by
+      nlinarith [sq_nonneg (‖E_lo θ‖ - ‖E_mid θ‖), sq_nonneg (‖E_mid θ‖ - ‖E_hi θ‖),
+        sq_nonneg (‖E_hi θ‖ - ‖E_lo θ‖)]
+    exact hsq1.trans hsq2
+  have hlin :
+      ∫ θ in (0 : ℝ)..1, 3 * (‖E_lo θ‖ ^ 2 + ‖E_mid θ‖ ^ 2 + ‖E_hi θ‖ ^ 2) =
+        3 * ((∫ θ in (0 : ℝ)..1, ‖E_lo θ‖ ^ 2) +
+             (∫ θ in (0 : ℝ)..1, ‖E_mid θ‖ ^ 2) +
+             (∫ θ in (0 : ℝ)..1, ‖E_hi θ‖ ^ 2)) := by
+    rw [intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_add (hInt_lo.add hInt_mid) hInt_hi,
+      intervalIntegral.integral_add hInt_lo hInt_mid]
+  exact (minorArc_fareySpike_L2_le Q₀ N K₀ Rhat hRhat S).trans (hmono.trans_eq hlin)
+
 end Papers.arxiv_1205_4416
