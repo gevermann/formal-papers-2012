@@ -897,4 +897,61 @@ theorem singularSeries_euler_rpow_lower (P₀ : Finset ℕ) (c₀ ε : ℝ)
         mul_le_mul_of_nonneg_left h1 hcoeff_nn
     _ ≤ ∏ p ∈ P, f p := heuler
 
+/-- **Truncated Singular-Series $n^{-\varepsilon}$ Lower Bound**:
+combines `singularSeries_euler_rpow_lower` and `localModularDensity_prime_factor` with a
+tail approximation bound between `∑ q ∈ Finset.Ico 1 Q₀, localModularDensity G₀ phase q`
+and the Euler product `∏ p ∈ P, (1 + localModularDensity G₀ phase p)` to obtain a uniform
+lower bound `c_S * n ^ (-ε) ≤ (∑ q ∈ Finset.Ico 1 Q₀, localModularDensity G₀ phase q).re`. -/
+theorem singularSeriesTrunc_rpow_lower {Γ₀ : Type*} (P₀ : Finset ℕ) (c₀ ε : ℝ)
+    (hc₀_pos : 0 < c₀) (hc₀_le : c₀ ≤ 1) (hε : 0 < ε) :
+    ∃ c_S : ℝ, 0 < c_S ∧
+      ∀ (n Q₀ : ℕ) (P : Finset ℕ) (G₀ : ℕ → Finset Γ₀) (phase : ℕ → Γ₀ → ℤ),
+        1 ≤ n → (∀ p ∈ P, Nat.Prime p) → (∀ p ∈ P, (G₀ p).Nonempty) →
+        (∀ p ∈ P ∩ P₀, c₀ ≤ 1 + (localModularDensity G₀ phase p).re) →
+        (∀ p ∈ P \ P₀, p ∈ n.primeFactors →
+          1 - 1 / (p : ℝ) ≤ 1 + (localModularDensity G₀ phase p).re) →
+        (∀ p ∈ P \ P₀, p ∉ n.primeFactors →
+          1 - 1 / ((p : ℝ) ^ 2) ≤ 1 + (localModularDensity G₀ phase p).re) →
+        ‖(∑ q ∈ Finset.Ico 1 Q₀, localModularDensity G₀ phase q) -
+          ∏ p ∈ P, (1 + localModularDensity G₀ phase p)‖ ≤ c_S * (n : ℝ) ^ (-ε) →
+        c_S * (n : ℝ) ^ (-ε) ≤ (∑ q ∈ Finset.Ico 1 Q₀, localModularDensity G₀ phase q).re := by
+  obtain ⟨c₂, hc₂_pos, heuler⟩ := singularSeries_euler_rpow_lower P₀ c₀ ε hc₀_pos hc₀_le hε
+  refine ⟨(1 / 2 : ℝ) * c₂, by positivity, ?_⟩
+  intro n Q₀ P G₀ phase hn hP hne hsmall hdiv hgood htail
+  have h2 : ∀ p ∈ P, 2 ≤ p := fun p hp ↦ (hP p hp).two_le
+  have hprod_lb := heuler n P (fun p ↦ 1 + (localModularDensity G₀ phase p).re)
+    hn h2 hsmall hdiv hgood
+  have hreal : ∀ p ∈ P, (1 + localModularDensity G₀ phase p).im = 0 := by
+    intro p hp
+    rw [localModularDensity_prime_factor G₀ phase (hP p hp) (hne p hp)]
+    have hcoe : (p : ℂ) * (((G₀ p).filter (fun g₀ ↦ (p : ℤ) ∣ phase p g₀)).card : ℂ) /
+        ((G₀ p).card : ℂ) =
+        (((p : ℝ) * (((G₀ p).filter (fun g₀ ↦ (p : ℤ) ∣ phase p g₀)).card : ℝ) /
+          ((G₀ p).card : ℝ) : ℝ) : ℂ) := by
+      push_cast
+      rfl
+    rw [hcoe, Complex.ofReal_im]
+  have hprod_eq : (∏ p ∈ P, (1 + localModularDensity G₀ phase p)) =
+      ((∏ p ∈ P, (1 + (localModularDensity G₀ phase p).re) : ℝ) : ℂ) := by
+    push_cast
+    refine Finset.prod_congr rfl fun p hp ↦ ?_
+    apply Complex.ext
+    · simp
+    · simpa using hreal p hp
+  have hre_eq : (∏ p ∈ P, (1 + localModularDensity G₀ phase p)).re =
+      ∏ p ∈ P, (1 + (localModularDensity G₀ phase p).re) := by
+    rw [hprod_eq, Complex.ofReal_re]
+  have hre_diff : (∏ p ∈ P, (1 + localModularDensity G₀ phase p)).re -
+      (∑ q ∈ Finset.Ico 1 Q₀, localModularDensity G₀ phase q).re ≤
+      ‖(∑ q ∈ Finset.Ico 1 Q₀, localModularDensity G₀ phase q) -
+        ∏ p ∈ P, (1 + localModularDensity G₀ phase p)‖ := by
+    have h1 : (∏ p ∈ P, (1 + localModularDensity G₀ phase p)).re -
+        (∑ q ∈ Finset.Ico 1 Q₀, localModularDensity G₀ phase q).re =
+        -((∑ q ∈ Finset.Ico 1 Q₀, localModularDensity G₀ phase q) -
+          ∏ p ∈ P, (1 + localModularDensity G₀ phase p)).re := by
+      simp [Complex.sub_re]
+    rw [h1]
+    exact (neg_le_abs _).trans (Complex.abs_re_le_norm _)
+  linarith
+
 end Papers.arxiv_1205_4416
