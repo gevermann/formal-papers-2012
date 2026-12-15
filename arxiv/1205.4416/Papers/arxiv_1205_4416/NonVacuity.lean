@@ -955,4 +955,47 @@ example : |((∅ : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)).filter
     (fun r _ ↦ by split_ifs <;> norm_num)
     (by simp) (by simp)
 
+example :
+    ‖∑ x ∈ Finset.Ico (0 : ℤ) 1, Complex.exp (2 * Real.pi * Complex.I *
+        ((0 * (x : ℝ) ^ 2 + 0 * (x : ℝ) + 0 : ℝ) : ℂ))‖ ^ 2 ≤
+      (((1 - 0 : ℤ).toNat : ℕ) : ℝ) + 2 * ∑ h ∈ Finset.Ico 1 (1 - 0 : ℤ).toNat,
+        if 2 * (0 : ℝ) * (h : ℝ) - (round (2 * (0 : ℝ) * (h : ℝ)) : ℝ) = 0
+        then ((((1 - 0 : ℤ).toNat - h : ℕ)) : ℝ)
+        else min ((((1 - 0 : ℤ).toNat - h : ℕ)) : ℝ)
+          (1 / (2 * |2 * (0 : ℝ) * (h : ℝ) - (round (2 * (0 : ℝ) * (h : ℝ)) : ℝ)|)) :=
+  weyl_quadratic_Ico_bound (by norm_num : (0 : ℤ) ≤ 1) 0 0 0
+
+example :
+    h3Dist (h3Act (h3Diag 1) h3Basepoint) h3Basepoint = |1| :=
+  h3Dist_h3Act_h3Diag 1
+
+example :
+    ((1 / 2) * (0 : ℝ) * (5 * 1) ^ (-(1 : ℝ)) * 1 ^ (1 - (1 : ℝ))) * (5 / 1) * 5 ^ ((1 : ℝ) - 1) ≤
+      (((∅ : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)).filter
+        (fun _γ ↦ |(0 : ℝ)| < 5 / (2 * 1))).card : ℝ) :=
+  archimedean_card_lower_of_h3BallCount ∅ (fun _ ↦ 0) 5 1 1 1 0 0 0
+    (by norm_num) (by norm_num) (by norm_num) (fun _ h ↦ by simp at h)
+    (by norm_num) (fun r _ ↦ by simp) (by norm_num)
+
+example :
+    ∃ c_gap : ℝ,
+      |(lazyCayleyAvg ({()} : Finset Unit))^[1]
+          (fun x ↦ if x = () then (1 : ℝ) else 0) () - 1 / (Fintype.card Unit : ℝ)| ≤
+        (Real.sqrt (1 - c_gap / 2)) ^ 1 := by
+  classical
+  refine ⟨_, lemma_A_2_pointwise_equidist ({()} : Finset Unit) ⟨(), by simp⟩ 1 (fun _ ↦ ⊤)
+    (fun g ↦ ⟨fun _ ↦ g, fun _ ↦ trivial, by simp [finProd]⟩)
+    (fun _ ↦ 0) (fun _ ↦ le_rfl)
+    (fun _ φ hφ _ ↦ by
+      have h0 : φ 1 = 0 := by
+        have hsum : ∑ x : ↥(⊤ : Subgroup Unit), φ x = φ 1 := by
+          rw [Finset.sum_eq_single 1]
+          · intro b _ hb
+            exact absurd (Subsingleton.elim b 1) hb
+          · intro h1; exact absurd (Finset.mem_univ 1) h1
+        linarith
+      have hφ0 : ∀ x, φ x = 0 := fun x ↦ Subsingleton.elim x 1 ▸ h0
+      simp [hφ0])
+    1 () ()⟩
+
 end Papers.arxiv_1205_4416
