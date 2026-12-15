@@ -1080,4 +1080,30 @@ theorem archimedean_card_lower_of_h3BallCount
     ring
   linarith
 
+/-- Explicit diagonal hyperbolic translation
+$\mathrm{diag}(e^{t/2}, e^{-t/2}) \in \mathrm{SL}_2(\mathbb{C})$
+moving the basepoint $j = (0, 1) \in \mathbb{H}^3$ by hyperbolic distance $|t|$. -/
+@[expose] noncomputable def h3Diag (t : ℝ) : Matrix.SpecialLinearGroup (Fin 2) ℂ :=
+  ⟨!![(Real.exp (t / 2) : ℂ), 0; 0, (Real.exp (-t / 2) : ℂ)], by
+    simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val', Matrix.cons_val_fin_one, mul_zero, sub_zero]
+    rw [← Complex.ofReal_mul, ← Real.exp_add, show t / 2 + -t / 2 = 0 by ring, Real.exp_zero,
+      Complex.ofReal_one]⟩
+
+/-- Exact hyperbolic displacement of `h3Diag t` at `h3Basepoint`:
+$d_{\mathbb{H}^3}(\mathrm{diag}(e^{t/2}, e^{-t/2}) \cdot j, j) = |t|$. -/
+theorem h3Dist_h3Act_h3Diag (t : ℝ) :
+    h3Dist (h3Act (h3Diag t) h3Basepoint) h3Basepoint = |t| := by
+  have hcosh : h3CoshDist (h3Act (h3Diag t) h3Basepoint) h3Basepoint = Real.cosh |t| := by
+    have hnorm : sl2NormSq (h3Diag t) / 2 = (Real.exp t + Real.exp (-t)) / 2 := by
+      rw [sl2NormSq]
+      simp only [h3Diag, Matrix.of_apply, Matrix.cons_val_zero,
+        Matrix.cons_val_one, Matrix.cons_val', Matrix.cons_val_fin_one,
+        Complex.normSq_zero, Complex.normSq_ofReal, add_zero]
+      rw [← Real.exp_add, ← Real.exp_add]
+      ring_nf
+    rw [h3CoshDist_basepoint, hnorm, ← Real.cosh_eq, Real.cosh_abs]
+  dsimp only [h3Dist]
+  rw [hcosh, Real.arcosh_cosh (abs_nonneg t)]
+
 end Papers.arxiv_1205_4416
