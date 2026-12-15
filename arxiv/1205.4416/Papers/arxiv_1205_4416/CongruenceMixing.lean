@@ -355,4 +355,98 @@ theorem walk_coset_h3Ball_equidist_of_hcount
             (C_main * (Real.exp 2 + 1) * δ * ((K : ℝ) * η_step * (Real.exp t) ^ δ) +
               2 * C_err * Real.exp 2 * (Real.exp t) ^ Θ₀) := by gcongr
 
+/-- **Power-Saving Walk Equidistribution on `B_R`**:
+specializes `walk_coset_h3Ball_equidist_of_hcount` when `|F_base| ≤ C_base * (e^R)^δ`,
+`|ρ|^K ≤ (e^R)^(-ε_gap)`, and `K * η_step ≤ (e^R)^(-ε_η)`, obtaining a uniform
+`(e^R)^Θ₁` equidistribution bound for all `1 ≤ t ≤ R` with
+`Θ₁ = max (δ - ε_gap) (max (δ - ε_η) Θ₀)`. -/
+theorem walk_coset_h3Ball_equidist_power_saving
+    (F_base S : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    {G : Type*} [Fintype G] [Group G] [DecidableEq G]
+    (coset : Matrix.SpecialLinearGroup (Fin 2) ℂ →* G)
+    (hS_ne : S.Nonempty) (hInj : Set.InjOn coset S)
+    {ρ : ℝ}
+    (hgap : ∀ φ : G → ℝ, (∑ g : G, φ g = 0) →
+      ∑ g : G, (cayleyAvg (S.image coset) φ g) ^ 2 ≤ ρ ^ 2 * ∑ g : G, φ g ^ 2)
+    (η_step : ℝ) (hη_pos : 0 < η_step)
+    (hη_step : ∀ s ∈ S, h3Dist (h3Act s h3Basepoint) h3Basepoint ≤ η_step)
+    (R δ Θ₀ C_main C_err C_base ε_gap ε_η : ℝ)
+    (hR : 0 ≤ R) (hδ0 : 0 ≤ δ) (hδ2 : δ ≤ 2) (hΘ0 : 0 ≤ Θ₀) (hΘδ : Θ₀ ≤ δ)
+    (hC_main : 0 ≤ C_main) (hC_err : 0 ≤ C_err) (hC_base : 0 ≤ C_base)
+    (hcount_1 : ∀ r : ℝ, 0 ≤ r →
+      |((F_base.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (hF_base_le : (F_base.card : ℝ) ≤ C_base * (Real.exp R) ^ δ)
+    (K : ℕ) (hK : 1 ≤ K)
+    (hρ_pow : |ρ| ^ K ≤ (Real.exp R) ^ (-ε_gap))
+    (hKη_le : (K : ℝ) * η_step ≤ 1)
+    (hKη_pow : (K : ℝ) * η_step ≤ (Real.exp R) ^ (-ε_η))
+    (γ₀ : G) (t : ℝ) (ht1 : 1 ≤ t) (htR : t ≤ R) :
+    let W_K := Fintype.piFinset (fun _ : Fin K ↦ S)
+    let F_walk := W_K ×ˢ F_base
+    let d : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℝ :=
+      fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint
+    let Θ₁ : ℝ := max (δ - ε_gap) (max (δ - ε_η) Θ₀)
+    |(((F_walk.filter (fun x ↦ coset (finProd x.1 * x.2) = γ₀ ∧
+          d (finProd x.1 * x.2) ≤ t)).card : ℝ) -
+        (1 / (Fintype.card G : ℝ)) *
+          ((F_walk.filter (fun x ↦ d (finProd x.1 * x.2) ≤ t)).card : ℝ))| ≤
+      (S.card : ℝ) ^ K * (C_base + C_main * (Real.exp 2 + 1) * δ + 2 * C_err * Real.exp 2) *
+        (Real.exp R) ^ Θ₁ := by
+  intro W_K F_walk d Θ₁
+  have hmain := walk_coset_h3Ball_equidist_of_hcount F_base S coset hS_ne hInj hgap
+    η_step hη_pos hη_step δ Θ₀ C_main C_err hδ0 hδ2 hΘ0 hΘδ hC_main hC_err hcount_1
+    K hK γ₀ t ht1 hKη_le
+  have hY_ge1 : (1 : ℝ) ≤ Real.exp R := Real.one_le_exp hR
+  have hY_pos : 0 < Real.exp R := Real.exp_pos R
+  have hYt_le : Real.exp t ≤ Real.exp R := Real.exp_le_exp.mpr htR
+  have hYt_pos : 0 < Real.exp t := Real.exp_pos t
+  have hΘ₁_gap : δ - ε_gap ≤ Θ₁ := le_max_left _ _
+  have hΘ₁_η : δ - ε_η ≤ Θ₁ := (le_max_left _ _).trans (le_max_right _ _)
+  have hΘ₁_0 : Θ₀ ≤ Θ₁ := (le_max_right _ _).trans (le_max_right _ _)
+  have hterm1 : (F_base.card : ℝ) * (S.card : ℝ) ^ K * |ρ| ^ K ≤
+      (S.card : ℝ) ^ K * C_base * (Real.exp R) ^ Θ₁ := by
+    have hmul : (F_base.card : ℝ) * |ρ| ^ K ≤ C_base * (Real.exp R) ^ (δ - ε_gap) := by
+      calc (F_base.card : ℝ) * |ρ| ^ K
+          ≤ (C_base * (Real.exp R) ^ δ) * (Real.exp R) ^ (-ε_gap) :=
+            mul_le_mul hF_base_le hρ_pow (pow_nonneg (abs_nonneg _) K) (by positivity)
+        _ = C_base * ((Real.exp R) ^ δ * (Real.exp R) ^ (-ε_gap)) := by ring
+        _ = C_base * (Real.exp R) ^ (δ - ε_gap) := by
+            rw [← Real.rpow_add hY_pos, sub_eq_add_neg]
+    have hpow : (Real.exp R) ^ (δ - ε_gap) ≤ (Real.exp R) ^ Θ₁ :=
+      Real.rpow_le_rpow_of_exponent_le hY_ge1 hΘ₁_gap
+    have hS_pow_nn : 0 ≤ (S.card : ℝ) ^ K := pow_nonneg (Nat.cast_nonneg _) K
+    calc (F_base.card : ℝ) * (S.card : ℝ) ^ K * |ρ| ^ K
+        = (S.card : ℝ) ^ K * ((F_base.card : ℝ) * |ρ| ^ K) := by ring
+      _ ≤ (S.card : ℝ) ^ K * (C_base * (Real.exp R) ^ Θ₁) :=
+          mul_le_mul_of_nonneg_left (hmul.trans (mul_le_mul_of_nonneg_left hpow hC_base)) hS_pow_nn
+      _ = (S.card : ℝ) ^ K * C_base * (Real.exp R) ^ Θ₁ := by ring
+  have hterm2 : (K : ℝ) * η_step * (Real.exp t) ^ δ ≤ (Real.exp R) ^ Θ₁ := by
+    have h1 : (Real.exp t) ^ δ ≤ (Real.exp R) ^ δ :=
+      Real.rpow_le_rpow hYt_pos.le hYt_le hδ0
+    have h2 : (K : ℝ) * η_step * (Real.exp t) ^ δ ≤ (Real.exp R) ^ (-ε_η) * (Real.exp R) ^ δ :=
+      mul_le_mul hKη_pow h1 (Real.rpow_nonneg hYt_pos.le _) (Real.rpow_nonneg hY_pos.le _)
+    rw [← Real.rpow_add hY_pos, neg_add_eq_sub] at h2
+    exact h2.trans (Real.rpow_le_rpow_of_exponent_le hY_ge1 hΘ₁_η)
+  have hterm3 : (Real.exp t) ^ Θ₀ ≤ (Real.exp R) ^ Θ₁ := by
+    have h1 : (Real.exp t) ^ Θ₀ ≤ (Real.exp R) ^ Θ₀ :=
+      Real.rpow_le_rpow hYt_pos.le hYt_le hΘ0
+    exact h1.trans (Real.rpow_le_rpow_of_exponent_le hY_ge1 hΘ₁_0)
+  have hS_pow_nn : 0 ≤ (S.card : ℝ) ^ K := pow_nonneg (Nat.cast_nonneg _) K
+  have hC1_nn : 0 ≤ C_main * (Real.exp 2 + 1) * δ := by positivity
+  have hC2_nn : 0 ≤ 2 * C_err * Real.exp 2 := by positivity
+  calc |(((F_walk.filter (fun x ↦ coset (finProd x.1 * x.2) = γ₀ ∧
+            d (finProd x.1 * x.2) ≤ t)).card : ℝ) -
+          (1 / (Fintype.card G : ℝ)) *
+            ((F_walk.filter (fun x ↦ d (finProd x.1 * x.2) ≤ t)).card : ℝ))|
+      ≤ (F_base.card : ℝ) * (S.card : ℝ) ^ K * |ρ| ^ K +
+          (S.card : ℝ) ^ K *
+            (C_main * (Real.exp 2 + 1) * δ * ((K : ℝ) * η_step * (Real.exp t) ^ δ) +
+              2 * C_err * Real.exp 2 * (Real.exp t) ^ Θ₀) := hmain
+    _ ≤ (S.card : ℝ) ^ K * C_base * (Real.exp R) ^ Θ₁ +
+          (S.card : ℝ) ^ K * (C_main * (Real.exp 2 + 1) * δ * (Real.exp R) ^ Θ₁ +
+            2 * C_err * Real.exp 2 * (Real.exp R) ^ Θ₁) := by gcongr
+    _ = (S.card : ℝ) ^ K * (C_base + C_main * (Real.exp 2 + 1) * δ + 2 * C_err * Real.exp 2) *
+          (Real.exp R) ^ Θ₁ := by ring
+
 end Papers.arxiv_1205_4416
