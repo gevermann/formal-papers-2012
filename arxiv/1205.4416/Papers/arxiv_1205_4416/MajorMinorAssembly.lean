@@ -10,6 +10,7 @@ module
 public import Papers.arxiv_1205_4416.MainTheoremPipeline
 public import Papers.arxiv_1205_4416.OscillatoryIntegrals
 public import Papers.arxiv_1205_4416.ExponentialSumsSection5
+public import Papers.arxiv_1205_4416.PattersonSullivan
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -991,5 +992,116 @@ theorem fareySpike_exists_orbit_rep_of_energy_lt {α : Type*} (F : Finset α)
     exact_mod_cast hre_pos
   rcases Finset.card_pos.mp hcard_pos with ⟨γ, hγ⟩
   exact ⟨γ, (Finset.mem_filter.mp hγ).1, (Finset.mem_filter.mp hγ).2⟩
+
+/-- **End-to-End Orbit Representation from $\mathbb{H}^3$ Ball Counting, Singular-Series Lower
+Bound, and Farey-Spike Minor-Arc $L^2$ Energy**:
+combines `majorArc_lower_with_fareySpike`, `h3Diag`, `archimedean_card_lower_of_h3BallCount`,
+and `fareySpike_exists_orbit_rep_of_energy_lt` to conclude that every $n \in \mathrm{adm}$ is
+represented as $n_\gamma(\gamma) = n$ for some $\gamma \in F$. -/
+theorem fareySpike_exists_orbit_rep_from_h3Ball
+    (F : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (n_γ : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℤ) (adm : Finset ℕ)
+    (Q₀ : ℕ) (hQ₀ : 2 ≤ Q₀)
+    (G₀ : ℕ → Type*) [∀ q, Fintype (G₀ q)] [∀ q, DecidableEq (G₀ q)]
+    (coset : ∀ q, Matrix.SpecialLinearGroup (Fin 2) ℂ → G₀ q)
+    (phase : ∀ q, G₀ q → ℤ) (idx : ℕ → ℕ)
+    (hphase_mod : ∀ n ∈ adm, ∀ q, 1 ≤ q → q < Q₀ → ∀ γ ∈ F,
+      n_γ γ - (n : ℤ) ≡ phase q (coset q γ) [ZMOD q])
+    (hG₀_card : ∀ q, 1 ≤ q → q < Q₀ → Fintype.card (G₀ q) ≤ q ^ 2)
+    (N K₀ R δ Θ₀ C_main C_err C_mix c_S C_val B_E : ℝ)
+    (hN : 0 < N) (hK₀ : 0 < K₀) (hdisj : 2 * K₀ * (Q₀ : ℝ) ^ 2 ≤ N) (hR : 1 ≤ R)
+    (hδ0 : 0 ≤ δ) (hδ2 : δ ≤ 2) (hΘ0 : 0 ≤ Θ₀) (hΘδ : Θ₀ < δ)
+    (hC_main : 0 < C_main) (hC_err : 0 ≤ C_err) (hC_mix : 0 ≤ C_mix)
+    (hc_S : 0 < c_S) (hC_val : 0 < C_val)
+    (hidx : ∀ q, 1 ≤ q → q < Q₀ → 1 ≤ (idx q : ℝ))
+    (hval_le : ∀ n ∈ adm, ∀ γ ∈ F, |((n_γ γ - (n : ℤ) : ℤ) : ℝ)| ≤ C_val * sl2NormSq γ)
+    (hN_large : 5 * K₀ * C_val ≤ N)
+    (herr_dom : let R_arch := Real.log (N / (5 * K₀ * C_val))
+      2 * C_err * Real.exp (Θ₀ * R_arch) ≤ C_main * Real.exp (δ * R_arch))
+    (H_q H_1 : ℕ → ∀ q, G₀ q → ℂ)
+    (hcount_q : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q, ∀ r : ℝ, 0 ≤ r →
+      |(((F.filter (fun γ ↦ coset q γ = γ₀)).filter
+          (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (hcount_1 : ∀ r : ℝ, 0 ≤ r →
+      |((F.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (hH_q : ∀ n ∈ adm, ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q,
+      H_q n q γ₀ = ∑ g ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+        if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R
+        then ((hatFuncFT (K₀ / N * ((n_γ g - (n : ℤ) : ℤ) : ℝ)) : ℝ) : ℂ) else 0)
+    (hH_1 : ∀ n ∈ adm, ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q,
+      H_1 n q γ₀ = ∑ g ∈ F,
+        if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R
+        then ((hatFuncFT (K₀ / N * ((n_γ g - (n : ℤ) : ℤ) : ℝ)) : ℝ) : ℂ) else 0)
+    (hN_q : ∀ n ∈ adm, ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      (∑ g ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+          ((hatFuncFT (K₀ / N * ((n_γ g - (n : ℤ) : ℤ) : ℝ)) : ℝ) : ℂ)) =
+        ∑ g ∈ F.filter (fun γ ↦ coset q γ = γ₀),
+          if h3Dist (h3Act (h3Diag η * g) h3Basepoint) h3Basepoint ≤ R
+          then ((hatFuncFT (K₀ / N * ((n_γ g - (n : ℤ) : ℤ) : ℝ)) : ℝ) : ℂ) else 0)
+    (hN_1 : ∀ n ∈ adm, ∀ q, 1 ≤ q → q < Q₀ → ∀ _γ₀ : G₀ q, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      (∑ g ∈ F, ((hatFuncFT (K₀ / N * ((n_γ g - (n : ℤ) : ℤ) : ℝ)) : ℝ) : ℂ)) =
+        ∑ g ∈ F,
+          if h3Dist (h3Act (h3Diag η * g) h3Basepoint) h3Basepoint ≤ R
+          then ((hatFuncFT (K₀ / N * ((n_γ g - (n : ℤ) : ℤ) : ℝ)) : ℝ) : ℂ) else 0)
+    (hmix : ∀ n ∈ adm, ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q, ∀ η : ℝ, 0 < η → η ≤ 1 →
+      ‖H_q n q γ₀ - (1 / (idx q : ℂ)) * H_1 n q γ₀‖ ≤
+        C_mix * (Real.exp R) ^ (δ - (δ - Θ₀)) * η ^ (-(10 : ℝ)))
+    (hS_re : c_S ≤ (singularSeriesTrunc Q₀ G₀ phase idx).re)
+    (herr : ∀ n ∈ adm,
+      let C_bdry : ℝ := C_main * (Real.exp 2 + 1) * δ + 2 * C_err * Real.exp 2
+      let E_coset : ℝ := (4 * C_bdry + C_mix) * (Real.exp R) ^ (δ - (δ - Θ₀) / 11)
+      (Q₀ : ℝ) ^ 4 * (K₀ / N * E_coset) ≤
+        (1 / 2 : ℝ) * c_S * archimedeanWeight F (fun γ ↦ ((n_γ γ - (n : ℤ) : ℤ) : ℝ)) N K₀)
+    (E_lo E_mid E_hi : ℝ → ℂ)
+    (hInt_lo : IntervalIntegrable (fun θ ↦ ‖E_lo θ‖ ^ 2) MeasureTheory.volume 0 1)
+    (hInt_mid : IntervalIntegrable (fun θ ↦ ‖E_mid θ‖ ^ 2) MeasureTheory.volume 0 1)
+    (hInt_hi : IntervalIntegrable (fun θ ↦ ‖E_hi θ‖ ^ 2) MeasureTheory.volume 0 1)
+    (hdom : ∀ θ ∈ Set.Icc (0 : ℝ) 1,
+      ‖(1 - fareySpike Q₀ N K₀ θ) *
+        (∑ γ ∈ F, Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * (n_γ γ : ℂ)))‖ ≤
+        ‖E_lo θ‖ + ‖E_mid θ‖ + ‖E_hi θ‖)
+    (hE_ub : 3 * ((∫ θ in (0 : ℝ)..1, ‖E_lo θ‖ ^ 2) +
+        (∫ θ in (0 : ℝ)..1, ‖E_mid θ‖ ^ 2) +
+        (∫ θ in (0 : ℝ)..1, ‖E_hi θ‖ ^ 2)) ≤ B_E)
+    (hBE_lt :
+      let c_arch : ℝ := (1 / 2) * C_main * (5 * C_val) ^ (-δ) * K₀ ^ (1 - δ)
+      let L_min : ℝ := (1 / 5 : ℝ) * c_S * c_arch * N ^ (δ - 1)
+      B_E < L_min ^ 2) :
+    ∀ n ∈ adm, ∃ γ ∈ F, n_γ γ = (n : ℤ) := by
+  let c_arch : ℝ := (1 / 2) * C_main * (5 * C_val) ^ (-δ) * K₀ ^ (1 - δ)
+  let L_min : ℝ := (1 / 5 : ℝ) * c_S * c_arch * N ^ (δ - 1)
+  have hc_arch_pos : 0 < c_arch := by
+    dsimp only [c_arch]
+    have h1 : 0 < (5 * C_val) ^ (-δ) := Real.rpow_pos_of_pos (by positivity) _
+    have h2 : 0 < K₀ ^ (1 - δ) := Real.rpow_pos_of_pos hK₀ _
+    positivity
+  have hL_min_pos : 0 < L_min := by
+    dsimp only [L_min]
+    have h1 : 0 < N ^ (δ - 1) := Real.rpow_pos_of_pos hN _
+    positivity
+  have hM_lb : ∀ n ∈ adm,
+      L_min ≤ (majorArcTerm (fareySpike Q₀ N K₀)
+        (fun θ ↦ ∑ γ ∈ F, Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * (n_γ γ : ℂ)))
+        (n : ℤ)).re := by
+    intro n hn
+    have harch : c_arch * (N / K₀) * N ^ (δ - 1) ≤
+        ((F.filter (fun γ ↦ |((n_γ γ - (n : ℤ) : ℤ) : ℝ)| < N / (2 * K₀))).card : ℝ) :=
+      archimedean_card_lower_of_h3BallCount F (fun γ ↦ ((n_γ γ - (n : ℤ) : ℤ) : ℝ))
+        N K₀ C_val δ Θ₀ C_main C_err hN hK₀ hC_val (hval_le n hn) hN_large hcount_1 herr_dom
+    have hg : ∀ (q : ℕ), 1 ≤ q → q < Q₀ → ∀ (_γ₀ : G₀ q), ∀ η : ℝ, 0 < η → η ≤ 1 →
+        h3Dist (h3Act (h3Diag η) h3Basepoint) h3Basepoint ≤ η := by
+      intro _ _ _ _ η hη0 _
+      rw [h3Dist_h3Act_h3Diag, abs_of_pos hη0]
+    have hlow := majorArc_lower_with_fareySpike F n_γ (n : ℤ) Q₀ hQ₀ G₀ coset phase idx
+      (hphase_mod n hn) hG₀_card N K₀ R δ Θ₀ C_main C_err C_mix c_S c_arch
+      hN hK₀ hdisj hR hδ0 hδ2 hΘ0 hΘδ hC_main.le hC_err hC_mix hc_S.le hidx
+      (fun _ _ η ↦ h3Diag η) (fun _ _ η ↦ h3Diag η) (H_q n) (H_1 n)
+      hg hg hcount_q (fun _ _ _ _ r hr ↦ hcount_1 r hr)
+      (hH_q n hn) (hH_1 n hn) (hN_q n hn) (hN_1 n hn) (hmix n hn) hS_re harch (herr n hn)
+    simpa [L_min] using hlow
+  exact fareySpike_exists_orbit_rep_of_energy_lt F n_γ Q₀ N K₀ L_min B_E hL_min_pos hBE_lt
+    E_lo E_mid E_hi adm hInt_lo hInt_mid hInt_hi hdom hM_lb hE_ub
 
 end Papers.arxiv_1205_4416
