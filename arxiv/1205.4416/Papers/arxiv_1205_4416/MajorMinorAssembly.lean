@@ -1206,4 +1206,56 @@ theorem hatFuncFT_lipschitz (y₁ y₂ : ℝ) :
         rw [intervalIntegral.integral_mul_const]
     _ = 2 * Real.pi * |y₁ - y₂| := by rw [hhat_int1, one_mul]
 
+/-- **Section 4 `H_q` / `H_1` Coset Mixing for `hatFuncFT` from Ball-Level Equidistribution**:
+specializes `coset_weighted_sum_mix_of_shell_equidist` to the Archimedean weight
+$w(g) = \hat{\mathfrak{t}}((K_0 / N) \, {\rm val}(g))$ using `hatFuncFT_lipschitz` and
+`hatFuncFT_le_one`. -/
+theorem hatFuncFT_shell_mix_of_ball_equidist
+    (Γ_q Γ_1 : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (hsub : Γ_q ⊆ Γ_1)
+    (val : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℝ)
+    (N K₀ I_q R Θ₁ C_mix Δ_val : ℝ) (M : ℕ) (r : ℕ → ℝ) (val_shell : ℕ → ℝ)
+    (hN : 0 < N) (hK₀ : 0 < K₀)
+    (hIq : 1 ≤ I_q) (hC_mix : 0 ≤ C_mix) (hΔ : 0 ≤ Δ_val) (hM : 1 ≤ M)
+    (hr0 : r 0 = 0) (hrM : r M = R) (hrmono : ∀ k < M, r k ≤ r (k + 1))
+    (hval_shell : ∀ k < M, ∀ g ∈ Γ_1,
+      r k ≤ h3Dist (h3Act g h3Basepoint) h3Basepoint →
+      h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r (k + 1) →
+      |val g - val_shell k| ≤ Δ_val)
+    (hequidist : ∀ t : ℝ, 0 ≤ t → t ≤ R →
+      |((Γ_q.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ t)).card : ℝ) -
+        (1 / I_q) * ((Γ_1.filter (fun g ↦
+          h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ t)).card : ℝ)| ≤
+        C_mix * (Real.exp R) ^ Θ₁) :
+    let H_q : ℂ := ∑ g ∈ Γ_q,
+      if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R
+      then ((hatFuncFT (K₀ / N * val g) : ℝ) : ℂ) else 0
+    let H_1 : ℂ := ∑ g ∈ Γ_1,
+      if h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R
+      then ((hatFuncFT (K₀ / N * val g) : ℝ) : ℂ) else 0
+    ‖H_q - (1 / (I_q : ℂ)) * H_1‖ ≤
+      2 * (2 * Real.pi * (K₀ / N) * Δ_val) * ((Γ_1.filter (fun g ↦
+        h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R)).card : ℝ) +
+      2 * (M : ℝ) * C_mix * (Real.exp R) ^ Θ₁ := by
+  refine coset_weighted_sum_mix_of_shell_equidist Γ_q Γ_1 hsub
+    (fun g ↦ ((hatFuncFT (K₀ / N * val g) : ℝ) : ℂ))
+    I_q R Θ₁ C_mix (2 * Real.pi * (K₀ / N) * Δ_val) M r
+    (fun k ↦ ((hatFuncFT (K₀ / N * val_shell k) : ℝ) : ℂ))
+    hIq hC_mix (by positivity) hM hr0 hrM hrmono ?_ ?_ hequidist
+  · intro k hk g hg hlo hhi
+    rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
+    have hlip := hatFuncFT_lipschitz (K₀ / N * val g) (K₀ / N * val_shell k)
+    have hdiff : |K₀ / N * val g - K₀ / N * val_shell k| =
+        (K₀ / N) * |val g - val_shell k| := by
+      rw [← mul_sub, abs_mul, abs_of_pos (div_pos hK₀ hN)]
+    have hvs := hval_shell k hk g hg hlo hhi
+    calc |hatFuncFT (K₀ / N * val g) - hatFuncFT (K₀ / N * val_shell k)|
+        ≤ 2 * Real.pi * |K₀ / N * val g - K₀ / N * val_shell k| := hlip
+      _ = 2 * Real.pi * ((K₀ / N) * |val g - val_shell k|) := by rw [hdiff]
+      _ ≤ 2 * Real.pi * ((K₀ / N) * Δ_val) := by gcongr
+      _ = 2 * Real.pi * (K₀ / N) * Δ_val := by ring
+  · intro k _
+    rw [Complex.norm_real, Real.norm_of_nonneg (hatFuncFT_nonneg _)]
+    exact hatFuncFT_le_one _
+
 end Papers.arxiv_1205_4416
