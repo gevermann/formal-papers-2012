@@ -816,4 +816,80 @@ theorem abel_summation_Ico_norm_le {a b : ℤ} (hab : a < b) (w e : ℤ → ℂ)
         add_le_add h1 h2
     _ = (‖w (b - 1)‖ + ∑ k ∈ Finset.Ico a (b - 1), ‖w (k + 1) - w k‖) * M_S := by ring
 
+/-- **2D Abel summation (Hardy–Krause variation bound)** on a product box
+`Finset.Ico a₁ b₁ ×ˢ Finset.Ico a₂ b₂` ($a_1 < b_1$, $a_2 < b_2$):
+if every partial box sum $\sum_{x \in [a_1, k_1)} \sum_{y \in [a_2, k_2)} e(x, y)$ has norm
+at most $M_S$, then $\left\|\sum_{(x, y)} w(x, y) e(x, y)\right\| \le V(w) \cdot M_S$. -/
+theorem abel_summation_box_norm_le {a₁ b₁ a₂ b₂ : ℤ} (ha₁ : a₁ < b₁) (ha₂ : a₂ < b₂)
+    (w e : ℤ × ℤ → ℂ) {M_S : ℝ}
+    (hM_S : ∀ k₁ ∈ Finset.Icc (a₁ + 1) b₁, ∀ k₂ ∈ Finset.Icc (a₂ + 1) b₂,
+      ‖∑ x ∈ Finset.Ico a₁ k₁, ∑ y ∈ Finset.Ico a₂ k₂, e (x, y)‖ ≤ M_S) :
+    ‖∑ xy ∈ Finset.Ico a₁ b₁ ×ˢ Finset.Ico a₂ b₂, w xy * e xy‖ ≤
+      ((‖w (b₁ - 1, b₂ - 1)‖ +
+          ∑ k₁ ∈ Finset.Ico a₁ (b₁ - 1), ‖w (k₁ + 1, b₂ - 1) - w (k₁, b₂ - 1)‖) +
+        ∑ k₂ ∈ Finset.Ico a₂ (b₂ - 1),
+          (‖w (b₁ - 1, k₂ + 1) - w (b₁ - 1, k₂)‖ +
+            ∑ k₁ ∈ Finset.Ico a₁ (b₁ - 1),
+              ‖(w (k₁ + 1, k₂ + 1) - w (k₁ + 1, k₂)) -
+                (w (k₁, k₂ + 1) - w (k₁, k₂))‖)) * M_S := by
+  let T : ℤ → ℤ → ℂ := fun x k₂ ↦ ∑ y ∈ Finset.Ico a₂ k₂, e (x, y)
+  have hinner : ∀ x ∈ Finset.Ico a₁ b₁,
+      ∑ y ∈ Finset.Ico a₂ b₂, w (x, y) * e (x, y) =
+        w (x, b₂ - 1) * T x b₂ -
+          ∑ k₂ ∈ Finset.Ico a₂ (b₂ - 1),
+            (w (x, k₂ + 1) - w (x, k₂)) * T x (k₂ + 1) := by
+    intro x _
+    exact abel_summation_Ico ha₂ (fun y ↦ w (x, y)) (fun y ↦ e (x, y))
+  have hrewrite :
+      ∑ xy ∈ Finset.Ico a₁ b₁ ×ˢ Finset.Ico a₂ b₂, w xy * e xy =
+        (∑ x ∈ Finset.Ico a₁ b₁, w (x, b₂ - 1) * T x b₂) -
+          ∑ k₂ ∈ Finset.Ico a₂ (b₂ - 1),
+            ∑ x ∈ Finset.Ico a₁ b₁, (w (x, k₂ + 1) - w (x, k₂)) * T x (k₂ + 1) := by
+    rw [Finset.sum_product, Finset.sum_congr rfl hinner, Finset.sum_sub_distrib,
+      Finset.sum_comm]
+  have hb₂_mem : b₂ ∈ Finset.Icc (a₂ + 1) b₂ := Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩
+  have h1 :
+      ‖∑ x ∈ Finset.Ico a₁ b₁, w (x, b₂ - 1) * T x b₂‖ ≤
+        (‖w (b₁ - 1, b₂ - 1)‖ +
+          ∑ k₁ ∈ Finset.Ico a₁ (b₁ - 1),
+            ‖w (k₁ + 1, b₂ - 1) - w (k₁, b₂ - 1)‖) * M_S :=
+    abel_summation_Ico_norm_le ha₁ (fun x ↦ w (x, b₂ - 1)) (fun x ↦ T x b₂)
+      (fun k₁ hk₁ ↦ hM_S k₁ hk₁ b₂ hb₂_mem)
+  have h2 :
+      ‖∑ k₂ ∈ Finset.Ico a₂ (b₂ - 1),
+          ∑ x ∈ Finset.Ico a₁ b₁, (w (x, k₂ + 1) - w (x, k₂)) * T x (k₂ + 1)‖ ≤
+        (∑ k₂ ∈ Finset.Ico a₂ (b₂ - 1),
+          (‖w (b₁ - 1, k₂ + 1) - w (b₁ - 1, k₂)‖ +
+            ∑ k₁ ∈ Finset.Ico a₁ (b₁ - 1),
+              ‖(w (k₁ + 1, k₂ + 1) - w (k₁ + 1, k₂)) -
+                (w (k₁, k₂ + 1) - w (k₁, k₂))‖)) * M_S := by
+    calc ‖∑ k₂ ∈ Finset.Ico a₂ (b₂ - 1),
+            ∑ x ∈ Finset.Ico a₁ b₁, (w (x, k₂ + 1) - w (x, k₂)) * T x (k₂ + 1)‖
+        ≤ ∑ k₂ ∈ Finset.Ico a₂ (b₂ - 1),
+            ‖∑ x ∈ Finset.Ico a₁ b₁,
+              (w (x, k₂ + 1) - w (x, k₂)) * T x (k₂ + 1)‖ := norm_sum_le _ _
+      _ ≤ ∑ k₂ ∈ Finset.Ico a₂ (b₂ - 1),
+            (‖w (b₁ - 1, k₂ + 1) - w (b₁ - 1, k₂)‖ +
+              ∑ k₁ ∈ Finset.Ico a₁ (b₁ - 1),
+                ‖(w (k₁ + 1, k₂ + 1) - w (k₁ + 1, k₂)) -
+                  (w (k₁, k₂ + 1) - w (k₁, k₂))‖) * M_S := by
+          refine Finset.sum_le_sum fun k₂ hk₂ ↦ ?_
+          have hk₂_mem := Finset.mem_Ico.mp hk₂
+          have hk₂1_mem : k₂ + 1 ∈ Finset.Icc (a₂ + 1) b₂ :=
+            Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+          exact abel_summation_Ico_norm_le ha₁ (fun x ↦ w (x, k₂ + 1) - w (x, k₂))
+            (fun x ↦ T x (k₂ + 1)) (fun k₁ hk₁ ↦ hM_S k₁ hk₁ (k₂ + 1) hk₂1_mem)
+      _ = _ := by rw [Finset.sum_mul]
+  rw [hrewrite]
+  calc ‖(∑ x ∈ Finset.Ico a₁ b₁, w (x, b₂ - 1) * T x b₂) -
+          ∑ k₂ ∈ Finset.Ico a₂ (b₂ - 1),
+            ∑ x ∈ Finset.Ico a₁ b₁, (w (x, k₂ + 1) - w (x, k₂)) * T x (k₂ + 1)‖
+      ≤ ‖∑ x ∈ Finset.Ico a₁ b₁, w (x, b₂ - 1) * T x b₂‖ +
+          ‖∑ k₂ ∈ Finset.Ico a₂ (b₂ - 1),
+            ∑ x ∈ Finset.Ico a₁ b₁, (w (x, k₂ + 1) - w (x, k₂)) * T x (k₂ + 1)‖ :=
+          norm_sub_le _ _
+    _ ≤ _ := by
+        have hsum := add_le_add h1 h2
+        linarith
+
 end Papers.arxiv_1205_4416
