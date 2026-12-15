@@ -671,4 +671,61 @@ theorem oscillatoryIntegral_quadratic_vdc2_bound
           Real.sqrt (|2 * A| * |β|) := by
         ring
 
+/-- Packaging of `oscillatoryIntegral_quadratic_min_bound` into the exact two-part `cJ`
+hypothesis required by Proposition 7.2 (`thm_7_1_IQ0_from_prop_7_2`):
+`‖cJ β‖ ≤ C_J * (N / K₀) / T` for all `β`, and `‖cJ β‖ ≤ C_J / (|β| * T)` for `β ≠ 0`. -/
+theorem cJ_quadratic_prop_7_2_bound
+    {a b A B C M M' lam N K₀ T : ℝ}
+    (hab : a ≤ b) (hM : 0 ≤ M) (hM' : 0 ≤ M') (hlam : 0 < lam)
+    (hN : 0 < N) (hK₀ : 0 < K₀) (hT : 0 < T)
+    {g g' : ℝ → ℂ}
+    (hg_deriv : ∀ y ∈ Set.Icc a b, HasDerivAt g (g' y) y)
+    (hg'_cont : ContinuousOn g' (Set.Icc a b))
+    (hg_bd : ∀ y ∈ Set.Icc a b, ‖g y‖ ≤ M)
+    (hg'_bd : ∀ y ∈ Set.Icc a b, ‖g' y‖ ≤ M')
+    (hψ'_lb : ∀ y ∈ Set.Icc a b, lam ≤ |2 * A * y + B|) :
+    let K := (2 * M / lam + (b - a) * (M' / lam + M * (2 * |A|) / lam ^ 2)) / (2 * Real.pi)
+    let C_J := max ((b - a) * M * (K₀ / N)) K
+    let cJ : ℝ → ℂ := fun β ↦ (1 / (T : ℂ)) *
+      ∫ y in a..b, g y * Complex.exp (2 * Real.pi * Complex.I * (β : ℂ) *
+        ((A * y ^ 2 + B * y + C : ℝ) : ℂ))
+    (∀ β : ℝ, ‖cJ β‖ ≤ C_J * (N / K₀) / T) ∧
+    (∀ β : ℝ, β ≠ 0 → ‖cJ β‖ ≤ C_J / (|β| * T)) := by
+  intro K C_J cJ
+  have hg_cont : ContinuousOn g (Set.Icc a b) := fun y hy ↦
+    (hg_deriv y hy).continuousAt.continuousWithinAt
+  have hψ_cont : ContinuousOn (fun y ↦ A * y ^ 2 + B * y + C) (Set.Icc a b) :=
+    (by fun_prop : Continuous (fun y : ℝ ↦ A * y ^ 2 + B * y + C)).continuousOn
+  have hC_J_left : (b - a) * M * (K₀ / N) ≤ C_J := le_max_left _ _
+  have hC_J_right : K ≤ C_J := le_max_right _ _
+  have hnorm_T : ‖(1 / (T : ℂ))‖ = 1 / T := by
+    rw [one_div, norm_inv, Complex.norm_real, Real.norm_of_nonneg hT.le, one_div]
+  constructor
+  · intro β
+    dsimp only [cJ]
+    rw [norm_mul, hnorm_T]
+    have htriv := oscillatoryIntegral_trivial_bound (β := β) hab hM hg_cont hψ_cont hg_bd
+    have h1 : (1 / T) * ((b - a) * M) ≤ C_J * (N / K₀) / T := by
+      have hmul : (b - a) * M ≤ C_J * (N / K₀) := by
+        calc (b - a) * M
+            = ((b - a) * M * (K₀ / N)) * (N / K₀) := by field_simp [hN.ne', hK₀.ne']
+          _ ≤ C_J * (N / K₀) := mul_le_mul_of_nonneg_right hC_J_left (div_pos hN hK₀).le
+      calc (1 / T) * ((b - a) * M)
+          ≤ (1 / T) * (C_J * (N / K₀)) := mul_le_mul_of_nonneg_left hmul (by positivity)
+        _ = C_J * (N / K₀) / T := by ring
+    exact (mul_le_mul_of_nonneg_left htriv (by positivity)).trans h1
+  · intro β hβ
+    dsimp only [cJ]
+    rw [norm_mul, hnorm_T]
+    have hmin := oscillatoryIntegral_quadratic_min_bound (C := C) hab hβ hM hM' hlam
+      hg_deriv hg'_cont hg_bd hg'_bd hψ'_lb
+    have hibp : ‖∫ y in a..b, g y * Complex.exp (2 * Real.pi * Complex.I * (β : ℂ) *
+        ((A * y ^ 2 + B * y + C : ℝ) : ℂ))‖ ≤ K / |β| := hmin.trans (min_le_right _ _)
+    have hβ_pos : 0 < |β| := abs_pos.mpr hβ
+    calc (1 / T) * ‖∫ y in a..b, g y * Complex.exp (2 * Real.pi * Complex.I * (β : ℂ) *
+          ((A * y ^ 2 + B * y + C : ℝ) : ℂ))‖
+        ≤ (1 / T) * (K / |β|) := mul_le_mul_of_nonneg_left hibp (by positivity)
+      _ ≤ (1 / T) * (C_J / |β|) := by gcongr
+      _ = C_J / (|β| * T) := by ring
+
 end Papers.arxiv_1205_4416
