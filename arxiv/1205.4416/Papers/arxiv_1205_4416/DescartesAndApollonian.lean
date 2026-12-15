@@ -713,4 +713,30 @@ theorem xiMat_curvature_le_exp_h3Dist (a c x y : ℤ) (hdet : a * y - 2 * x * c 
     exact mul_le_mul_of_nonneg_left (by linarith) hnn
   exact htri.trans (hbound.trans hQ_exp2)
 
+/-- Bounds the fourth-coordinate curvature $|(\xi_{x,y} v_0)_3|$ by
+$10 \bigl(\sum_i |(v_0)_i|\bigr) \cdot \|g\|_2^2$ for the $\mathrm{SL}_2(\mathbb{C})$ preimage
+$g = \begin{pmatrix} a & 2x \\ c & y \end{pmatrix}$. -/
+theorem xiMat_curvature_le_sl2NormSq (a c x y : ℤ) (hdet : a * y - 2 * x * c = 1)
+    (v₀ : Fin 4 → ℤ) :
+    let g : Matrix.SpecialLinearGroup (Fin 2) ℂ :=
+      ⟨!![((a : ℝ) : ℂ), ((2 * x : ℝ) : ℂ); ((c : ℝ) : ℂ), ((y : ℝ) : ℂ)], by
+        simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero,
+          Matrix.cons_val_one, Matrix.cons_val', Matrix.cons_val_fin_one]
+        exact_mod_cast hdet⟩
+    |((xiMat a c x y *ᵥ v₀) 3 : ℝ)| ≤ (10 * ∑ i : Fin 4, |(v₀ i : ℝ)|) * sl2NormSq g := by
+  intro g
+  have h1 := xiMat_curvature_le_exp_h3Dist a c x y hdet v₀
+  have h2 := (exp_h3Dist_basepoint_bounds g).2
+  have h1_le_exp : 1 ≤ Real.exp (h3Dist (h3Act g h3Basepoint) h3Basepoint) :=
+    Real.one_le_exp (h3Dist_nonneg _ _)
+  have hsum_nn : 0 ≤ ∑ i : Fin 4, |(v₀ i : ℝ)| := Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
+  dsimp only at h1
+  calc |((xiMat a c x y *ᵥ v₀) 3 : ℝ)|
+      ≤ (∑ i : Fin 4, |(v₀ i : ℝ)|) *
+          (9 * Real.exp (h3Dist (h3Act g h3Basepoint) h3Basepoint) + 1) := h1
+    _ ≤ (∑ i : Fin 4, |(v₀ i : ℝ)|) * (10 * sl2NormSq g) := by
+        gcongr
+        linarith
+    _ = (10 * ∑ i : Fin 4, |(v₀ i : ℝ)|) * sl2NormSq g := by ring
+
 end Papers.arxiv_1205_4416
