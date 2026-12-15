@@ -7,6 +7,7 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 -/
 module
 
+public import Papers.arxiv_1205_4416.ExponentialSums
 public import Papers.arxiv_1205_4416.FourierCircleMethod
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -1280,5 +1281,127 @@ theorem weyl_quadratic_Ico_bound_of_nonint {a b : ℤ} (hab : a ≤ b) (α β γ
   split_ifs with h0
   · exact absurd h0 (h_nonint h hh)
   · rfl
+
+/-- **Linear modular character sum bound** on `Finset.Ico a b`: for $1 \le q$ and
+$0 < n < q$,
+$$\left\|\sum_{x \in [a, b)} e_q(-n x)\right\| \le \min\bigl((b - a)_{\ge 0},\; q / 2\bigr).$$ -/
+theorem addCharMod_Ico_bound {q : ℕ} (hq : 1 ≤ q) {a b : ℤ} (hab : a ≤ b)
+    {n : ℕ} (hn_pos : 0 < n) (hn_lt : n < q) :
+    ‖∑ x ∈ Finset.Ico a b, addCharMod q (-(n : ℤ) * x)‖ ≤
+      min (((b - a).toNat : ℕ) : ℝ) ((q : ℝ) / 2) := by
+  let θ : ℝ := -((n : ℝ) / (q : ℝ))
+  have hq_pos : (0 : ℝ) < (q : ℝ) := by exact_mod_cast (by omega : 0 < q)
+  have hint_ne : -(n : ℤ) - round θ * (q : ℤ) ≠ 0 := by
+    intro heq
+    have h1 : (n : ℤ) = (-round θ) * (q : ℤ) := by linarith
+    have hdvd : (q : ℤ) ∣ (n : ℤ) := ⟨-round θ, by linarith⟩
+    have hle := Int.le_of_dvd (by exact_mod_cast hn_pos) hdvd
+    omega
+  have hnum_ge : (1 : ℝ) ≤ |((-(n : ℤ) - round θ * (q : ℤ) : ℤ) : ℝ)| := by
+    exact_mod_cast Int.one_le_abs hint_ne
+  have hdist_ge : 1 / (q : ℝ) ≤ |θ - (round θ : ℝ)| := by
+    have hdiff : θ - (round θ : ℝ) = ((-(n : ℤ) - round θ * (q : ℤ) : ℤ) : ℝ) / (q : ℝ) := by
+      dsimp only [θ]
+      push_cast
+      field_simp [hq_pos.ne']
+    rw [hdiff, abs_div, abs_of_pos hq_pos]
+    exact div_le_div_of_nonneg_right hnum_ge hq_pos.le
+  have hθ_nonint : θ - (round θ : ℝ) ≠ 0 := by
+    intro h0
+    rw [h0, abs_zero] at hdist_ge
+    have hpos : (0 : ℝ) < 1 / (q : ℝ) := by positivity
+    linarith
+  have hinv_le : 1 / (2 * |θ - (round θ : ℝ)|) ≤ (q : ℝ) / 2 := by
+    calc 1 / (2 * |θ - (round θ : ℝ)|)
+        ≤ 1 / (2 * (1 / (q : ℝ))) :=
+          div_le_div_of_nonneg_left (by norm_num) (by positivity)
+            (mul_le_mul_of_nonneg_left hdist_ge (by norm_num))
+      _ = (q : ℝ) / 2 := by field_simp [hq_pos.ne']
+  have hsum_eq :
+      ∑ x ∈ Finset.Ico a b, addCharMod q (-(n : ℤ) * x) =
+        ∑ x ∈ Finset.Ico a b, Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * (x : ℂ)) := by
+    refine Finset.sum_congr rfl fun x _ ↦ ?_
+    dsimp only [addCharMod, θ]
+    congr 1
+    push_cast
+    ring
+  rw [hsum_eq]
+  exact (linear_expSum_Ico_min_bound hab hθ_nonint).trans (min_le_min le_rfl hinv_le)
+
+/-- **2D incomplete box modular character sum bound** via `abel_summation_box_norm_le`
+and `addCharMod_Ico_bound`: for $a_1 < b_1$, $a_2 < b_2$, $1 \le q$, and $n, m < q$,
+with $L_1 = b_1 - a_1$, $L_2 = b_2 - a_2$, and
+$$M(n, m) =
+  \bigl(\text{if } n = 0 \text{ then } L_1 \text{ else } \min(L_1, q/2)\bigr) \cdot
+  \bigl(\text{if } m = 0 \text{ then } L_2 \text{ else } \min(L_2, q/2)\bigr),$$
+the weighted incomplete box sum
+$\sum_{x \in [a_1, b_1)} \sum_{y \in [a_2, b_2)} W(x, y) e_q(-nx - my)$
+is bounded by the total variation of $W$ on the box times $M(n, m)$. -/
+theorem addCharMod_box_incomplete_bound {q : ℕ} (hq : 1 ≤ q)
+    {a₁ b₁ a₂ b₂ : ℤ} (ha₁ : a₁ < b₁) (ha₂ : a₂ < b₂)
+    (W : ℤ × ℤ → ℂ) (n m : ℕ) (hn : n < q) (hm : m < q) :
+    let L₁ : ℝ := (((b₁ - a₁).toNat : ℕ) : ℝ)
+    let L₂ : ℝ := (((b₂ - a₂).toNat : ℕ) : ℝ)
+    let B₁ : ℝ := if n = 0 then L₁ else min L₁ ((q : ℝ) / 2)
+    let B₂ : ℝ := if m = 0 then L₂ else min L₂ ((q : ℝ) / 2)
+    ‖∑ xy ∈ Finset.Ico a₁ b₁ ×ˢ Finset.Ico a₂ b₂,
+        W xy * addCharMod q (-((n : ℤ) * xy.1) - (m : ℤ) * xy.2)‖ ≤
+      ((‖W (b₁ - 1, b₂ - 1)‖ +
+          ∑ k₁ ∈ Finset.Ico a₁ (b₁ - 1), ‖W (k₁ + 1, b₂ - 1) - W (k₁, b₂ - 1)‖) +
+        ∑ k₂ ∈ Finset.Ico a₂ (b₂ - 1),
+          (‖W (b₁ - 1, k₂ + 1) - W (b₁ - 1, k₂)‖ +
+            ∑ k₁ ∈ Finset.Ico a₁ (b₁ - 1),
+              ‖(W (k₁ + 1, k₂ + 1) - W (k₁ + 1, k₂)) -
+                (W (k₁, k₂ + 1) - W (k₁, k₂))‖)) * (B₁ * B₂) := by
+  intro L₁ L₂ B₁ B₂
+  refine abel_summation_box_norm_le ha₁ ha₂ W
+    (fun xy ↦ addCharMod q (-((n : ℤ) * xy.1) - (m : ℤ) * xy.2)) ?_
+  intro k₁ hk₁ k₂ hk₂
+  rw [Finset.mem_Icc] at hk₁ hk₂
+  have hsplit :
+      ∑ x ∈ Finset.Ico a₁ k₁, ∑ y ∈ Finset.Ico a₂ k₂,
+          addCharMod q (-((n : ℤ) * x) - (m : ℤ) * y) =
+        (∑ x ∈ Finset.Ico a₁ k₁, addCharMod q (-(n : ℤ) * x)) *
+          (∑ y ∈ Finset.Ico a₂ k₂, addCharMod q (-(m : ℤ) * y)) := by
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun x _ ↦ ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun y _ ↦ ?_
+    dsimp only [addCharMod]
+    rw [← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+  rw [hsplit, norm_mul]
+  have hbound1d : ∀ (a k b : ℤ) (hak : a ≤ k) (hkb : k ≤ b) (c : ℕ) (hc : c < q),
+      ‖∑ x ∈ Finset.Ico a k, addCharMod q (-(c : ℤ) * x)‖ ≤
+        if c = 0 then (((b - a).toNat : ℕ) : ℝ)
+        else min (((b - a).toNat : ℕ) : ℝ) ((q : ℝ) / 2) := by
+    intro a k b hak hkb c hc
+    have hk_le_b : (((k - a).toNat : ℕ) : ℝ) ≤ (((b - a).toNat : ℕ) : ℝ) := by
+      exact_mod_cast (by omega : (k - a).toNat ≤ (b - a).toNat)
+    split_ifs with hc0
+    · subst hc0
+      calc ‖∑ x ∈ Finset.Ico a k, addCharMod q (-(0 : ℤ) * x)‖
+          ≤ ∑ x ∈ Finset.Ico a k, ‖addCharMod q (-(0 : ℤ) * x)‖ := norm_sum_le _ _
+        _ = ∑ _x ∈ Finset.Ico a k, (1 : ℝ) := by
+            refine Finset.sum_congr rfl fun x _ ↦ ?_
+            dsimp only [addCharMod]
+            have hre : (2 * Real.pi * Complex.I * ((-(0 : ℤ) * x : ℤ) : ℂ) / (q : ℂ)).re = 0 := by
+              simp
+            rw [Complex.norm_exp, hre, Real.exp_zero]
+        _ = (((k - a).toNat : ℕ) : ℝ) := by simp [Int.card_Ico]
+        _ ≤ (((b - a).toNat : ℕ) : ℝ) := hk_le_b
+    · have hc_pos : 0 < c := Nat.pos_of_ne_zero hc0
+      exact (addCharMod_Ico_bound hq hak hc_pos hc).trans (min_le_min hk_le_b le_rfl)
+  have hb1 := hbound1d a₁ k₁ b₁ (by omega) hk₁.2 n hn
+  have hb2 := hbound1d a₂ k₂ b₂ (by omega) hk₂.2 m hm
+  have hB1_nn : 0 ≤ B₁ := by
+    dsimp only [B₁, L₁]
+    split_ifs <;> positivity
+  have hB2_nn : 0 ≤ B₂ := by
+    dsimp only [B₂, L₂]
+    split_ifs <;> positivity
+  exact mul_le_mul hb1 hb2 (norm_nonneg _) hB1_nn
 
 end Papers.arxiv_1205_4416
