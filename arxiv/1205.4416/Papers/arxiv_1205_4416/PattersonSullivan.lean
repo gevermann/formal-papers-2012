@@ -533,4 +533,201 @@ theorem bisector_h3BallCard_error_bound
       mul_le_mul_of_nonneg_left hexp_up hC_main
     linarith
 
+private lemma geom_sum_exp_neg_le {α : ℝ} (hα : 0 < α) (K : ℕ) :
+    ∑ k ∈ Finset.range K, Real.exp (-α * (k : ℝ)) ≤ 1 / (1 - Real.exp (-α)) := by
+  have hr_lt : Real.exp (-α) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
+  have hne : Real.exp (-α) ≠ 1 := hr_lt.ne
+  have h1_pos : 0 < 1 - Real.exp (-α) := by linarith
+  have hpow : ∑ k ∈ Finset.range K, Real.exp (-α * (k : ℝ)) =
+      ∑ k ∈ Finset.range K, (Real.exp (-α)) ^ k := by
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [← Real.exp_nat_mul]
+    ring_nf
+  rw [hpow, geom_sum_eq hne]
+  have hnum : Real.exp (-α) ^ K - 1 ≤ 0 := by
+    have : Real.exp (-α) ^ K ≤ 1 := pow_le_one₀ (Real.exp_pos _).le hr_lt.le
+    linarith
+  have hneg : (Real.exp (-α) ^ K - 1) / (Real.exp (-α) - 1) =
+      (1 - Real.exp (-α) ^ K) / (1 - Real.exp (-α)) := by
+    field_simp [(by linarith : Real.exp (-α) - 1 ≠ 0), h1_pos.ne']
+    ring
+  rw [hneg]
+  exact div_le_div_of_nonneg_right (by linarith [pow_nonneg (Real.exp_pos (-α)).le K]) h1_pos.le
+
+/-- **Uniform Poincaré series convergence above $\delta$** (`s > δ`):
+given $\mathbb{H}^3$-ball asymptotics `|card(B_r) - C_main * exp (δ * r)| ≤ C_err * exp (Θ₀ * r)`
+with `0 ≤ Θ₀ < δ` on a finite subset $F \subseteq B_K(o)$, `poincarePartial F s` is bounded
+uniformly in $K$ and $F$:
+$$P_F(s) \le C_{\mathrm{main}} + C_{\mathrm{err}}
+  + \frac{C_{\mathrm{main}} e^\delta}{1 - e^{-(s - \delta)}}
+  + \frac{2 C_{\mathrm{err}} e^{\Theta_0}}{1 - e^{-(s - \Theta_0)}}.$$ -/
+theorem poincarePartial_upper_of_hcount
+    (F : Finset (SpecialLinearGroup (Fin 2) ℂ)) (K : ℕ)
+    {s δ Θ₀ C_main C_err : ℝ}
+    (hΘ0 : 0 ≤ Θ₀) (hΘδ : Θ₀ < δ) (hδs : δ < s)
+    (hC_main : 0 ≤ C_main)
+    (hsupp : ∀ γ ∈ F, h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ (K : ℝ))
+    (hcount : ∀ r : ℝ, 0 ≤ r →
+      |((F.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r)) :
+    poincarePartial F s ≤
+      (C_main + C_err) +
+        C_main * Real.exp δ / (1 - Real.exp (-(s - δ))) +
+        2 * C_err * Real.exp Θ₀ / (1 - Real.exp (-(s - Θ₀))) := by
+  have hs0 : 0 ≤ s := by linarith
+  have hC_err : 0 ≤ C_err := by
+    have h0 := (abs_nonneg _).trans (hcount 0 le_rfl)
+    simpa using h0
+  let B₀ := F.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ 0)
+  let A : ℕ → Finset (SpecialLinearGroup (Fin 2) ℂ) := fun k ↦
+    F.filter (fun g ↦
+      (k : ℝ) < h3Dist (h3Act g h3Basepoint) h3Basepoint ∧
+      h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ ((k + 1 : ℕ) : ℝ))
+  have hpart : F ⊆ B₀ ∪ (Finset.range K).biUnion A := by
+    intro g hg
+    have hd_nn : 0 ≤ h3Dist (h3Act g h3Basepoint) h3Basepoint := h3Dist_nonneg _ _
+    have hd_le : h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ (K : ℝ) := hsupp g hg
+    by_cases h0 : h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ 0
+    · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hg, h0⟩)
+    · push Not at h0
+      refine Finset.mem_union_right _ (Finset.mem_biUnion.mpr ?_)
+      let k : ℕ := Nat.ceil (h3Dist (h3Act g h3Basepoint) h3Basepoint) - 1
+      have hceil_pos : 1 ≤ Nat.ceil (h3Dist (h3Act g h3Basepoint) h3Basepoint) :=
+        Nat.succ_le_of_lt (Nat.ceil_pos.mpr h0)
+      have hk_lt : k < K := by
+        have hceil_le : Nat.ceil (h3Dist (h3Act g h3Basepoint) h3Basepoint) ≤ K :=
+          Nat.ceil_le.mpr hd_le
+        omega
+      have hk_succ : k + 1 = Nat.ceil (h3Dist (h3Act g h3Basepoint) h3Basepoint) := by omega
+      have hlt_k : (k : ℝ) < h3Dist (h3Act g h3Basepoint) h3Basepoint := by
+        by_contra hle
+        push Not at hle
+        have hceil_le_k : Nat.ceil (h3Dist (h3Act g h3Basepoint) h3Basepoint) ≤ k :=
+          Nat.ceil_le.mpr hle
+        omega
+      have hle_succ : h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ ((k + 1 : ℕ) : ℝ) := by
+        rw [hk_succ]
+        exact Nat.le_ceil _
+      exact ⟨k, Finset.mem_range.mpr hk_lt, Finset.mem_filter.mpr ⟨hg, hlt_k, hle_succ⟩⟩
+  have hsum_union_le : ∀ (s t : Finset (SpecialLinearGroup (Fin 2) ℂ))
+      (f : SpecialLinearGroup (Fin 2) ℂ → ℝ), (∀ x, 0 ≤ f x) →
+      ∑ x ∈ s ∪ t, f x ≤ ∑ x ∈ s, f x + ∑ x ∈ t, f x := fun s t f hf ↦ by
+    classical
+    have h1 : ∑ x ∈ s ∪ t, f x + ∑ x ∈ s ∩ t, f x = ∑ x ∈ s, f x + ∑ x ∈ t, f x :=
+      Finset.sum_union_inter
+    have h2 : 0 ≤ ∑ x ∈ s ∩ t, f x := Finset.sum_nonneg fun x _ ↦ hf x
+    linarith
+  have hsum_biUnion_le : ∀ (S : Finset ℕ)
+      (g : ℕ → Finset (SpecialLinearGroup (Fin 2) ℂ))
+      (f : SpecialLinearGroup (Fin 2) ℂ → ℝ), (∀ x, 0 ≤ f x) →
+      ∑ x ∈ S.biUnion g, f x ≤ ∑ k ∈ S, ∑ x ∈ g k, f x := fun S g f hf ↦ by
+    classical
+    induction S using Finset.induction with
+    | empty => simp
+    | @insert a S ha ih =>
+      rw [Finset.biUnion_insert, Finset.sum_insert ha]
+      exact (hsum_union_le _ _ f hf).trans (by linarith)
+  have hpoinc_split : poincarePartial F s ≤
+      (∑ γ ∈ B₀, Real.exp (-s * h3Dist (h3Act γ h3Basepoint) h3Basepoint)) +
+      ∑ k ∈ Finset.range K,
+        ∑ γ ∈ A k, Real.exp (-s * h3Dist (h3Act γ h3Basepoint) h3Basepoint) := by
+    unfold poincarePartial
+    calc ∑ γ ∈ F, Real.exp (-s * h3Dist (h3Act γ h3Basepoint) h3Basepoint)
+        ≤ ∑ γ ∈ B₀ ∪ (Finset.range K).biUnion A,
+            Real.exp (-s * h3Dist (h3Act γ h3Basepoint) h3Basepoint) :=
+          Finset.sum_le_sum_of_subset_of_nonneg hpart (fun _ _ _ ↦ (Real.exp_pos _).le)
+      _ ≤ (∑ γ ∈ B₀, Real.exp (-s * h3Dist (h3Act γ h3Basepoint) h3Basepoint)) +
+          ∑ γ ∈ (Finset.range K).biUnion A,
+            Real.exp (-s * h3Dist (h3Act γ h3Basepoint) h3Basepoint) :=
+          hsum_union_le _ _ _ (fun _ ↦ (Real.exp_pos _).le)
+      _ ≤ _ := by
+          gcongr
+          exact hsum_biUnion_le _ _ _ (fun _ ↦ (Real.exp_pos _).le)
+  have hB0_bd : ∑ γ ∈ B₀, Real.exp (-s * h3Dist (h3Act γ h3Basepoint) h3Basepoint) ≤
+      C_main + C_err := by
+    have h1 : ∑ γ ∈ B₀, Real.exp (-s * h3Dist (h3Act γ h3Basepoint) h3Basepoint) ≤
+        (B₀.card : ℝ) := by
+      calc ∑ γ ∈ B₀, Real.exp (-s * h3Dist (h3Act γ h3Basepoint) h3Basepoint)
+          ≤ ∑ _γ ∈ B₀, (1 : ℝ) := Finset.sum_le_sum fun γ _ ↦ by
+            refine Real.exp_le_one_iff.mpr ?_
+            have hd := h3Dist_nonneg (h3Act γ h3Basepoint) h3Basepoint
+            nlinarith
+        _ = (B₀.card : ℝ) := by simp
+    have hc0 := (abs_le.mp (hcount 0 le_rfl)).2
+    simp only [mul_zero, Real.exp_zero, mul_one] at hc0
+    exact h1.trans (by linarith)
+  have hAk_bd : ∀ k ∈ Finset.range K,
+      ∑ γ ∈ A k, Real.exp (-s * h3Dist (h3Act γ h3Basepoint) h3Basepoint) ≤
+        C_main * Real.exp δ * Real.exp (-(s - δ) * (k : ℝ)) +
+        2 * C_err * Real.exp Θ₀ * Real.exp (-(s - Θ₀) * (k : ℝ)) := by
+    intro k _
+    have h1 : ∑ γ ∈ A k, Real.exp (-s * h3Dist (h3Act γ h3Basepoint) h3Basepoint) ≤
+        ((A k).card : ℝ) * Real.exp (-s * (k : ℝ)) := by
+      rw [← nsmul_eq_mul, ← Finset.sum_const]
+      refine Finset.sum_le_sum fun γ hγ ↦ Real.exp_le_exp.mpr ?_
+      have hk_lt := (Finset.mem_filter.mp hγ).2.1
+      nlinarith
+    have hann := annulus_h3BallCard_bound F (R₁ := (k : ℝ)) (R₂ := ((k + 1 : ℕ) : ℝ))
+      (δ := δ) (Θ₀ := Θ₀) (C_main := C_main) (C_err := C_err)
+      (Nat.cast_nonneg k) (by exact_mod_cast Nat.le_succ k) hcount
+    have hcard_le : ((A k).card : ℝ) ≤
+        C_main * Real.exp δ * Real.exp (δ * (k : ℝ)) +
+        2 * C_err * Real.exp Θ₀ * Real.exp (Θ₀ * (k : ℝ)) := by
+      have hk1 : ((k + 1 : ℕ) : ℝ) = (k : ℝ) + 1 := by push_cast; ring
+      rw [hk1] at hann
+      have hd1 : Real.exp (δ * ((k : ℝ) + 1)) - Real.exp (δ * (k : ℝ)) ≤
+          Real.exp δ * Real.exp (δ * (k : ℝ)) := by
+        rw [mul_add, mul_one, Real.exp_add]
+        linarith [Real.exp_pos (δ * (k : ℝ))]
+      have hd2 : Real.exp (Θ₀ * ((k : ℝ) + 1)) + Real.exp (Θ₀ * (k : ℝ)) ≤
+          2 * Real.exp Θ₀ * Real.exp (Θ₀ * (k : ℝ)) := by
+        rw [mul_add, mul_one, Real.exp_add]
+        have hle : 1 ≤ Real.exp Θ₀ := Real.one_le_exp hΘ0
+        have hexp_pos : 0 ≤ Real.exp (Θ₀ * (k : ℝ)) := (Real.exp_pos _).le
+        nlinarith
+      calc ((A k).card : ℝ)
+          ≤ C_main * (Real.exp (δ * ((k : ℝ) + 1)) - Real.exp (δ * (k : ℝ))) +
+              C_err * (Real.exp (Θ₀ * ((k : ℝ) + 1)) + Real.exp (Θ₀ * (k : ℝ))) := by
+            simpa only [A, Nat.cast_add, Nat.cast_one] using hann
+        _ ≤ C_main * (Real.exp δ * Real.exp (δ * (k : ℝ))) +
+              C_err * (2 * Real.exp Θ₀ * Real.exp (Θ₀ * (k : ℝ))) := by gcongr
+        _ = C_main * Real.exp δ * Real.exp (δ * (k : ℝ)) +
+              2 * C_err * Real.exp Θ₀ * Real.exp (Θ₀ * (k : ℝ)) := by ring
+    calc ∑ γ ∈ A k, Real.exp (-s * h3Dist (h3Act γ h3Basepoint) h3Basepoint)
+        ≤ ((A k).card : ℝ) * Real.exp (-s * (k : ℝ)) := h1
+      _ ≤ (C_main * Real.exp δ * Real.exp (δ * (k : ℝ)) +
+            2 * C_err * Real.exp Θ₀ * Real.exp (Θ₀ * (k : ℝ))) * Real.exp (-s * (k : ℝ)) := by
+          gcongr
+      _ = C_main * Real.exp δ * Real.exp (-(s - δ) * (k : ℝ)) +
+            2 * C_err * Real.exp Θ₀ * Real.exp (-(s - Θ₀) * (k : ℝ)) := by
+          rw [add_mul]
+          congr 1
+          · rw [mul_assoc (C_main * Real.exp δ), ← Real.exp_add]
+            congr 2; ring
+          · rw [mul_assoc (2 * C_err * Real.exp Θ₀), ← Real.exp_add]
+            congr 2; ring
+  have hsum_shells :
+      ∑ k ∈ Finset.range K,
+        ∑ γ ∈ A k, Real.exp (-s * h3Dist (h3Act γ h3Basepoint) h3Basepoint) ≤
+      C_main * Real.exp δ / (1 - Real.exp (-(s - δ))) +
+        2 * C_err * Real.exp Θ₀ / (1 - Real.exp (-(s - Θ₀))) := by
+    calc ∑ k ∈ Finset.range K,
+          ∑ γ ∈ A k, Real.exp (-s * h3Dist (h3Act γ h3Basepoint) h3Basepoint)
+        ≤ ∑ k ∈ Finset.range K,
+            (C_main * Real.exp δ * Real.exp (-(s - δ) * (k : ℝ)) +
+             2 * C_err * Real.exp Θ₀ * Real.exp (-(s - Θ₀) * (k : ℝ))) :=
+          Finset.sum_le_sum hAk_bd
+      _ = C_main * Real.exp δ * (∑ k ∈ Finset.range K, Real.exp (-(s - δ) * (k : ℝ))) +
+            2 * C_err * Real.exp Θ₀ *
+              (∑ k ∈ Finset.range K, Real.exp (-(s - Θ₀) * (k : ℝ))) := by
+          rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+      _ ≤ C_main * Real.exp δ * (1 / (1 - Real.exp (-(s - δ)))) +
+            2 * C_err * Real.exp Θ₀ * (1 / (1 - Real.exp (-(s - Θ₀)))) := by
+          gcongr
+          · exact geom_sum_exp_neg_le (by linarith) K
+          · exact geom_sum_exp_neg_le (by linarith) K
+      _ = C_main * Real.exp δ / (1 - Real.exp (-(s - δ))) +
+            2 * C_err * Real.exp Θ₀ / (1 - Real.exp (-(s - Θ₀))) := by ring
+  linarith
+
 end Papers.arxiv_1205_4416
