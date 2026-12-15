@@ -1104,4 +1104,106 @@ theorem fareySpike_exists_orbit_rep_from_h3Ball
   exact fareySpike_exists_orbit_rep_of_energy_lt F n_γ Q₀ N K₀ L_min B_E hL_min_pos hBE_lt
     E_lo E_mid E_hi adm hInt_lo hInt_mid hInt_hi hdom hM_lb hE_ub
 
+/-- Global Lipschitz bound for `hatFuncFT`:
+$|\hat{\mathfrak{t}}(y_1) - \hat{\mathfrak{t}}(y_2)| \le 2 \pi |y_1 - y_2|$. -/
+theorem hatFuncFT_lipschitz (y₁ y₂ : ℝ) :
+    |hatFuncFT y₁ - hatFuncFT y₂| ≤ 2 * Real.pi * |y₁ - y₂| := by
+  have hexp_diff : ∀ a b : ℝ,
+      ‖Complex.exp (Complex.I * (a : ℂ)) - Complex.exp (Complex.I * (b : ℂ))‖ ≤ |a - b| := by
+    intro a b
+    have hderiv : ∀ t ∈ Set.uIcc b a,
+        HasDerivAt (fun u : ℝ ↦ Complex.exp (Complex.I * (u : ℂ)))
+          (Complex.I * Complex.exp (Complex.I * (t : ℂ))) t := by
+      intro t _
+      have h1 : HasDerivAt (fun u : ℝ ↦ Complex.I * (u : ℂ)) Complex.I t := by
+        simpa using (Complex.ofRealCLM.hasDerivAt).const_mul Complex.I
+      have h2 := (Complex.hasDerivAt_exp _).comp t h1
+      exact h2.congr_deriv (by ring)
+    have hcont : IntervalIntegrable
+        (fun u : ℝ ↦ Complex.I * Complex.exp (Complex.I * (u : ℂ))) MeasureTheory.volume b a :=
+      (by fun_prop : Continuous fun u : ℝ ↦
+        Complex.I * Complex.exp (Complex.I * (u : ℂ))).intervalIntegrable b a
+    have heq : Complex.exp (Complex.I * (a : ℂ)) - Complex.exp (Complex.I * (b : ℂ)) =
+        ∫ u in b..a, Complex.I * Complex.exp (Complex.I * (u : ℂ)) :=
+      (intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hcont).symm
+    rw [heq]
+    refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := 1) ?_).trans_eq ?_
+    · intro u _
+      have hre : (Complex.I * (u : ℂ)).re = 0 := by simp
+      rw [norm_mul, Complex.norm_I, one_mul, Complex.norm_exp, hre, Real.exp_zero]
+    · rw [one_mul]
+  have hhat_cont : Continuous hatFunc := by
+    rw [show hatFunc = fun x ↦ max 0 (min (1 + x) (1 - x)) from rfl]
+    fun_prop
+  have hhat_nn : ∀ x : ℝ, 0 ≤ hatFunc x := fun x ↦ by
+    dsimp only [hatFunc]; exact le_max_left _ _
+  have hhat_int1 : ∫ x in (-1 : ℝ)..1, hatFunc x = 1 := by
+    have h0 := hatFunc_fourierTransform_pos_all 0
+    simp only [Complex.ofReal_zero, mul_zero, Complex.exp_zero, mul_one, hatFuncFT, ↓reduceIte,
+      Complex.ofReal_one] at h0
+    have hc := intervalIntegral.integral_ofReal
+      (a := (-1 : ℝ)) (b := 1) (μ := MeasureTheory.volume) (f := hatFunc)
+    rw [hc] at h0
+    exact_mod_cast congrArg Complex.re h0
+  have hint1 : IntervalIntegrable
+      (fun x : ℝ ↦ (hatFunc x : ℂ) * Complex.exp (2 * Real.pi * Complex.I * x * y₁))
+      MeasureTheory.volume (-1) 1 :=
+    (by fun_prop : Continuous fun x : ℝ ↦
+      (hatFunc x : ℂ) * Complex.exp (2 * Real.pi * Complex.I * x * y₁)).intervalIntegrable (-1) 1
+  have hint2 : IntervalIntegrable
+      (fun x : ℝ ↦ (hatFunc x : ℂ) * Complex.exp (2 * Real.pi * Complex.I * x * y₂))
+      MeasureTheory.volume (-1) 1 :=
+    (by fun_prop : Continuous fun x : ℝ ↦
+      (hatFunc x : ℂ) * Complex.exp (2 * Real.pi * Complex.I * x * y₂)).intervalIntegrable (-1) 1
+  have hsub_eq : ((hatFuncFT y₁ - hatFuncFT y₂ : ℝ) : ℂ) =
+      ∫ x in (-1 : ℝ)..1, (hatFunc x : ℂ) *
+        (Complex.exp (2 * Real.pi * Complex.I * x * y₁) -
+          Complex.exp (2 * Real.pi * Complex.I * x * y₂)) := by
+    rw [Complex.ofReal_sub, ← hatFunc_fourierTransform_pos_all y₁,
+      ← hatFunc_fourierTransform_pos_all y₂, ← intervalIntegral.integral_sub hint1 hint2]
+    refine intervalIntegral.integral_congr fun x _ ↦ ?_
+    ring
+  have hnorm_eq : |hatFuncFT y₁ - hatFuncFT y₂| =
+      ‖((hatFuncFT y₁ - hatFuncFT y₂ : ℝ) : ℂ)‖ := by
+    rw [Complex.norm_real, Real.norm_eq_abs]
+  rw [hnorm_eq, hsub_eq]
+  have hint_norm : IntervalIntegrable
+      (fun x : ℝ ↦ hatFunc x * (2 * Real.pi * |y₁ - y₂|)) MeasureTheory.volume (-1) 1 :=
+    (hhat_cont.mul continuous_const).intervalIntegrable (-1) 1
+  have hle_int :
+      ‖∫ x in (-1 : ℝ)..1, (hatFunc x : ℂ) *
+          (Complex.exp (2 * Real.pi * Complex.I * x * y₁) -
+            Complex.exp (2 * Real.pi * Complex.I * x * y₂))‖ ≤
+        ∫ x in (-1 : ℝ)..1, hatFunc x * (2 * Real.pi * |y₁ - y₂|) := by
+    refine intervalIntegral.norm_integral_le_of_norm_le (by norm_num) ?_ hint_norm
+    filter_upwards with x hx
+    have hx_abs : |x| ≤ 1 := abs_le.mpr ⟨hx.1.le, hx.2⟩
+    have h1 : ‖(hatFunc x : ℂ)‖ = hatFunc x := by
+      rw [Complex.norm_real, Real.norm_of_nonneg (hhat_nn x)]
+    have h2 :
+        ‖Complex.exp (2 * Real.pi * Complex.I * x * y₁) -
+            Complex.exp (2 * Real.pi * Complex.I * x * y₂)‖ ≤
+          2 * Real.pi * |y₁ - y₂| := by
+      have ha : (2 * Real.pi * Complex.I * x * y₁ : ℂ) =
+          Complex.I * ((2 * Real.pi * x * y₁ : ℝ) : ℂ) := by push_cast; ring
+      have hb : (2 * Real.pi * Complex.I * x * y₂ : ℂ) =
+          Complex.I * ((2 * Real.pi * x * y₂ : ℝ) : ℂ) := by push_cast; ring
+      rw [ha, hb]
+      refine (hexp_diff _ _).trans ?_
+      have hfac : 2 * Real.pi * x * y₁ - 2 * Real.pi * x * y₂ =
+          (2 * Real.pi) * x * (y₁ - y₂) := by ring
+      rw [hfac, abs_mul, abs_mul, abs_of_pos (by positivity : 0 < 2 * Real.pi)]
+      calc 2 * Real.pi * |x| * |y₁ - y₂|
+          ≤ 2 * Real.pi * 1 * |y₁ - y₂| := by gcongr
+        _ = 2 * Real.pi * |y₁ - y₂| := by ring
+    rw [norm_mul, h1]
+    exact mul_le_mul_of_nonneg_left h2 (hhat_nn x)
+  calc ‖∫ x in (-1 : ℝ)..1, (hatFunc x : ℂ) *
+          (Complex.exp (2 * Real.pi * Complex.I * x * y₁) -
+            Complex.exp (2 * Real.pi * Complex.I * x * y₂))‖
+      ≤ ∫ x in (-1 : ℝ)..1, hatFunc x * (2 * Real.pi * |y₁ - y₂|) := hle_int
+    _ = (∫ x in (-1 : ℝ)..1, hatFunc x) * (2 * Real.pi * |y₁ - y₂|) := by
+        rw [intervalIntegral.integral_mul_const]
+    _ = 2 * Real.pi * |y₁ - y₂| := by rw [hhat_int1, one_mul]
+
 end Papers.arxiv_1205_4416
