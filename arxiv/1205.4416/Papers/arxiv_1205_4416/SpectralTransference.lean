@@ -512,4 +512,85 @@ theorem cayleyAvg_iter_l2_decay {G : Type*} [Fintype G] [Group G]
       _ ≤ (ρ ^ 2) ^ n * (ρ ^ 2 * ∑ g : G, f g ^ 2) := mul_le_mul_of_nonneg_left h2 hpow_nn
       _ = (ρ ^ 2) ^ (n + 1) * ∑ g : G, f g ^ 2 := by rw [pow_succ]; ring
 
+private lemma cayleyAvg_const {G : Type*} [Group G]
+    (S : Finset G) (hS_ne : S.Nonempty) (c : ℝ) (g : G) :
+    cayleyAvg S (fun _ ↦ c) g = c := by
+  dsimp only [cayleyAvg]
+  rw [Finset.sum_const, nsmul_eq_mul]
+  have hS_pos : (S.card : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hS_ne.card_pos.ne'
+  field_simp [hS_pos]
+
+private lemma cayleyAvg_sub {G : Type*} [Group G]
+    (S : Finset G) (f₁ f₂ : G → ℝ) (g : G) :
+    cayleyAvg S (fun x ↦ f₁ x - f₂ x) g = cayleyAvg S f₁ g - cayleyAvg S f₂ g := by
+  dsimp only [cayleyAvg]
+  rw [Finset.sum_sub_distrib, sub_div]
+
+/-- **Pointwise random-walk equidistribution** on a finite group $G$ from an $L^2$ spectral
+contraction `ρ`: the $n$-step Cayley walk probability of landing in `g₀` from `g` satisfies
+`|(cayleyAvg S)^[n] 1_{g₀} g - 1 / |G|| ≤ |ρ| ^ n`. -/
+theorem cayleyAvg_iter_pointwise_equidist {G : Type*} [Fintype G] [Group G] [DecidableEq G]
+    (S : Finset G) (hS_ne : S.Nonempty) {ρ : ℝ}
+    (hstep : ∀ φ : G → ℝ, (∑ g : G, φ g = 0) →
+      ∑ g : G, (cayleyAvg S φ g) ^ 2 ≤ ρ ^ 2 * ∑ g : G, φ g ^ 2)
+    (n : ℕ) (g₀ g : G) :
+    |(cayleyAvg S)^[n] (fun x ↦ if x = g₀ then (1 : ℝ) else 0) g -
+        1 / (Fintype.card G : ℝ)| ≤ |ρ| ^ n := by
+  let ind : G → ℝ := fun x ↦ if x = g₀ then 1 else 0
+  let avg : G → ℝ := fun _ ↦ 1 / (Fintype.card G : ℝ)
+  let f : G → ℝ := fun x ↦ ind x - avg x
+  have hcard_pos : (0 : ℝ) < (Fintype.card G : ℝ) :=
+    Nat.cast_pos.mpr (Fintype.card_pos_iff.mpr ⟨g₀⟩)
+  have hf0 : ∑ x : G, f x = 0 := by
+    dsimp only [f, ind, avg]
+    rw [Finset.sum_sub_distrib, Finset.sum_ite_eq']
+    simp only [Finset.mem_univ, ↓reduceIte, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    field_simp [hcard_pos.ne']
+    ring
+  have hf_l2 : ∑ x : G, f x ^ 2 ≤ 1 := by
+    have hexp : ∀ x : G, f x ^ 2 = ind x ^ 2 - 2 * avg x * ind x + avg x ^ 2 := fun x ↦ by
+      dsimp only [f]; ring
+    simp_rw [hexp, Finset.sum_add_distrib, Finset.sum_sub_distrib]
+    have h1 : ∑ x : G, ind x ^ 2 = 1 := by
+      have hind_sq : ∀ x : G, ind x ^ 2 = ind x := fun x ↦ by
+        dsimp only [ind]; split_ifs <;> norm_num
+      simp_rw [hind_sq, ind]
+      simp
+    have h2 : ∑ x : G, 2 * avg x * ind x = 2 / (Fintype.card G : ℝ) := by
+      have hterm : ∀ x : G, 2 * avg x * ind x =
+          if x = g₀ then 2 / (Fintype.card G : ℝ) else 0 := fun x ↦ by
+        dsimp only [avg, ind]; split_ifs <;> ring
+      simp_rw [hterm]
+      simp
+    have h3 : ∑ x : G, avg x ^ 2 = 1 / (Fintype.card G : ℝ) := by
+      dsimp only [avg]
+      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      field_simp [hcard_pos.ne']
+    rw [h1, h2, h3]
+    have hinv_pos : 0 ≤ 1 / (Fintype.card G : ℝ) := by positivity
+    have h21 : 2 / (Fintype.card G : ℝ) = 2 * (1 / (Fintype.card G : ℝ)) := by ring
+    linarith
+  have hiter_sub : ∀ m : ℕ, ∀ x : G,
+      (cayleyAvg S)^[m] f x = (cayleyAvg S)^[m] ind x - 1 / (Fintype.card G : ℝ) := by
+    intro m
+    induction m with
+    | zero => intro x; rfl
+    | succ m ih =>
+      intro x
+      rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
+      have hfun : (cayleyAvg S)^[m] f =
+          fun y ↦ (cayleyAvg S)^[m] ind y - 1 / (Fintype.card G : ℝ) := funext ih
+      rw [hfun, cayleyAvg_sub, cayleyAvg_const S hS_ne]
+  have hdec := cayleyAvg_iter_l2_decay S hS_ne hstep n f hf0
+  have hpt_sq : ((cayleyAvg S)^[n] f g) ^ 2 ≤ (|ρ| ^ n) ^ 2 := by
+    have h1 : ((cayleyAvg S)^[n] f g) ^ 2 ≤ ∑ x : G, ((cayleyAvg S)^[n] f x) ^ 2 :=
+      Finset.single_le_sum (fun x _ ↦ sq_nonneg _) (Finset.mem_univ g)
+    have h2 : (ρ ^ 2) ^ n * ∑ x : G, f x ^ 2 ≤ (ρ ^ 2) ^ n * 1 :=
+      mul_le_mul_of_nonneg_left hf_l2 (pow_nonneg (sq_nonneg ρ) n)
+    have h3 : (ρ ^ 2) ^ n = (|ρ| ^ n) ^ 2 := by
+      rw [← sq_abs ρ, ← pow_mul, ← pow_mul, mul_comm]
+    linarith
+  rw [← hiter_sub n g]
+  exact abs_le.mpr (abs_le_of_sq_le_sq' hpt_sq (pow_nonneg (abs_nonneg ρ) n))
+
 end Papers.arxiv_1205_4416
