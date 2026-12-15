@@ -95,13 +95,141 @@ Given any $K \ge 1$ such that $\bar\Gamma / \bar\Gamma(q)$ admits a $K$-step alt
 factorization into $\Gamma_1/\Gamma_1(q)$ and $\Gamma_2/\Gamma_2(q)$, and spectral gaps
 $1 - \lambda_{\mathrm{sub}, 1} \ge c_1 > 0$ on $(\Gamma_1/\Gamma_1(q), S \cap \Gamma_1)$ and
 $1 - \lambda_{\mathrm{sub}, 2} \ge c_2 > 0$ on $(\Gamma_2/\Gamma_2(q), S \cap \Gamma_2)$,
-every nonzero mean-zero eigenfunction $f$ of the Cayley averaging operator on
-$(\bar\Gamma/\bar\Gamma(q), S)$ with eigenvalue $\lambda$ satisfies
-$$
-1 - \lambda \ge \frac{\min(c_1, c_2)}{12 \cdot (2K)^2}.
-$$ -/
-theorem th_sg_transference (q K : ℕ) [NeZero q] (hK : 1 ≤ K)
-    [Fintype (varjuGammaBar q)]
+the Cayley averaging operator on $(\bar\Gamma/\bar\Gamma(q), S)$ has $L^2$ spectral gap
+$\ge \frac{\min(c_1, c_2)}{12 \cdot (2K)^2}$ on all mean-zero functions
+$f : \bar\Gamma / \bar\Gamma(q) \to \mathbb{R}$, via `lemma_A_2_transference`. -/
+theorem th_sg_l2_gap (q K : ℕ) [NeZero q] (hK : 1 ≤ K) [Fintype (varjuGammaBar q)]
+    (hgen : ∀ g : varjuGammaBar q, inVarjuGamma12Prod q K g)
+    (c₁ c₂ : ℝ) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
+    (hgap₁ : ∀ [Fintype (varjuGamma1Sub q)] [DecidablePred (· ∈ varjuGamma1Sub q)],
+      ∀ φ : varjuGamma1Sub q → ℝ, (∑ x : varjuGamma1Sub q, φ x = 0) →
+      ((varjuCayleySet q).filter (· ∈ varjuGamma1Sub q)).Nonempty →
+      c₁ * ∑ x : varjuGamma1Sub q, φ x ^ 2 ≤
+        ∑ x : varjuGamma1Sub q, φ x ^ 2 -
+          (∑ s : (varjuCayleySet q).filter (· ∈ varjuGamma1Sub q),
+            ∑ x : varjuGamma1Sub q,
+              φ ⟨s.val * x.val, (varjuGamma1Sub q).mul_mem
+                (Finset.mem_filter.mp s.property).right x.property⟩ * φ x) /
+            (((varjuCayleySet q).filter (· ∈ varjuGamma1Sub q)).card : ℝ))
+    (hgap₂ : ∀ [Fintype (varjuGamma2Sub q)] [DecidablePred (· ∈ varjuGamma2Sub q)],
+      ∀ φ : varjuGamma2Sub q → ℝ, (∑ x : varjuGamma2Sub q, φ x = 0) →
+      ((varjuCayleySet q).filter (· ∈ varjuGamma2Sub q)).Nonempty →
+      c₂ * ∑ x : varjuGamma2Sub q, φ x ^ 2 ≤
+        ∑ x : varjuGamma2Sub q, φ x ^ 2 -
+          (∑ s : (varjuCayleySet q).filter (· ∈ varjuGamma2Sub q),
+            ∑ x : varjuGamma2Sub q,
+              φ ⟨s.val * x.val, (varjuGamma2Sub q).mul_mem
+                (Finset.mem_filter.mp s.property).right x.property⟩ * φ x) /
+            (((varjuCayleySet q).filter (· ∈ varjuGamma2Sub q)).card : ℝ))
+    (f : varjuGammaBar q → ℝ) (hf0 : ∑ g : varjuGammaBar q, f g = 0) :
+    (min c₁ c₂ / (12 * (2 * (K : ℝ)) ^ 2)) * ∑ g : varjuGammaBar q, f g ^ 2 ≤
+      ∑ g : varjuGammaBar q, f g ^ 2 -
+        (∑ s ∈ varjuCayleySet q, ∑ g : varjuGammaBar q, f (s * g) * f g) /
+          ((varjuCayleySet q).card : ℝ) := by
+  classical
+  have : NeZero (2 * K) := ⟨by omega⟩
+  let H : Fin (2 * K) → Subgroup (varjuGammaBar q) := fun j ↦
+    if j.val % 2 = 0 then varjuGamma1Sub q else varjuGamma2Sub q
+  let gapSub : Fin (2 * K) → ℝ := fun j ↦
+    if j.val % 2 = 0 then c₁ else c₂
+  have hgap_nn : ∀ j, 0 ≤ gapSub j := fun j ↦ by
+    dsimp [gapSub]; split_ifs <;> linarith
+  have hgen' : ∀ g : varjuGammaBar q,
+      ∃ h : Fin (2 * K) → varjuGammaBar q, (∀ j, h j ∈ H j) ∧ finProd h = g := by
+    intro g
+    rcases hgen g with ⟨a, b, ha, hb, hprod⟩
+    refine ⟨fun j ↦ if j.val % 2 = 0 then a ⟨j.val / 2, Nat.div_lt_of_lt_mul j.isLt⟩
+      else b ⟨j.val / 2, Nat.div_lt_of_lt_mul j.isLt⟩, ?_, hprod⟩
+    intro j
+    dsimp [H]
+    split_ifs with hj
+    · exact ha _
+    · exact hb _
+  have hgap : ∀ j : Fin (2 * K), ∀ φ : H j → ℝ, (∑ x : H j, φ x = 0) →
+      ((varjuCayleySet q).filter (· ∈ H j)).Nonempty →
+      gapSub j * ∑ x : H j, φ x ^ 2 ≤
+        ∑ x : H j, φ x ^ 2 -
+          (∑ s : (varjuCayleySet q).filter (· ∈ H j), ∑ x : H j,
+            φ ⟨s.val * x.val, (H j).mul_mem (Finset.mem_filter.mp s.property).right x.property⟩ *
+              φ x) /
+            (((varjuCayleySet q).filter (· ∈ H j)).card : ℝ) := by
+    intro j
+    by_cases hj : j.val % 2 = 0
+    · have hHj : H j = varjuGamma1Sub q := by simp [H, hj]
+      have hgj : gapSub j = c₁ := by simp [gapSub, hj]
+      rw [hgj]
+      suffices ∀ (Ksub : Subgroup (varjuGammaBar q)), Ksub = varjuGamma1Sub q →
+          ∀ [Fintype Ksub] [DecidablePred (· ∈ Ksub)],
+          ∀ φ : Ksub → ℝ, (∑ x : Ksub, φ x = 0) →
+          ((varjuCayleySet q).filter (· ∈ Ksub)).Nonempty →
+          c₁ * ∑ x : Ksub, φ x ^ 2 ≤
+            ∑ x : Ksub, φ x ^ 2 -
+              (∑ s : (varjuCayleySet q).filter (· ∈ Ksub), ∑ x : Ksub,
+                φ ⟨s.val * x.val, Ksub.mul_mem
+                  (Finset.mem_filter.mp s.property).right x.property⟩ * φ x) /
+                (((varjuCayleySet q).filter (· ∈ Ksub)).card : ℝ) from
+        this (H j) hHj
+      rintro Ksub rfl _ _ φ hφ0 hne
+      exact hgap₁ φ hφ0 hne
+    · have hHj : H j = varjuGamma2Sub q := by simp [H, hj]
+      have hgj : gapSub j = c₂ := by simp [gapSub, hj]
+      rw [hgj]
+      suffices ∀ (Ksub : Subgroup (varjuGammaBar q)), Ksub = varjuGamma2Sub q →
+          ∀ [Fintype Ksub] [DecidablePred (· ∈ Ksub)],
+          ∀ φ : Ksub → ℝ, (∑ x : Ksub, φ x = 0) →
+          ((varjuCayleySet q).filter (· ∈ Ksub)).Nonempty →
+          c₂ * ∑ x : Ksub, φ x ^ 2 ≤
+            ∑ x : Ksub, φ x ^ 2 -
+              (∑ s : (varjuCayleySet q).filter (· ∈ Ksub), ∑ x : Ksub,
+                φ ⟨s.val * x.val, Ksub.mul_mem
+                  (Finset.mem_filter.mp s.property).right x.property⟩ * φ x) /
+                (((varjuCayleySet q).filter (· ∈ Ksub)).card : ℝ) from
+        this (H j) hHj
+      rintro Ksub rfl _ _ φ hφ0 hne
+      exact hgap₂ φ hφ0 hne
+  have htrans := lemma_A_2_transference (varjuCayleySet q) (varjuCayleySet_nonempty q)
+    (2 * K) H hgen' gapSub hgap_nn hgap f hf0
+  have hinf_ge : min c₁ c₂ / (12 * (2 * (K : ℝ)) ^ 2) ≤
+      Finset.univ.inf' Finset.univ_nonempty (fun j : Fin (2 * K) ↦
+        (((varjuCayleySet q).filter (· ∈ H j)).card : ℝ) / ((varjuCayleySet q).card : ℝ) *
+          (gapSub j / (2 * ((2 * K : ℕ) : ℝ) ^ 2))) := by
+    refine Finset.le_inf' Finset.univ_nonempty _ ?_
+    intro j _
+    have hS_pos : (0 : ℝ) < ((varjuCayleySet q).card : ℝ) :=
+      Nat.cast_pos.mpr (Finset.card_pos.mpr (varjuCayleySet_nonempty q))
+    have hS_le : ((varjuCayleySet q).card : ℝ) ≤ 6 := by
+      exact_mod_cast varjuCayleySet_card_le q
+    have hmem_g1 : varjuG1Bar q ∈ (varjuCayleySet q).filter (· ∈ H j) := by
+      refine Finset.mem_filter.mpr ⟨by simp [varjuCayleySet], ?_⟩
+      dsimp [H]
+      split_ifs
+      · exact varjuG1Bar_mem_gamma1 q
+      · exact varjuG1Bar_mem_gamma2 q
+    have hfilt_ge1 : (1 : ℝ) ≤ ((varjuCayleySet q).filter (· ∈ H j)).card := by
+      exact_mod_cast Finset.card_pos.mpr ⟨varjuG1Bar q, hmem_g1⟩
+    have hratio : (1 / 6 : ℝ) ≤
+        ((varjuCayleySet q).filter (· ∈ H j)).card / ((varjuCayleySet q).card : ℝ) := by
+      rw [div_le_div_iff₀ (by positivity) hS_pos]
+      nlinarith
+    have hgap_j : min c₁ c₂ ≤ gapSub j := by
+      dsimp [gapSub]
+      split_ifs <;> simp
+    have hmin_nonneg : 0 ≤ min c₁ c₂ := le_min hc₁.le hc₂.le
+    have hK_pos : (0 : ℝ) < (2 * (K : ℝ)) ^ 2 := by positivity
+    have hden_eq : ((2 * K : ℕ) : ℝ) = 2 * (K : ℝ) := by push_cast; ring
+    rw [hden_eq]
+    calc min c₁ c₂ / (12 * (2 * (K : ℝ)) ^ 2)
+        = (1 / 6 : ℝ) * (min c₁ c₂ / (2 * (2 * (K : ℝ)) ^ 2)) := by ring
+      _ ≤ ((varjuCayleySet q).filter (· ∈ H j)).card / ((varjuCayleySet q).card : ℝ) *
+            (gapSub j / (2 * (2 * (K : ℝ)) ^ 2)) := by
+          refine mul_le_mul hratio ?_ (div_nonneg hmin_nonneg (by positivity))
+            (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
+          exact div_le_div_of_nonneg_right hgap_j (by positivity)
+  have hnorm_nn : 0 ≤ ∑ g : varjuGammaBar q, f g ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  exact (mul_le_mul_of_nonneg_right hinf_ge hnorm_nn).trans htrans
+
+/-- Eigenvalue form of **Appendix A (`th_sg`)**, derived from `th_sg_l2_gap`. -/
+theorem th_sg_transference (q K : ℕ) [NeZero q] (hK : 1 ≤ K) [Fintype (varjuGammaBar q)]
     (hgen : ∀ g : varjuGammaBar q, inVarjuGamma12Prod q K g)
     (c₁ c₂ : ℝ) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
     (hgap₁ : ∀ [Fintype (varjuGamma1Sub q)] [DecidablePred (· ∈ varjuGamma1Sub q)],
@@ -129,108 +257,27 @@ theorem th_sg_transference (q K : ℕ) [NeZero q] (hK : 1 ≤ K)
     (hf0 : ∑ g : varjuGammaBar q, f g = 0)
     (heig : ∀ g : varjuGammaBar q, cayleyAvg (varjuCayleySet q) f g = lam * f g) :
     min c₁ c₂ / (12 * (2 * (K : ℝ)) ^ 2) ≤ 1 - lam := by
-  classical
-  have : NeZero (2 * K) := ⟨by omega⟩
-  let H : Fin (2 * K) → Subgroup (varjuGammaBar q) := fun j ↦
-    if j.val % 2 = 0 then varjuGamma1Sub q else varjuGamma2Sub q
-  let lamSub : Fin (2 * K) → ℝ := fun j ↦
-    if j.val % 2 = 0 then 1 - c₁ else 1 - c₂
-  have hlam_le : ∀ j, lamSub j ≤ 1 := by
-    intro j
-    dsimp [lamSub]
-    split_ifs <;> linarith
-  have hgen' : ∀ g : varjuGammaBar q,
-      ∃ h : Fin (2 * K) → varjuGammaBar q, (∀ j, h j ∈ H j) ∧ finProd h = g := by
-    intro g
-    rcases hgen g with ⟨a, b, ha, hb, hprod⟩
-    refine ⟨fun j ↦ if j.val % 2 = 0 then a ⟨j.val / 2, Nat.div_lt_of_lt_mul j.isLt⟩
-      else b ⟨j.val / 2, Nat.div_lt_of_lt_mul j.isLt⟩, ?_, hprod⟩
-    intro j
-    dsimp [H]
-    split_ifs with hj
-    · exact ha _
-    · exact hb _
-  have hgap : ∀ j : Fin (2 * K), ∀ φ : H j → ℝ, (∑ x : H j, φ x = 0) →
-      ((varjuCayleySet q).filter (· ∈ H j)).Nonempty →
-      (1 - lamSub j) * ∑ x : H j, φ x ^ 2 ≤
-        ∑ x : H j, φ x ^ 2 -
-          (∑ s : (varjuCayleySet q).filter (· ∈ H j), ∑ x : H j,
-            φ ⟨s.val * x.val, (H j).mul_mem (Finset.mem_filter.mp s.property).right x.property⟩ *
-              φ x) /
-            (((varjuCayleySet q).filter (· ∈ H j)).card : ℝ) := by
-    intro j
-    by_cases hj : j.val % 2 = 0
-    · have hHj : H j = varjuGamma1Sub q := by simp [H, hj]
-      have hlamj : lamSub j = 1 - c₁ := by simp [lamSub, hj]
-      rw [hlamj, sub_sub_cancel]
-      suffices ∀ (Ksub : Subgroup (varjuGammaBar q)), Ksub = varjuGamma1Sub q →
-          ∀ [Fintype Ksub] [DecidablePred (· ∈ Ksub)],
-          ∀ φ : Ksub → ℝ, (∑ x : Ksub, φ x = 0) →
-          ((varjuCayleySet q).filter (· ∈ Ksub)).Nonempty →
-          c₁ * ∑ x : Ksub, φ x ^ 2 ≤
-            ∑ x : Ksub, φ x ^ 2 -
-              (∑ s : (varjuCayleySet q).filter (· ∈ Ksub), ∑ x : Ksub,
-                φ ⟨s.val * x.val, Ksub.mul_mem
-                  (Finset.mem_filter.mp s.property).right x.property⟩ * φ x) /
-                (((varjuCayleySet q).filter (· ∈ Ksub)).card : ℝ) from
-        this (H j) hHj
-      rintro Ksub rfl _ _ φ hφ0 hne
-      exact hgap₁ φ hφ0 hne
-    · have hHj : H j = varjuGamma2Sub q := by simp [H, hj]
-      have hlamj : lamSub j = 1 - c₂ := by simp [lamSub, hj]
-      rw [hlamj, sub_sub_cancel]
-      suffices ∀ (Ksub : Subgroup (varjuGammaBar q)), Ksub = varjuGamma2Sub q →
-          ∀ [Fintype Ksub] [DecidablePred (· ∈ Ksub)],
-          ∀ φ : Ksub → ℝ, (∑ x : Ksub, φ x = 0) →
-          ((varjuCayleySet q).filter (· ∈ Ksub)).Nonempty →
-          c₂ * ∑ x : Ksub, φ x ^ 2 ≤
-            ∑ x : Ksub, φ x ^ 2 -
-              (∑ s : (varjuCayleySet q).filter (· ∈ Ksub), ∑ x : Ksub,
-                φ ⟨s.val * x.val, Ksub.mul_mem
-                  (Finset.mem_filter.mp s.property).right x.property⟩ * φ x) /
-                (((varjuCayleySet q).filter (· ∈ Ksub)).card : ℝ) from
-        this (H j) hHj
-      rintro Ksub rfl _ _ φ hφ0 hne
-      exact hgap₂ φ hφ0 hne
-  have htrans := lemma_A_2_eigenvalue (varjuCayleySet q) (varjuCayleySet_nonempty q)
-    (2 * K) H hgen' lamSub hlam_le hgap lam f hf_ne hf0 heig
-  have hinf_ge : min c₁ c₂ / (12 * (2 * (K : ℝ)) ^ 2) ≤
-      Finset.univ.inf' Finset.univ_nonempty (fun j : Fin (2 * K) ↦
-        (((varjuCayleySet q).filter (· ∈ H j)).card : ℝ) / ((varjuCayleySet q).card : ℝ) *
-          ((1 - lamSub j) / (2 * ((2 * K : ℕ) : ℝ) ^ 2))) := by
-    refine Finset.le_inf' Finset.univ_nonempty _ ?_
-    intro j _
-    have hS_pos : (0 : ℝ) < ((varjuCayleySet q).card : ℝ) :=
-      Nat.cast_pos.mpr (Finset.card_pos.mpr (varjuCayleySet_nonempty q))
-    have hS_le : ((varjuCayleySet q).card : ℝ) ≤ 6 := by
-      exact_mod_cast varjuCayleySet_card_le q
-    have hmem_g1 : varjuG1Bar q ∈ (varjuCayleySet q).filter (· ∈ H j) := by
-      refine Finset.mem_filter.mpr ⟨by simp [varjuCayleySet], ?_⟩
-      dsimp [H]
-      split_ifs
-      · exact varjuG1Bar_mem_gamma1 q
-      · exact varjuG1Bar_mem_gamma2 q
-    have hfilt_ge1 : (1 : ℝ) ≤ ((varjuCayleySet q).filter (· ∈ H j)).card := by
-      exact_mod_cast Finset.card_pos.mpr ⟨varjuG1Bar q, hmem_g1⟩
-    have hratio : (1 / 6 : ℝ) ≤
-        ((varjuCayleySet q).filter (· ∈ H j)).card / ((varjuCayleySet q).card : ℝ) := by
-      rw [div_le_div_iff₀ (by positivity) hS_pos]
-      nlinarith
-    have hgap_j : min c₁ c₂ ≤ 1 - lamSub j := by
-      dsimp [lamSub]
-      split_ifs <;> simp [sub_sub_cancel]
-    have hmin_nonneg : 0 ≤ min c₁ c₂ := le_min hc₁.le hc₂.le
-    have hK_pos : (0 : ℝ) < (2 * (K : ℝ)) ^ 2 := by positivity
-    have hden_eq : ((2 * K : ℕ) : ℝ) = 2 * (K : ℝ) := by push_cast; ring
-    rw [hden_eq]
-    calc min c₁ c₂ / (12 * (2 * (K : ℝ)) ^ 2)
-        = (1 / 6 : ℝ) * (min c₁ c₂ / (2 * (2 * (K : ℝ)) ^ 2)) := by ring
-      _ ≤ ((varjuCayleySet q).filter (· ∈ H j)).card / ((varjuCayleySet q).card : ℝ) *
-            ((1 - lamSub j) / (2 * (2 * (K : ℝ)) ^ 2)) := by
-          refine mul_le_mul hratio ?_ (div_nonneg hmin_nonneg (by positivity))
-            (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
-          exact div_le_div_of_nonneg_right hgap_j (by positivity)
-  exact hinf_ge.trans htrans
+  have hl2 := th_sg_l2_gap q K hK hgen c₁ c₂ hc₁ hc₂ hgap₁ hgap₂ f hf0
+  have hinner : (∑ s ∈ varjuCayleySet q, ∑ g : varjuGammaBar q, f (s * g) * f g) /
+      ((varjuCayleySet q).card : ℝ) = lam * ∑ g : varjuGammaBar q, f g ^ 2 := by
+    calc (∑ s ∈ varjuCayleySet q, ∑ g : varjuGammaBar q, f (s * g) * f g) /
+          ((varjuCayleySet q).card : ℝ)
+        = (∑ g : varjuGammaBar q, (∑ s ∈ varjuCayleySet q, f (s * g)) * f g) /
+            ((varjuCayleySet q).card : ℝ) := by
+          rw [Finset.sum_comm]; simp_rw [Finset.sum_mul]
+      _ = ∑ g : varjuGammaBar q, cayleyAvg (varjuCayleySet q) f g * f g := by
+          simp_rw [cayleyAvg, div_eq_mul_inv, Finset.sum_mul]
+          exact Finset.sum_congr rfl fun g _ ↦ Finset.sum_congr rfl fun s _ ↦ by ring
+      _ = ∑ g : varjuGammaBar q, (lam * f g) * f g :=
+          Finset.sum_congr rfl fun g _ ↦ by rw [heig g]
+      _ = lam * ∑ g : varjuGammaBar q, f g ^ 2 := by
+          simp_rw [mul_assoc, ← sq]; rw [← Finset.mul_sum]
+  rw [hinner, show ∑ g : varjuGammaBar q, f g ^ 2 - lam * ∑ g : varjuGammaBar q, f g ^ 2 =
+    (1 - lam) * ∑ g : varjuGammaBar q, f g ^ 2 by ring] at hl2
+  rcases hf_ne with ⟨g₀, hg₀⟩
+  have hnorm_pos : 0 < ∑ g : varjuGammaBar q, f g ^ 2 :=
+    Finset.sum_pos' (fun g _ ↦ sq_nonneg (f g)) ⟨g₀, Finset.mem_univ g₀, sq_pos_of_ne_zero hg₀⟩
+  exact le_of_mul_le_mul_right hl2 hnorm_pos
 
 /-- Specialization of **Theorem A.1 (`th_sg`)** to Varjú's explicit generation bound
 $K = 72 + 768^8$ from `lemma_A_4_generation`. -/
@@ -739,5 +786,187 @@ theorem th_sg_varju_bound_odd (q : ℕ) [NeZero q] (hq_odd : Odd q)
     (fun g ↦ inVarjuAk_to_inVarjuGamma12Prod_of_odd hq_odd (72 + 768 ^ 8) g
       (lemma_A_4_generation q (Nat.pos_of_ne_zero (NeZero.ne q)) g.1 g.prop))
     c₁ c₂ hc₁ hc₂ hgap₁ hgap₂ lam f hf_ne hf0 heig
+
+/-- **Unconditional Odd-Modulus Lazy Random-Walk Equidistribution**:
+for every odd modulus $q \ge 1$, the $n$-step lazy Cayley walk of `varjuCayleySet q`
+converges exponentially to the uniform distribution on $\bar\Gamma / \bar\Gamma(q)$
+at rate $\sqrt{1 - c_{\mathrm{gap}} / 2}$ with
+$c_{\mathrm{gap}} = \min(c_1, c_2) / (12 (2 (72 + 768^8))^2)$. -/
+theorem th_sg_varju_pointwise_equidist_odd (q : ℕ) [NeZero q] (hq_odd : Odd q)
+    [Fintype (varjuGammaBar q)]
+    (c₁ c₂ : ℝ) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
+    (hgap₁ : ∀ [Fintype (varjuGamma1Sub q)] [DecidablePred (· ∈ varjuGamma1Sub q)],
+      ∀ φ : varjuGamma1Sub q → ℝ, (∑ x : varjuGamma1Sub q, φ x = 0) →
+      ((varjuCayleySet q).filter (· ∈ varjuGamma1Sub q)).Nonempty →
+      c₁ * ∑ x : varjuGamma1Sub q, φ x ^ 2 ≤
+        ∑ x : varjuGamma1Sub q, φ x ^ 2 -
+          (∑ s : (varjuCayleySet q).filter (· ∈ varjuGamma1Sub q),
+            ∑ x : varjuGamma1Sub q,
+              φ ⟨s.val * x.val, (varjuGamma1Sub q).mul_mem
+                (Finset.mem_filter.mp s.property).right x.property⟩ * φ x) /
+            (((varjuCayleySet q).filter (· ∈ varjuGamma1Sub q)).card : ℝ))
+    (hgap₂ : ∀ [Fintype (varjuGamma2Sub q)] [DecidablePred (· ∈ varjuGamma2Sub q)],
+      ∀ φ : varjuGamma2Sub q → ℝ, (∑ x : varjuGamma2Sub q, φ x = 0) →
+      ((varjuCayleySet q).filter (· ∈ varjuGamma2Sub q)).Nonempty →
+      c₂ * ∑ x : varjuGamma2Sub q, φ x ^ 2 ≤
+        ∑ x : varjuGamma2Sub q, φ x ^ 2 -
+          (∑ s : (varjuCayleySet q).filter (· ∈ varjuGamma2Sub q),
+            ∑ x : varjuGamma2Sub q,
+              φ ⟨s.val * x.val, (varjuGamma2Sub q).mul_mem
+                (Finset.mem_filter.mp s.property).right x.property⟩ * φ x) /
+            (((varjuCayleySet q).filter (· ∈ varjuGamma2Sub q)).card : ℝ))
+    (n : ℕ) (g₀ g : varjuGammaBar q) :
+    let c_gap : ℝ := min c₁ c₂ / (12 * (2 * ((72 + 768 ^ 8 : ℕ) : ℝ)) ^ 2)
+    |(lazyCayleyAvg (varjuCayleySet q))^[n] (fun x ↦ if x = g₀ then (1 : ℝ) else 0) g -
+        1 / (Fintype.card (varjuGammaBar q) : ℝ)| ≤
+      (Real.sqrt (1 - c_gap / 2)) ^ n := by
+  classical
+  let K : ℕ := 72 + 768 ^ 8
+  have hgen : ∀ x : varjuGammaBar q, inVarjuGamma12Prod q K x := fun x ↦
+    inVarjuAk_to_inVarjuGamma12Prod_of_odd hq_odd K x
+      (lemma_A_4_generation q (Nat.pos_of_ne_zero (NeZero.ne q)) x.1 x.prop)
+  have hstep : ∀ φ : varjuGammaBar q → ℝ, (∑ x : varjuGammaBar q, φ x = 0) →
+      ∑ x : varjuGammaBar q, (lazyCayleyAvg (varjuCayleySet q) φ x) ^ 2 ≤
+        (1 - (min c₁ c₂ / (12 * (2 * (K : ℝ)) ^ 2)) / 2) *
+          ∑ x : varjuGammaBar q, φ x ^ 2 := by
+    intro φ hφ0
+    exact lazyCayleyAvg_l2_contraction (varjuCayleySet q) (varjuCayleySet_nonempty q) φ
+      (th_sg_l2_gap q K (by omega) hgen c₁ c₂ hc₁ hc₂ hgap₁ hgap₂ φ hφ0)
+  intro c_gap
+  let S := varjuCayleySet q
+  have hS_ne : S.Nonempty := varjuCayleySet_nonempty q
+  let ind : varjuGammaBar q → ℝ := fun x ↦ if x = g₀ then 1 else 0
+  let avg : varjuGammaBar q → ℝ := fun _ ↦ 1 / (Fintype.card (varjuGammaBar q) : ℝ)
+  let f : varjuGammaBar q → ℝ := fun x ↦ ind x - avg x
+  have hcard_pos : (0 : ℝ) < (Fintype.card (varjuGammaBar q) : ℝ) :=
+    Nat.cast_pos.mpr (Fintype.card_pos_iff.mpr ⟨g₀⟩)
+  have hf0 : ∑ x : varjuGammaBar q, f x = 0 := by
+    dsimp only [f, ind, avg]
+    rw [Finset.sum_sub_distrib, Finset.sum_ite_eq']
+    simp only [Finset.mem_univ, ↓reduceIte, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    field_simp [hcard_pos.ne']
+    ring
+  have hf_l2 : ∑ x : varjuGammaBar q, f x ^ 2 ≤ 1 := by
+    have hexp : ∀ x : varjuGammaBar q,
+        f x ^ 2 = ind x ^ 2 - 2 * avg x * ind x + avg x ^ 2 := fun x ↦ by
+      dsimp only [f]; ring
+    simp_rw [hexp, Finset.sum_add_distrib, Finset.sum_sub_distrib]
+    have h1 : ∑ x : varjuGammaBar q, ind x ^ 2 = 1 := by
+      have hind_sq : ∀ x : varjuGammaBar q, ind x ^ 2 = ind x := fun x ↦ by
+        dsimp only [ind]; split_ifs <;> norm_num
+      simp_rw [hind_sq, ind]; simp
+    have h2 : ∑ x : varjuGammaBar q, 2 * avg x * ind x =
+        2 / (Fintype.card (varjuGammaBar q) : ℝ) := by
+      have hterm : ∀ x : varjuGammaBar q, 2 * avg x * ind x =
+          if x = g₀ then 2 / (Fintype.card (varjuGammaBar q) : ℝ) else 0 := fun x ↦ by
+        dsimp only [avg, ind]; split_ifs <;> ring
+      simp_rw [hterm]; simp
+    have h3 : ∑ x : varjuGammaBar q, avg x ^ 2 =
+        1 / (Fintype.card (varjuGammaBar q) : ℝ) := by
+      dsimp only [avg]
+      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      field_simp [hcard_pos.ne']
+    rw [h1, h2, h3]
+    have hinv_pos : 0 ≤ 1 / (Fintype.card (varjuGammaBar q) : ℝ) := by positivity
+    have h21 : 2 / (Fintype.card (varjuGammaBar q) : ℝ) =
+        2 * (1 / (Fintype.card (varjuGammaBar q) : ℝ)) := by ring
+    linarith
+  by_cases hcard1 : Fintype.card (varjuGammaBar q) = 1
+  · have hsub : Subsingleton (varjuGammaBar q) := Fintype.card_le_one_iff_subsingleton.mp hcard1.le
+    have hind_const : ind = fun _ ↦ (1 : ℝ) := by
+      ext x; simp [ind, Subsingleton.elim x g₀]
+    have hiter1 : ∀ m : ℕ, ∀ x : varjuGammaBar q,
+        (lazyCayleyAvg S)^[m] (fun _ ↦ (1 : ℝ)) x = 1 := by
+      intro m
+      induction m with
+      | zero => intro x; rfl
+      | succ m ih =>
+        intro x
+        rw [Function.iterate_succ_apply', funext ih]
+        dsimp only [lazyCayleyAvg, cayleyAvg]
+        rw [Finset.sum_const, nsmul_eq_mul]
+        have hS_pos : (S.card : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hS_ne.card_pos.ne'
+        field_simp [hS_pos]
+        ring
+    change |(lazyCayleyAvg S)^[n] ind g - 1 / (Fintype.card (varjuGammaBar q) : ℝ)| ≤ _
+    rw [hind_const, hiter1 n g, hcard1]
+    simp only [Nat.cast_one, div_one, sub_self, abs_zero]
+    exact pow_nonneg (Real.sqrt_nonneg _) n
+  · have hcard2 : 2 ≤ Fintype.card (varjuGammaBar q) := by
+      have hpos : 0 < Fintype.card (varjuGammaBar q) := Fintype.card_pos_iff.mpr ⟨g₀⟩
+      omega
+    have hfg₀_ne : f g₀ ≠ 0 := by
+      dsimp only [f, ind, avg]
+      simp only [↓reduceIte]
+      have hgt1 : (1 : ℝ) < (Fintype.card (varjuGammaBar q) : ℝ) := by exact_mod_cast hcard2
+      intro h0
+      have h1 : (1 : ℝ) / (Fintype.card (varjuGammaBar q) : ℝ) = 1 := by linarith
+      rw [div_eq_one_iff_eq (by positivity)] at h1
+      linarith
+    have hf_l2_pos : 0 < ∑ x : varjuGammaBar q, f x ^ 2 :=
+      Finset.sum_pos' (fun x _ ↦ sq_nonneg (f x))
+        ⟨g₀, Finset.mem_univ g₀, sq_pos_of_ne_zero hfg₀_ne⟩
+    have h1c_nn : 0 ≤ 1 - c_gap / 2 := by
+      have hl := hstep f hf0
+      have hnn : 0 ≤ ∑ x : varjuGammaBar q, (lazyCayleyAvg S f x) ^ 2 :=
+        Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+      have hc_eq : c_gap = min c₁ c₂ / (12 * (2 * (K : ℝ)) ^ 2) := rfl
+      rw [← hc_eq] at hl
+      nlinarith
+    have hdecay : ∀ m : ℕ, ∑ x : varjuGammaBar q, ((lazyCayleyAvg S)^[m] f x) ^ 2 ≤
+        (1 - c_gap / 2) ^ m * ∑ x : varjuGammaBar q, f x ^ 2 := by
+      intro m
+      induction m with
+      | zero => simp
+      | succ m ih =>
+        have hsum0 : ∑ x : varjuGammaBar q, (lazyCayleyAvg S)^[m] f x = 0 := by
+          clear ih
+          induction m with
+          | zero => exact hf0
+          | succ m ihm =>
+            rw [Function.iterate_succ']
+            change ∑ x : varjuGammaBar q, lazyCayleyAvg S ((lazyCayleyAvg S)^[m] f) x = 0
+            dsimp only [lazyCayleyAvg]
+            simp_rw [div_eq_mul_inv]
+            rw [← Finset.sum_mul, Finset.sum_add_distrib, cayleyAvg_sum_eq S hS_ne, ihm]
+            ring
+        rw [Function.iterate_succ_apply']
+        have hc_eq : c_gap = min c₁ c₂ / (12 * (2 * (K : ℝ)) ^ 2) := rfl
+        calc ∑ x : varjuGammaBar q, (lazyCayleyAvg S ((lazyCayleyAvg S)^[m] f) x) ^ 2
+            ≤ (1 - c_gap / 2) * ∑ x : varjuGammaBar q, ((lazyCayleyAvg S)^[m] f x) ^ 2 := by
+              rw [hc_eq]; exact hstep _ hsum0
+          _ ≤ (1 - c_gap / 2) * ((1 - c_gap / 2) ^ m * ∑ x : varjuGammaBar q, f x ^ 2) :=
+              mul_le_mul_of_nonneg_left ih h1c_nn
+          _ = (1 - c_gap / 2) ^ (m + 1) * ∑ x : varjuGammaBar q, f x ^ 2 := by ring
+    have hiter_sub : ∀ m : ℕ, ∀ x : varjuGammaBar q,
+        (lazyCayleyAvg S)^[m] f x =
+          (lazyCayleyAvg S)^[m] ind x - 1 / (Fintype.card (varjuGammaBar q) : ℝ) := by
+      intro m
+      induction m with
+      | zero => intro x; rfl
+      | succ m ih =>
+        intro x
+        rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
+        have hfun : (lazyCayleyAvg S)^[m] f =
+            fun y ↦ (lazyCayleyAvg S)^[m] ind y -
+              1 / (Fintype.card (varjuGammaBar q) : ℝ) := funext ih
+        rw [hfun]
+        dsimp only [lazyCayleyAvg, cayleyAvg]
+        simp_rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul]
+        have hS_pos : (S.card : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hS_ne.card_pos.ne'
+        field_simp [hS_pos]
+        ring
+    have hpt_sq : ((lazyCayleyAvg S)^[n] f g) ^ 2 ≤ (Real.sqrt (1 - c_gap / 2) ^ n) ^ 2 := by
+      have h1 : ((lazyCayleyAvg S)^[n] f g) ^ 2 ≤
+          ∑ x : varjuGammaBar q, ((lazyCayleyAvg S)^[n] f x) ^ 2 :=
+        Finset.single_le_sum (fun x _ ↦ sq_nonneg _) (Finset.mem_univ g)
+      have h2 : (1 - c_gap / 2) ^ n * ∑ x : varjuGammaBar q, f x ^ 2 ≤
+          (1 - c_gap / 2) ^ n * 1 :=
+        mul_le_mul_of_nonneg_left hf_l2 (pow_nonneg h1c_nn n)
+      have h3 : (Real.sqrt (1 - c_gap / 2) ^ n) ^ 2 = (1 - c_gap / 2) ^ n := by
+        rw [← pow_mul, mul_comm n 2, pow_mul, Real.sq_sqrt h1c_nn]
+      linarith [hdecay n]
+    rw [← hiter_sub n g]
+    exact abs_le.mpr (abs_le_of_sq_le_sq' hpt_sq (pow_nonneg (Real.sqrt_nonneg _) n))
 
 end Papers.arxiv_1205_4416
