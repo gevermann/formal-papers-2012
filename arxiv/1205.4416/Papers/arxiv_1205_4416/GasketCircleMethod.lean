@@ -406,4 +406,123 @@ theorem minorArc_three_regime_power_saving
           (N ^ (2 * δ - 1 - η_min) / N ^ (2 * (δ - 1 - ε_maj))) := by ring
     _ = (3 * (C_lo + C_mid + C_hi') / c_maj ^ 2) * N ^ (1 - η) := by rw [hexp]
 
+/-- **Gasket Exceptional-Set Power-Saving Bound**:
+combines `gasket_exceptional_set_of_equidist` and `minorArc_three_regime_power_saving`
+using `c₂ * N ^ (-ε_S) ≤ c_S`, `K₀ ≤ C_K * N ^ κ` (`1 ≤ δ`), and the three-regime
+minor-arc $L^2$ energy bounds `C_lo * N ^ (2*δ - 1 - η_lo)`, `C_mid * N ^ (2*δ - 1 - η_mid)`,
+`C_hi' * N ^ (2*δ - 1 - η_hi)` to yield an explicit `O(N ^ (1 - η))` exceptional-set bound. -/
+theorem gasket_exceptional_set_power_saving
+    (v₀ : Fin 4 → ℤ)
+    (F : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (n_γ : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℤ) (adm : Finset ℕ)
+    (hmem : ∀ γ ∈ F, n_γ γ ∈ gasketCurvatures v₀)
+    (Q₀ : ℕ) (hQ₀ : 2 ≤ Q₀)
+    (G₀ : ℕ → Type*) [∀ q, Fintype (G₀ q)] [∀ q, DecidableEq (G₀ q)]
+    (coset : ∀ q, Matrix.SpecialLinearGroup (Fin 2) ℂ → G₀ q)
+    (phase : ∀ q, G₀ q → ℤ) (idx : ℕ → ℕ)
+    (hphase_mod : ∀ n ∈ adm, ∀ q, 1 ≤ q → q < Q₀ → ∀ γ ∈ F,
+      n_γ γ - (n : ℤ) ≡ phase q (coset q γ) [ZMOD q])
+    (hG₀_card : ∀ q, 1 ≤ q → q < Q₀ → Fintype.card (G₀ q) ≤ q ^ 2)
+    (N K₀ R δ Θ₀ Θ₁ C_main C_err C_mix Δ_val c_S C_val : ℝ)
+    (C_K κ c₂ ε_S C_lo C_mid C_hi' η_lo η_mid η_hi : ℝ)
+    (hN : 1 ≤ N) (hK₀ : 0 < K₀) (hdisj : 2 * K₀ * (Q₀ : ℝ) ^ 2 ≤ N)
+    (hδ1 : 1 ≤ δ) (hC_main : 0 < C_main) (hC_mix : 0 ≤ C_mix) (hΔ : 0 ≤ Δ_val)
+    (hc_S : 0 < c_S) (hC_val : 0 < C_val)
+    (hC_K : 0 < C_K) (hK₀_le : K₀ ≤ C_K * N ^ κ)
+    (hc₂ : 0 < c₂) (hc_S_lb : c₂ * N ^ (-ε_S) ≤ c_S)
+    (hC_lo : 0 ≤ C_lo) (hC_mid : 0 ≤ C_mid) (hC_hi' : 0 ≤ C_hi')
+    (hidx : ∀ q, 1 ≤ q → q < Q₀ → 1 ≤ (idx q : ℝ))
+    (hF_ball : ∀ γ ∈ F, h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ R)
+    (hval_le : ∀ n ∈ adm, ∀ γ ∈ F, |((n_γ γ - (n : ℤ) : ℤ) : ℝ)| ≤ C_val * sl2NormSq γ)
+    (hN_large : 5 * K₀ * C_val ≤ N)
+    (hcount_1 : ∀ r : ℝ, 0 ≤ r →
+      |((F.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (herr_dom : let R_arch := Real.log (N / (5 * K₀ * C_val))
+      2 * C_err * Real.exp (Θ₀ * R_arch) ≤ C_main * Real.exp (δ * R_arch))
+    (M : ℕ) (hM : 1 ≤ M) (r : ℕ → ℝ) (val_shell : ℕ → ℝ → ℝ)
+    (hr0 : r 0 = 0) (hrM : r M = R) (hrmono : ∀ k < M, r k ≤ r (k + 1))
+    (hval_shell : ∀ n ∈ adm, ∀ k < M, ∀ g ∈ F,
+      r k ≤ h3Dist (h3Act g h3Basepoint) h3Basepoint →
+      h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r (k + 1) →
+      |((n_γ g - (n : ℤ) : ℤ) : ℝ) - val_shell k (n : ℝ)| ≤ Δ_val)
+    (hequidist : ∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q, ∀ t : ℝ, 0 ≤ t → t ≤ R →
+      |(((F.filter (fun γ ↦ coset q γ = γ₀)).filter
+          (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ t)).card : ℝ) -
+        (1 / (idx q : ℝ)) * ((F.filter
+          (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ t)).card : ℝ)| ≤
+        C_mix * (Real.exp R) ^ Θ₁)
+    (hS_re : c_S ≤ (singularSeriesTrunc Q₀ G₀ phase idx).re)
+    (herr : ∀ n ∈ adm,
+      let E_coset : ℝ :=
+        2 * (2 * Real.pi * (K₀ / N) * Δ_val) * (F.card : ℝ) +
+          2 * (M : ℝ) * C_mix * (Real.exp R) ^ Θ₁
+      (Q₀ : ℝ) ^ 4 * (K₀ / N * E_coset) ≤
+        (1 / 2 : ℝ) * c_S *
+          archimedeanWeight F (fun γ ↦ ((n_γ γ - (n : ℤ) : ℤ) : ℝ)) N K₀)
+    (E_lo E_mid E_hi : ℝ → ℂ)
+    (hInt_lo : IntervalIntegrable (fun θ ↦ ‖E_lo θ‖ ^ 2) MeasureTheory.volume 0 1)
+    (hInt_mid : IntervalIntegrable (fun θ ↦ ‖E_mid θ‖ ^ 2) MeasureTheory.volume 0 1)
+    (hInt_hi : IntervalIntegrable (fun θ ↦ ‖E_hi θ‖ ^ 2) MeasureTheory.volume 0 1)
+    (hdom : ∀ θ ∈ Set.Icc (0 : ℝ) 1,
+      ‖(1 - fareySpike Q₀ N K₀ θ) *
+        (∑ γ ∈ F, Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * (n_γ γ : ℂ)))‖ ≤
+        ‖E_lo θ‖ + ‖E_mid θ‖ + ‖E_hi θ‖)
+    (hI_lo : ∫ θ in (0 : ℝ)..1, ‖E_lo θ‖ ^ 2 ≤ C_lo * N ^ (2 * δ - 1 - η_lo))
+    (hI_mid : ∫ θ in (0 : ℝ)..1, ‖E_mid θ‖ ^ 2 ≤ C_mid * N ^ (2 * δ - 1 - η_mid))
+    (hI_hi : ∫ θ in (0 : ℝ)..1, ‖E_hi θ‖ ^ 2 ≤ C_hi' * N ^ (2 * δ - 1 - η_hi)) :
+    let c_maj : ℝ := (1 / 10 : ℝ) * c₂ * C_main * (5 * C_val) ^ (-δ) * C_K ^ (1 - δ)
+    let ε_maj : ℝ := ε_S + (δ - 1) * κ
+    let η : ℝ := min η_lo (min η_mid η_hi) - 2 * ε_maj
+    open scoped Classical in
+    ((adm.filter (fun n : ℕ ↦ (n : ℤ) ∉ gasketCurvatures v₀)).card : ℝ) ≤
+      (3 * (C_lo + C_mid + C_hi') / c_maj ^ 2) * N ^ (1 - η) := by
+  intro c_maj ε_maj η
+  have hN_pos : 0 < N := lt_of_lt_of_le zero_lt_one hN
+  let I_lo := ∫ θ in (0 : ℝ)..1, ‖E_lo θ‖ ^ 2
+  let I_mid := ∫ θ in (0 : ℝ)..1, ‖E_mid θ‖ ^ 2
+  let I_hi := ∫ θ in (0 : ℝ)..1, ‖E_hi θ‖ ^ 2
+  let B_E := 3 * (I_lo + I_mid + I_hi)
+  have hgasket := gasket_exceptional_set_of_equidist v₀ F n_γ adm hmem Q₀ hQ₀ G₀ coset phase idx
+    hphase_mod hG₀_card N K₀ R δ Θ₀ Θ₁ C_main C_err C_mix Δ_val c_S C_val B_E
+    hN_pos hK₀ hdisj hC_main hC_mix hΔ hc_S hC_val hidx hF_ball hval_le hN_large
+    hcount_1 herr_dom M hM r val_shell hr0 hrM hrmono hval_shell hequidist hS_re herr
+    E_lo E_mid E_hi hInt_lo hInt_mid hInt_hi hdom le_rfl
+  let c_arch : ℝ := (1 / 2) * C_main * (5 * C_val) ^ (-δ) * K₀ ^ (1 - δ)
+  let L_min : ℝ := (1 / 5 : ℝ) * c_S * c_arch * N ^ (δ - 1)
+  have hK₀_rpow : (C_K * N ^ κ) ^ (1 - δ) ≤ K₀ ^ (1 - δ) :=
+    Real.rpow_le_rpow_of_nonpos hK₀ hK₀_le (sub_nonpos.mpr hδ1)
+  have hK₀_expand : (C_K * N ^ κ) ^ (1 - δ) = C_K ^ (1 - δ) * N ^ (-((δ - 1) * κ)) := by
+    rw [Real.mul_rpow hC_K.le (Real.rpow_nonneg hN_pos.le _), ← Real.rpow_mul hN_pos.le]
+    congr 2
+    ring
+  have hc_maj_pos : 0 < c_maj := by
+    dsimp only [c_maj]
+    positivity
+  have hL_min_lb : c_maj * N ^ (δ - 1 - ε_maj) ≤ L_min := by
+    have hK₀_lb : C_K ^ (1 - δ) * N ^ (-((δ - 1) * κ)) ≤ K₀ ^ (1 - δ) :=
+      hK₀_expand ▸ hK₀_rpow
+    have hcoeff_nn : 0 ≤ (1 / 10 : ℝ) * C_main * (5 * C_val) ^ (-δ) * N ^ (δ - 1) := by positivity
+    calc c_maj * N ^ (δ - 1 - ε_maj)
+        = ((1 / 10 : ℝ) * C_main * (5 * C_val) ^ (-δ) * N ^ (δ - 1)) *
+            (c₂ * N ^ (-ε_S)) * (C_K ^ (1 - δ) * N ^ (-((δ - 1) * κ))) := by
+          dsimp only [c_maj, ε_maj]
+          have hpow : N ^ (δ - 1 - (ε_S + (δ - 1) * κ)) =
+              N ^ (δ - 1) * N ^ (-ε_S) * N ^ (-((δ - 1) * κ)) := by
+            rw [← Real.rpow_add hN_pos, ← Real.rpow_add hN_pos]
+            congr 1
+            ring
+          rw [hpow]
+          ring
+      _ ≤ ((1 / 10 : ℝ) * C_main * (5 * C_val) ^ (-δ) * N ^ (δ - 1)) *
+            c_S * K₀ ^ (1 - δ) := by
+          gcongr
+      _ = L_min := by
+          dsimp only [L_min, c_arch]
+          ring
+  have hps := minorArc_three_regime_power_saving N δ C_lo C_mid C_hi' c_maj
+    η_lo η_mid η_hi ε_maj L_min I_lo I_mid I_hi hN hC_lo hC_mid hC_hi' hc_maj_pos
+    hI_lo hI_mid hI_hi hL_min_lb
+  exact hgasket.trans hps
+
 end Papers.arxiv_1205_4416
