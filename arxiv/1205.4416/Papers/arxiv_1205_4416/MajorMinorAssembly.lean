@@ -864,4 +864,132 @@ theorem fareySpike_all_represented_of_energy_lt (Q₀ : ℕ) (N K₀ L_min B_E :
   rw [hcard0] at hmem
   exact Finset.notMem_empty n hmem
 
+/-- Orthogonality of characters on $[0, 1]$: for $k \in \mathbb{Z}$,
+$\int_0^1 \exp(2\pi i k \theta)\,d\theta = [k = 0]$. -/
+private lemma integral_exp_two_pi_I_int (k : ℤ) :
+    ∫ θ in (0 : ℝ)..1, Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (θ : ℂ)) =
+      if k = 0 then 1 else 0 := by
+  split_ifs with hk
+  · subst hk
+    simp
+  · have hc : 2 * Real.pi * Complex.I * (k : ℂ) ≠ 0 := by
+      refine mul_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero ?_) Complex.I_ne_zero) ?_
+      · exact_mod_cast Real.pi_ne_zero
+      · exact_mod_cast hk
+    have hderiv : ∀ θ ∈ Set.uIcc (0 : ℝ) 1,
+        HasDerivAt (fun t : ℝ ↦
+          Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (t : ℂ)) /
+            (2 * Real.pi * Complex.I * (k : ℂ)))
+          (Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (θ : ℂ))) θ := by
+      intro θ _
+      have h1 : HasDerivAt (fun t : ℝ ↦ 2 * Real.pi * Complex.I * (k : ℂ) * (t : ℂ))
+          (2 * Real.pi * Complex.I * (k : ℂ)) θ := by
+        simpa using (Complex.ofRealCLM.hasDerivAt).const_mul (2 * Real.pi * Complex.I * (k : ℂ))
+      have h2 := (Complex.hasDerivAt_exp _).comp θ h1
+      exact (h2.div_const (2 * Real.pi * Complex.I * (k : ℂ))).congr_deriv (by field_simp [hc])
+    have hcont : IntervalIntegrable
+        (fun θ : ℝ ↦ Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (θ : ℂ)))
+        MeasureTheory.volume 0 1 := by
+      exact (by fun_prop : Continuous fun θ : ℝ ↦
+        Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (θ : ℂ))).intervalIntegrable 0 1
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hcont]
+    have h1 : Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (1 : ℂ)) = 1 := by
+      rw [mul_one, mul_comm (2 * Real.pi * Complex.I) (k : ℂ)]
+      exact Complex.exp_int_mul_two_pi_mul_I k
+    rw [Complex.ofReal_one, Complex.ofReal_zero, h1]
+    simp
+
+/-- Exact representation count: the $n$-th Fourier coefficient of
+$\widehat{R}(\theta) = \sum_{\gamma \in F} e(\theta \cdot n_\gamma(\gamma))$ equals
+$\#\{\gamma \in F : n_\gamma(\gamma) = n\}$. -/
+theorem fourierCoeffUnit_expSum_eq_card {α : Type*} (F : Finset α)
+    (n_γ : α → ℤ) (n : ℤ) :
+    fourierCoeffUnit
+        (fun θ ↦ ∑ γ ∈ F, Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * (n_γ γ : ℂ))) n =
+      ((F.filter (fun γ ↦ n_γ γ = n)).card : ℂ) := by
+  dsimp only [fourierCoeffUnit]
+  classical
+  have hrew :
+      (fun θ : ℝ ↦
+          (∑ γ ∈ F, Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * (n_γ γ : ℂ))) *
+            Complex.exp (-2 * Real.pi * Complex.I * (n : ℂ) * (θ : ℂ))) =
+        (fun θ : ℝ ↦ ∑ γ ∈ F,
+          Complex.exp (2 * Real.pi * Complex.I * ((n_γ γ - n : ℤ) : ℂ) * (θ : ℂ))) := by
+    ext θ
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun γ _ ↦ ?_
+    rw [← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+  rw [hrew]
+  have hint_sum : ∀ S : Finset α,
+      ∫ θ in (0 : ℝ)..1, ∑ γ ∈ S,
+          Complex.exp (2 * Real.pi * Complex.I * ((n_γ γ - n : ℤ) : ℂ) * (θ : ℂ)) =
+        ∑ γ ∈ S, ∫ θ in (0 : ℝ)..1,
+          Complex.exp (2 * Real.pi * Complex.I * ((n_γ γ - n : ℤ) : ℂ) * (θ : ℂ)) := by
+    intro S
+    induction S using Finset.induction_on with
+    | empty => simp
+    | @insert γ S hγ ih =>
+      simp_rw [Finset.sum_insert hγ]
+      have h1 : IntervalIntegrable
+          (fun θ : ℝ ↦ Complex.exp
+            (2 * Real.pi * Complex.I * ((n_γ γ - n : ℤ) : ℂ) * (θ : ℂ)))
+          MeasureTheory.volume 0 1 :=
+        (by fun_prop : Continuous fun θ : ℝ ↦ Complex.exp
+          (2 * Real.pi * Complex.I * ((n_γ γ - n : ℤ) : ℂ) * (θ : ℂ))).intervalIntegrable
+          0 1
+      have h2 : IntervalIntegrable
+          (fun θ : ℝ ↦ ∑ γ' ∈ S,
+            Complex.exp (2 * Real.pi * Complex.I * ((n_γ γ' - n : ℤ) : ℂ) * (θ : ℂ)))
+          MeasureTheory.volume 0 1 :=
+        (by fun_prop : Continuous fun θ : ℝ ↦ ∑ γ' ∈ S, Complex.exp
+          (2 * Real.pi * Complex.I * ((n_γ γ' - n : ℤ) : ℂ) * (θ : ℂ))).intervalIntegrable
+          0 1
+      rw [intervalIntegral.integral_add h1 h2, ih]
+  rw [hint_sum]
+  simp_rw [integral_exp_two_pi_I_int, sub_eq_zero, Finset.sum_boole]
+
+/-- **Orbit Representation from Farey-Spike Minor-Arc Energy Bound**:
+for $\widehat{R}(\theta) = \sum_{\gamma \in F} e(\theta \cdot n_\gamma(\gamma))$, if the
+major-arc lower bound $L_{\min} \le (\mathcal{M}_n)^+$ holds on `adm` and the three-regime
+minor-arc $L^2$ energy satisfies $B_E < L_{\min}^2$, then every $n \in \mathrm{adm}$ is
+represented by some $\gamma \in F$ ($n_\gamma(\gamma) = n$). -/
+theorem fareySpike_exists_orbit_rep_of_energy_lt {α : Type*} (F : Finset α)
+    (n_γ : α → ℤ) (Q₀ : ℕ) (N K₀ L_min B_E : ℝ)
+    (hL_min : 0 < L_min) (hBE_lt : B_E < L_min ^ 2)
+    (E_lo E_mid E_hi : ℝ → ℂ) (adm : Finset ℕ)
+    (hInt_lo : IntervalIntegrable (fun θ ↦ ‖E_lo θ‖ ^ 2) MeasureTheory.volume 0 1)
+    (hInt_mid : IntervalIntegrable (fun θ ↦ ‖E_mid θ‖ ^ 2) MeasureTheory.volume 0 1)
+    (hInt_hi : IntervalIntegrable (fun θ ↦ ‖E_hi θ‖ ^ 2) MeasureTheory.volume 0 1)
+    (hdom : ∀ θ ∈ Set.Icc (0 : ℝ) 1,
+      ‖(1 - fareySpike Q₀ N K₀ θ) *
+        (∑ γ ∈ F, Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * (n_γ γ : ℂ)))‖ ≤
+        ‖E_lo θ‖ + ‖E_mid θ‖ + ‖E_hi θ‖)
+    (hM_lb : ∀ n ∈ adm,
+      L_min ≤ (majorArcTerm (fareySpike Q₀ N K₀)
+        (fun θ ↦ ∑ γ ∈ F, Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * (n_γ γ : ℂ)))
+        (n : ℤ)).re)
+    (hE_ub : 3 * ((∫ θ in (0 : ℝ)..1, ‖E_lo θ‖ ^ 2) +
+        (∫ θ in (0 : ℝ)..1, ‖E_mid θ‖ ^ 2) +
+        (∫ θ in (0 : ℝ)..1, ‖E_hi θ‖ ^ 2)) ≤ B_E) :
+    ∀ n ∈ adm, ∃ γ ∈ F, n_γ γ = (n : ℤ) := by
+  let Rhat : ℝ → ℂ := fun θ ↦
+    ∑ γ ∈ F, Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * (n_γ γ : ℂ))
+  have hRhat : Continuous Rhat := by
+    dsimp only [Rhat]
+    fun_prop
+  have hpos := fareySpike_all_represented_of_energy_lt Q₀ N K₀ L_min B_E hL_min hBE_lt
+    Rhat E_lo E_mid E_hi hRhat adm hInt_lo hInt_mid hInt_hi hdom hM_lb hE_ub
+  intro n hn
+  have hre_pos := hpos n hn
+  have hcoeff := fourierCoeffUnit_expSum_eq_card F n_γ (n : ℤ)
+  change (fourierCoeffUnit Rhat (n : ℤ)).re > 0 at hre_pos
+  rw [hcoeff, Complex.natCast_re] at hre_pos
+  have hcard_pos : 0 < (F.filter (fun γ ↦ n_γ γ = (n : ℤ))).card := by
+    exact_mod_cast hre_pos
+  rcases Finset.card_pos.mp hcard_pos with ⟨γ, hγ⟩
+  exact ⟨γ, (Finset.mem_filter.mp hγ).1, (Finset.mem_filter.mp hγ).2⟩
+
 end Papers.arxiv_1205_4416
