@@ -8,6 +8,7 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 module
 
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 public import Papers.arxiv_1205_4416.DescartesAndApollonian
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -173,5 +174,180 @@ theorem sl2IntBall_finite (R : ℝ) :
 theorem mem_sl2IntBall (R : ℝ) (g : Matrix.SpecialLinearGroup (Fin 2) ℤ) :
     g ∈ sl2IntBall R ↔ h3Dist (h3Act (sl2IntToComplex g) h3Basepoint) h3Basepoint ≤ R := by
   simp [sl2IntBall]
+
+/-- The congruence subgroup $\Gamma^0(2) \le \mathrm{SL}_2(\mathbb{Z})$ consisting of matrices
+with even upper-right entry `2 ∣ g.1 0 1`. -/
+@[expose] def gamma0Two : Subgroup (Matrix.SpecialLinearGroup (Fin 2) ℤ) where
+  carrier := {g | 2 ∣ g.1 0 1}
+  mul_mem' := by
+    intro a b ha hb
+    change 2 ∣ (a.1 * b.1) 0 1
+    simp only [Matrix.mul_apply, Fin.sum_univ_two]
+    exact dvd_add (dvd_mul_of_dvd_right hb _) (dvd_mul_of_dvd_left ha _)
+  one_mem' := by
+    change 2 ∣ (1 : Matrix (Fin 2) (Fin 2) ℤ) 0 1
+    simp
+  inv_mem' := by
+    intro a ha
+    change 2 ∣ a⁻¹.1 0 1
+    have hinv : a⁻¹.1 0 1 = -(a.1 0 1) := by
+      change (a.1).adjugate 0 1 = -(a.1 0 1)
+      rw [Matrix.adjugate_fin_two]
+      simp
+    rw [hinv]
+    exact dvd_neg.mpr ha
+
+/-- Finite hyperbolic ball of radius `R` inside $\Gamma^0(2) \le \mathrm{SL}_2(\mathbb{Z})$. -/
+@[expose] noncomputable def gamma0TwoBall (R : ℝ) :
+    Finset (Matrix.SpecialLinearGroup (Fin 2) ℤ) :=
+  (sl2IntBall R).filter (fun g ↦ 2 ∣ g.1 0 1)
+
+theorem mem_gamma0TwoBall (R : ℝ) (g : Matrix.SpecialLinearGroup (Fin 2) ℤ) :
+    g ∈ gamma0TwoBall R ↔
+      h3Dist (h3Act (sl2IntToComplex g) h3Basepoint) h3Basepoint ≤ R ∧ 2 ∣ g.1 0 1 := by
+  simp [gamma0TwoBall, mem_sl2IntBall]
+
+/-- Canonical ring homomorphism `ℤ[i] →+* ℂ` sending `⟨a, b⟩ ↦ a + b * I`. -/
+@[expose] noncomputable def gaussianToComplex : GaussianInt →+* ℂ :=
+  Zsqrtd.lift ⟨Complex.I, by simp⟩
+
+theorem gaussianToComplex_apply (z : GaussianInt) :
+    gaussianToComplex z = (z.re : ℂ) + (z.im : ℂ) * Complex.I := by
+  rcases z with ⟨a, b⟩
+  simp [gaussianToComplex]
+
+theorem gaussianToComplex_injective : Function.Injective gaussianToComplex := by
+  intro z₁ z₂ h
+  rw [gaussianToComplex_apply, gaussianToComplex_apply] at h
+  have hre := congr_arg Complex.re h
+  have him := congr_arg Complex.im h
+  simp only [Complex.add_re, Complex.intCast_re, Complex.mul_re, Complex.I_re, Complex.I_im,
+    Complex.intCast_im, mul_zero, mul_one, sub_zero, add_zero, Complex.add_im,
+    Complex.mul_im, zero_add] at hre him
+  ext
+  · exact Int.cast_injective hre
+  · exact Int.cast_injective him
+
+/-- Canonical group homomorphism `SL₂(ℤ[i]) →* SL₂(ℂ)` induced by `gaussianToComplex`. -/
+@[expose] noncomputable def sl2GaussianToComplex :
+    Matrix.SpecialLinearGroup (Fin 2) GaussianInt →* Matrix.SpecialLinearGroup (Fin 2) ℂ :=
+  Matrix.SpecialLinearGroup.map gaussianToComplex
+
+theorem sl2GaussianToComplex_injective : Function.Injective sl2GaussianToComplex := by
+  intro g₁ g₂ h
+  apply Subtype.ext
+  apply Matrix.ext
+  intro i j
+  have hij : gaussianToComplex (g₁.1 i j) = gaussianToComplex (g₂.1 i j) := by
+    have := congr_arg (fun x : Matrix.SpecialLinearGroup (Fin 2) ℂ ↦ x.1 i j) h
+    simpa [sl2GaussianToComplex, Matrix.SpecialLinearGroup.map] using this
+  exact gaussianToComplex_injective hij
+
+theorem sl2NormSq_sl2GaussianToComplex (g : Matrix.SpecialLinearGroup (Fin 2) GaussianInt) :
+    sl2NormSq (sl2GaussianToComplex g) =
+      ((g.1 0 0).re : ℝ) ^ 2 + ((g.1 0 0).im : ℝ) ^ 2 +
+      ((g.1 0 1).re : ℝ) ^ 2 + ((g.1 0 1).im : ℝ) ^ 2 +
+      ((g.1 1 0).re : ℝ) ^ 2 + ((g.1 1 0).im : ℝ) ^ 2 +
+      ((g.1 1 1).re : ℝ) ^ 2 + ((g.1 1 1).im : ℝ) ^ 2 := by
+  have hns : ∀ z : GaussianInt,
+      Complex.normSq (gaussianToComplex z) = (z.re : ℝ) ^ 2 + (z.im : ℝ) ^ 2 := by
+    intro z
+    rw [gaussianToComplex_apply]
+    simp [Complex.normSq_apply, sq]
+  simp only [sl2NormSq, sl2GaussianToComplex, Matrix.SpecialLinearGroup.map, MonoidHom.coe_mk,
+    OneHom.coe_mk, Matrix.SpecialLinearGroup.coe_mk, RingHom.mapMatrix_apply, Matrix.map_apply, hns]
+  ring
+
+/-- **Discreteness of the Bianchi Group `SL₂(ℤ[i])` in $\mathbb{H}^3$**:
+the set of `g ∈ SL₂(ℤ[i])` with `h3Dist (h3Act (sl2GaussianToComplex g) h3Basepoint) h3Basepoint`
+at most `R` is finite for every `R : ℝ`. -/
+theorem sl2GaussianBall_finite (R : ℝ) :
+    {g : Matrix.SpecialLinearGroup (Fin 2) GaussianInt |
+      h3Dist (h3Act (sl2GaussianToComplex g) h3Basepoint) h3Basepoint ≤ R}.Finite := by
+  let B : ℤ := (Nat.ceil (Real.sqrt (2 * Real.exp R)) : ℤ)
+  let box : Set (Fin 2 → Fin 2 → ℤ × ℤ) :=
+    Set.pi Set.univ fun _ ↦ Set.pi Set.univ fun _ ↦ Set.Icc (-B) B ×ˢ Set.Icc (-B) B
+  have hbox_fin : box.Finite :=
+    Set.Finite.pi fun _ ↦ Set.Finite.pi fun _ ↦
+      (Set.finite_Icc (-B) B).prod (Set.finite_Icc (-B) B)
+  let toCoords : Matrix.SpecialLinearGroup (Fin 2) GaussianInt → Fin 2 → Fin 2 → ℤ × ℤ :=
+    fun g i j ↦ ((g.1 i j).re, (g.1 i j).im)
+  have hInj : Function.Injective toCoords := by
+    intro g₁ g₂ h
+    ext i j
+    · exact congr_arg Prod.fst (congr_fun (congr_fun h i) j)
+    · exact congr_arg Prod.snd (congr_fun (congr_fun h i) j)
+  refine Set.Finite.of_finite_image (f := toCoords) ?_ hInj.injOn
+  refine hbox_fin.subset ?_
+  rintro c ⟨g, hg, rfl⟩
+  intro i _ j _
+  have hnorm := sl2NormSq_le_of_h3Dist_basepoint_le (sl2GaussianToComplex g) hg
+  rw [sl2NormSq_sl2GaussianToComplex] at hnorm
+  have hsq_re : ((g.1 i j).re : ℝ) ^ 2 ≤ 2 * Real.exp R := by
+    fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one] <;>
+      nlinarith [sq_nonneg ((g.1 0 0).re : ℝ), sq_nonneg ((g.1 0 0).im : ℝ),
+        sq_nonneg ((g.1 0 1).re : ℝ), sq_nonneg ((g.1 0 1).im : ℝ),
+        sq_nonneg ((g.1 1 0).re : ℝ), sq_nonneg ((g.1 1 0).im : ℝ),
+        sq_nonneg ((g.1 1 1).re : ℝ), sq_nonneg ((g.1 1 1).im : ℝ)]
+  have hsq_im : ((g.1 i j).im : ℝ) ^ 2 ≤ 2 * Real.exp R := by
+    fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one] <;>
+      nlinarith [sq_nonneg ((g.1 0 0).re : ℝ), sq_nonneg ((g.1 0 0).im : ℝ),
+        sq_nonneg ((g.1 0 1).re : ℝ), sq_nonneg ((g.1 0 1).im : ℝ),
+        sq_nonneg ((g.1 1 0).re : ℝ), sq_nonneg ((g.1 1 0).im : ℝ),
+        sq_nonneg ((g.1 1 1).re : ℝ), sq_nonneg ((g.1 1 1).im : ℝ)]
+  have hB : Real.sqrt (2 * Real.exp R) ≤ (B : ℝ) := by
+    exact_mod_cast Nat.le_ceil (Real.sqrt (2 * Real.exp R))
+  have hre_le : |((g.1 i j).re : ℝ)| ≤ (B : ℝ) := by
+    rw [← Real.sqrt_sq_eq_abs]
+    exact (Real.sqrt_le_sqrt hsq_re).trans hB
+  have him_le : |((g.1 i j).im : ℝ)| ≤ (B : ℝ) := by
+    rw [← Real.sqrt_sq_eq_abs]
+    exact (Real.sqrt_le_sqrt hsq_im).trans hB
+  have hre_pair := abs_le.mp hre_le
+  have him_pair := abs_le.mp him_le
+  exact ⟨⟨by exact_mod_cast hre_pair.1, by exact_mod_cast hre_pair.2⟩,
+    ⟨by exact_mod_cast him_pair.1, by exact_mod_cast him_pair.2⟩⟩
+
+/-- Explicit finite set of all Bianchi lattice points `SL₂(ℤ[i])` in the hyperbolic ball `B_R`. -/
+@[expose] noncomputable def sl2GaussianBall (R : ℝ) :
+    Finset (Matrix.SpecialLinearGroup (Fin 2) GaussianInt) :=
+  (sl2GaussianBall_finite R).toFinset
+
+theorem mem_sl2GaussianBall (R : ℝ) (g : Matrix.SpecialLinearGroup (Fin 2) GaussianInt) :
+    g ∈ sl2GaussianBall R ↔
+      h3Dist (h3Act (sl2GaussianToComplex g) h3Basepoint) h3Basepoint ≤ R := by
+  simp [sl2GaussianBall]
+
+/-- Varjú's three Apollonian spin-cover generators
+$\gamma_1, \gamma_2, \gamma_3 \in \mathrm{SL}_2(\mathbb{Z}[i])$. -/
+@[expose] def apollonianSpinGen1 : Matrix.SpecialLinearGroup (Fin 2) GaussianInt :=
+  ⟨!![1, 4; 0, 1], by simp [Matrix.det_fin_two]⟩
+
+@[expose] def apollonianSpinGen2 : Matrix.SpecialLinearGroup (Fin 2) GaussianInt :=
+  ⟨!![1, 0; 1, 1], by simp [Matrix.det_fin_two]⟩
+
+@[expose] def apollonianSpinGen3 : Matrix.SpecialLinearGroup (Fin 2) GaussianInt :=
+  ⟨!![⟨1, 2⟩, 4; 1, ⟨1, -2⟩], by
+    simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val', Matrix.cons_val_fin_one]
+    decide⟩
+
+/-- The Apollonian spin subgroup
+$\tilde\Gamma = \langle \gamma_1, \gamma_2, \gamma_3 \rangle \le \mathrm{SL}_2(\mathbb{Z}[i])$. -/
+@[expose] def apollonianSpinGroup : Subgroup (Matrix.SpecialLinearGroup (Fin 2) GaussianInt) :=
+  Subgroup.closure {apollonianSpinGen1, apollonianSpinGen2, apollonianSpinGen3}
+
+/-- Explicit finite hyperbolic ball $\tilde\Gamma \cap B_R$ for the Apollonian spin group. -/
+@[expose] noncomputable def apollonianSpinBall (R : ℝ) :
+    Finset (Matrix.SpecialLinearGroup (Fin 2) GaussianInt) :=
+  open scoped Classical in
+  (sl2GaussianBall R).filter (· ∈ apollonianSpinGroup)
+
+theorem mem_apollonianSpinBall (R : ℝ) (g : Matrix.SpecialLinearGroup (Fin 2) GaussianInt) :
+    g ∈ apollonianSpinBall R ↔
+      h3Dist (h3Act (sl2GaussianToComplex g) h3Basepoint) h3Basepoint ≤ R ∧
+        g ∈ apollonianSpinGroup := by
+  open scoped Classical in
+  simp [apollonianSpinBall, mem_sl2GaussianBall]
 
 end Papers.arxiv_1205_4416
