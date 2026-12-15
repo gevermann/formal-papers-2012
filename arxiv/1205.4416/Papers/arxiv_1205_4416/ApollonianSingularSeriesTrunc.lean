@@ -236,24 +236,23 @@ $$\left\|\sum_{\substack{1 \le q < Q_0 \\ \gcd(q, 6) = 1}} \lambda(q) -
   \le C_{\mathrm{tail}} \cdot \frac{n^\varepsilon}{\sqrt{Q_0}}.$$ -/
 theorem apollonian_singularSeries_coprime_six_tail_bound (ε : ℝ) (hε : 0 < ε) :
     ∃ C_tail : ℝ, 0 < C_tail ∧
-      ∀ (n Q₀ : ℕ) (v₀ : Fin 4 → ℤ) (i : Fin 4) (inst : ∀ q, Fintype (varjuGammaBar q)),
+      ∀ (n Q₀ : ℕ) (v₀ : Fin 4 → ℤ) (i : Fin 4),
         1 ≤ n → 1 ≤ Q₀ →
         descartesForm v₀ = 0 →
         (∀ p, Nat.Prime p → 5 ≤ p → p < Q₀ → ∃ j : Fin 4, ¬ (p : ℤ) ∣ v₀ j) →
         let P := (Finset.Ico 5 Q₀).filter Nat.Prime
         ‖(∑ q ∈ (Finset.Ico 1 Q₀).filter (fun q ↦ Nat.Coprime q 6),
-            @apollonianLocalDensity v₀ i (n : ℤ) q (inst q)) -
-          ∏ p ∈ P, (1 + @apollonianLocalDensity v₀ i (n : ℤ) p (inst p))‖ ≤
+            apollonianLocalDensity0 v₀ i (n : ℤ) q) -
+          ∏ p ∈ P, (1 + apollonianLocalDensity0 v₀ i (n : ℤ) p)‖ ≤
           C_tail * (n : ℝ) ^ ε / Real.sqrt (Q₀ : ℝ) := by
   obtain ⟨C_div, hC_div_pos, hdiv⟩ := prod_one_add_inv_sqrt_le_rpow ε hε
-  refine ⟨Real.exp 4 * C_div, by positivity, fun n Q₀ v₀ i inst hn hQ₀ hdesc hprim ↦ ?_⟩
+  refine ⟨Real.exp 4 * C_div, by positivity, fun n Q₀ v₀ i hn hQ₀ hdesc hprim ↦ ?_⟩
   intro P
-  let _ : ∀ q, Fintype (varjuGammaBar q) := inst
   have hP_prop : ∀ p ∈ P, Nat.Prime p ∧ 5 ≤ p := fun p hp ↦
     ⟨(Finset.mem_filter.mp hp).2, (Finset.mem_Ico.mp (Finset.mem_filter.mp hp).1).1⟩
   have hP_lt : ∀ p ∈ P, p < Q₀ := fun p hp ↦ (Finset.mem_Ico.mp (Finset.mem_filter.mp hp).1).2
   -- Expand Euler product as sum over subsets S ⊆ P
-  rw [apollonian_squarefree_euler_product_eq v₀ i (n : ℤ) inst P hP_prop]
+  rw [apollonian_squarefree_euler_product_eq v₀ i (n : ℤ) P hP_prop]
   -- Split powerset P into S_lt (∏ S < Q₀) and S_ge (Q₀ ≤ ∏ S)
   let S_lt := P.powerset.filter (fun S ↦ ∏ p ∈ S, p < Q₀)
   let S_ge := P.powerset.filter (fun S ↦ ¬ ∏ p ∈ S, p < Q₀)
@@ -265,18 +264,18 @@ theorem apollonian_singularSeries_coprime_six_tail_bound (ε : ℝ) (hε : 0 < �
   -- Bijection between S_lt and squarefree q ∈ [1, Q₀) coprime to 6
   have hsum_eq :
       ∑ q ∈ (Finset.Ico 1 Q₀).filter (fun q ↦ Nat.Coprime q 6),
-        apollonianLocalDensity v₀ i (n : ℤ) q =
-      ∑ S ∈ S_lt, apollonianLocalDensity v₀ i (n : ℤ) (∏ p ∈ S, p) := by
+        apollonianLocalDensity0 v₀ i (n : ℤ) q =
+      ∑ S ∈ S_lt, apollonianLocalDensity0 v₀ i (n : ℤ) (∏ p ∈ S, p) := by
     let Q_all := (Finset.Ico 1 Q₀).filter (fun q ↦ Nat.Coprime q 6)
     let Q_sqf := Q_all.filter Squarefree
-    have hdrop_nsq : ∑ q ∈ Q_all, apollonianLocalDensity v₀ i (n : ℤ) q =
-        ∑ q ∈ Q_sqf, apollonianLocalDensity v₀ i (n : ℤ) q := by
+    have hdrop_nsq : ∑ q ∈ Q_all, apollonianLocalDensity0 v₀ i (n : ℤ) q =
+        ∑ q ∈ Q_sqf, apollonianLocalDensity0 v₀ i (n : ℤ) q := by
       symm
       refine Finset.sum_subset (Finset.filter_subset _ _) fun q hq hnsq ↦ ?_
       have hq_mem := Finset.mem_filter.mp hq
       have hq_ico := Finset.mem_Ico.mp hq_mem.1
       have hnsq' : ¬ Squarefree q := fun hs ↦ hnsq (Finset.mem_filter.mpr ⟨hq, hs⟩)
-      refine apollonianLocalDensity_eq_zero_of_not_squarefree hq_ico.1 hq_mem.2 hnsq' inst v₀
+      refine apollonianLocalDensity_eq_zero_of_not_squarefree hq_ico.1 hq_mem.2 hnsq' v₀
         hdesc (fun p hp hp_dvd ↦ ?_) i (n : ℤ)
       have hcop_p6 : Nat.Coprime p 6 := hq_mem.2.coprime_dvd_left hp_dvd
       have hp5 : 5 ≤ p := by
@@ -366,13 +365,16 @@ theorem apollonian_singularSeries_coprime_six_tail_bound (ε : ℝ) (hε : 0 < �
   -- Now apply Rankin's trick at α = 1/2 to ∑ S ∈ S_ge, ‖λ(∏ S)‖
   have hQ₀_pos : (0 : ℝ) < Real.sqrt (Q₀ : ℝ) := Real.sqrt_pos.mpr (by exact_mod_cast hQ₀)
   have hprod_norm : ∀ S ∈ P.powerset,
-      ‖apollonianLocalDensity v₀ i (n : ℤ) (∏ p ∈ S, p)‖ =
-        ∏ p ∈ S, ‖apollonianLocalDensity v₀ i (n : ℤ) p‖ := by
+      ‖apollonianLocalDensity0 v₀ i (n : ℤ) (∏ p ∈ S, p)‖ =
+        ∏ p ∈ S, ‖apollonianLocalDensity0 v₀ i (n : ℤ) p‖ := by
     intro S hS
     induction S using Finset.induction_on with
     | empty =>
-      change ‖@apollonianLocalDensity v₀ i (n : ℤ) 1 (inst 1)‖ = 1
-      rw [apollonianLocalDensity_one v₀ i (n : ℤ) (inst 1), norm_one]
+      have : Finite (varjuGammaBar 1) := finite_varjuGammaBar_of_neZero 1
+      let : Fintype (varjuGammaBar 1) := Fintype.ofFinite _
+      simp only [Finset.prod_empty]
+      rw [apollonianLocalDensity0_eq v₀ i (n : ℤ) one_ne_zero,
+        apollonianLocalDensity_one v₀ i (n : ℤ) _, norm_one]
     | @insert a S ha ih =>
       have haP : a ∈ P := Finset.mem_powerset.mp hS (Finset.mem_insert_self a S)
       have hSsub : S ∈ P.powerset :=
@@ -397,13 +399,27 @@ theorem apollonian_singularSeries_coprime_six_tail_bound (ε : ℝ) (hε : 0 < �
           (Finset.prod_pos fun p hp ↦ (hcop6_p p (Finset.mem_powerset.mp hSsub hp)).1)
       have hS_cop6 : Nat.Coprime (∏ p ∈ S, p) 6 :=
         Nat.Coprime.prod_left fun p hp ↦ (hcop6_p p (Finset.mem_powerset.mp hSsub hp)).2
+      have ha_pos : 1 ≤ a := (hcop6_p a haP).1
+      have : NeZero a := ⟨by omega⟩
+      have : NeZero (∏ p ∈ S, p) := ⟨by omega⟩
+      have : NeZero (a * ∏ p ∈ S, p) := ⟨by have := Nat.mul_pos ha_pos hS_pos; omega⟩
+      have : Finite (varjuGammaBar a) := finite_varjuGammaBar_of_neZero a
+      have : Finite (varjuGammaBar (∏ p ∈ S, p)) := finite_varjuGammaBar_of_neZero _
+      have : Finite (varjuGammaBar (a * ∏ p ∈ S, p)) := finite_varjuGammaBar_of_neZero _
+      let : Fintype (varjuGammaBar a) := Fintype.ofFinite _
+      let : Fintype (varjuGammaBar (∏ p ∈ S, p)) := Fintype.ofFinite _
+      let : Fintype (varjuGammaBar (a * ∏ p ∈ S, p)) := Fintype.ofFinite _
       rw [Finset.prod_insert ha, Finset.prod_insert ha,
-        apollonianLocalDensity_mul_coprime_six v₀ i (n : ℤ) (hcop6_p a haP).1 hS_pos
+        apollonianLocalDensity0_eq v₀ i (n : ℤ) (by have := Nat.mul_pos ha_pos hS_pos; omega),
+        apollonianLocalDensity_mul_coprime_six v₀ i (n : ℤ) ha_pos hS_pos
           hcop_aS (hcop6_p a haP).2 hS_cop6,
-        norm_mul, ih hSsub]
+        norm_mul,
+        ← apollonianLocalDensity0_eq v₀ i (n : ℤ) (by omega : a ≠ 0),
+        ← apollonianLocalDensity0_eq v₀ i (n : ℤ) (by omega : ∏ p ∈ S, p ≠ 0),
+        ih hSsub]
   have hrankin_step : ∀ S ∈ S_ge,
-      ‖apollonianLocalDensity v₀ i (n : ℤ) (∏ p ∈ S, p)‖ ≤
-        (∏ p ∈ S, (Real.sqrt (p : ℝ) * ‖apollonianLocalDensity v₀ i (n : ℤ) p‖)) /
+      ‖apollonianLocalDensity0 v₀ i (n : ℤ) (∏ p ∈ S, p)‖ ≤
+        (∏ p ∈ S, (Real.sqrt (p : ℝ) * ‖apollonianLocalDensity0 v₀ i (n : ℤ) p‖)) /
           Real.sqrt (Q₀ : ℝ) := by
     intro S hS
     have hS_pow := (Finset.mem_filter.mp hS).1
@@ -419,31 +435,31 @@ theorem apollonian_singularSeries_coprime_six_tail_bound (ε : ℝ) (hε : 0 < �
         rw [Finset.prod_insert ha, Finset.prod_insert ha,
           Real.sqrt_mul (Nat.cast_nonneg a), ih]
     rw [hprod_norm S hS_pow, Finset.prod_mul_distrib, ← hsqrt_prod, le_div_iff₀ hQ₀_pos]
-    calc (∏ p ∈ S, ‖apollonianLocalDensity v₀ i (n : ℤ) p‖) * Real.sqrt (Q₀ : ℝ)
-        ≤ (∏ p ∈ S, ‖apollonianLocalDensity v₀ i (n : ℤ) p‖) *
+    calc (∏ p ∈ S, ‖apollonianLocalDensity0 v₀ i (n : ℤ) p‖) * Real.sqrt (Q₀ : ℝ)
+        ≤ (∏ p ∈ S, ‖apollonianLocalDensity0 v₀ i (n : ℤ) p‖) *
             Real.sqrt ((∏ p ∈ S, p : ℕ) : ℝ) :=
           mul_le_mul_of_nonneg_left hsqrt_ge (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _)
       _ = Real.sqrt ((∏ p ∈ S, p : ℕ) : ℝ) *
-            ∏ p ∈ S, ‖apollonianLocalDensity v₀ i (n : ℤ) p‖ := mul_comm _ _
+            ∏ p ∈ S, ‖apollonianLocalDensity0 v₀ i (n : ℤ) p‖ := mul_comm _ _
   have hsum_rankin :
-      ‖∑ S ∈ S_ge, apollonianLocalDensity v₀ i (n : ℤ) (∏ p ∈ S, p)‖ ≤
-        (∏ p ∈ P, (1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity v₀ i (n : ℤ) p‖)) /
+      ‖∑ S ∈ S_ge, apollonianLocalDensity0 v₀ i (n : ℤ) (∏ p ∈ S, p)‖ ≤
+        (∏ p ∈ P, (1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity0 v₀ i (n : ℤ) p‖)) /
           Real.sqrt (Q₀ : ℝ) := by
-    calc ‖∑ S ∈ S_ge, apollonianLocalDensity v₀ i (n : ℤ) (∏ p ∈ S, p)‖
-        ≤ ∑ S ∈ S_ge, ‖apollonianLocalDensity v₀ i (n : ℤ) (∏ p ∈ S, p)‖ := norm_sum_le _ _
+    calc ‖∑ S ∈ S_ge, apollonianLocalDensity0 v₀ i (n : ℤ) (∏ p ∈ S, p)‖
+        ≤ ∑ S ∈ S_ge, ‖apollonianLocalDensity0 v₀ i (n : ℤ) (∏ p ∈ S, p)‖ := norm_sum_le _ _
       _ ≤ ∑ S ∈ S_ge,
-            (∏ p ∈ S, (Real.sqrt (p : ℝ) * ‖apollonianLocalDensity v₀ i (n : ℤ) p‖)) /
+            (∏ p ∈ S, (Real.sqrt (p : ℝ) * ‖apollonianLocalDensity0 v₀ i (n : ℤ) p‖)) /
               Real.sqrt (Q₀ : ℝ) := Finset.sum_le_sum hrankin_step
       _ = (∑ S ∈ S_ge,
-            ∏ p ∈ S, (Real.sqrt (p : ℝ) * ‖apollonianLocalDensity v₀ i (n : ℤ) p‖)) /
+            ∏ p ∈ S, (Real.sqrt (p : ℝ) * ‖apollonianLocalDensity0 v₀ i (n : ℤ) p‖)) /
             Real.sqrt (Q₀ : ℝ) := (Finset.sum_div _ _ _).symm
       _ ≤ (∑ S ∈ P.powerset,
-            ∏ p ∈ S, (Real.sqrt (p : ℝ) * ‖apollonianLocalDensity v₀ i (n : ℤ) p‖)) /
+            ∏ p ∈ S, (Real.sqrt (p : ℝ) * ‖apollonianLocalDensity0 v₀ i (n : ℤ) p‖)) /
             Real.sqrt (Q₀ : ℝ) := by
           refine div_le_div_of_nonneg_right ?_ hQ₀_pos.le
           exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
             (fun _ _ _ ↦ Finset.prod_nonneg fun _ _ ↦ by positivity)
-      _ = (∏ p ∈ P, (1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity v₀ i (n : ℤ) p‖)) /
+      _ = (∏ p ∈ P, (1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity0 v₀ i (n : ℤ) p‖)) /
             Real.sqrt (Q₀ : ℝ) := by
           rw [Finset.prod_one_add]
   -- Split P into P_div (p ∣ n) and P_ndiv (p ∤ n)
@@ -455,14 +471,18 @@ theorem apollonian_singularSeries_coprime_six_tail_bound (ε : ℝ) (hε : 0 < �
     rw [Finset.disjoint_left]; intro p h1 h2
     exact (Finset.mem_filter.mp h2).2 (Finset.mem_filter.mp h1).2
   have hP_div_bd :
-      ∏ p ∈ P_div, (1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity v₀ i (n : ℤ) p‖) ≤
+      ∏ p ∈ P_div, (1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity0 v₀ i (n : ℤ) p‖) ≤
         C_div * (n : ℝ) ^ ε := by
     have hstep : ∀ p ∈ P_div,
-        1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity v₀ i (n : ℤ) p‖ ≤
+        1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity0 v₀ i (n : ℤ) p‖ ≤
           1 + 1 / Real.sqrt (p : ℝ) := by
       intro p hp
       have hpP := (Finset.mem_filter.mp hp).1
       obtain ⟨hp_prime, hp5⟩ := hP_prop p hpP
+      have : NeZero p := ⟨hp_prime.ne_zero⟩
+      have : Finite (varjuGammaBar p) := finite_varjuGammaBar_of_neZero p
+      let : Fintype (varjuGammaBar p) := Fintype.ofFinite _
+      rw [apollonianLocalDensity0_eq v₀ i (n : ℤ) hp_prime.ne_zero]
       have hp_dvd_int : (p : ℤ) ∣ (n : ℤ) :=
         Int.natCast_dvd_natCast.mpr (Nat.dvd_of_mem_primeFactors (Finset.mem_filter.mp hp).2)
       have hnbd := apollonianLocalDensity_norm_le_prime_dvd hp_prime hp5 v₀ hdesc
@@ -477,21 +497,25 @@ theorem apollonian_singularSeries_coprime_six_tail_bound (ε : ℝ) (hε : 0 < �
                 div_eq_div_iff (Nat.cast_pos.mpr hp_prime.pos).ne' hsqrt_pos.ne',
                 one_mul, Real.mul_self_sqrt (Nat.cast_nonneg p)]
       linarith
-    calc ∏ p ∈ P_div, (1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity v₀ i (n : ℤ) p‖)
+    calc ∏ p ∈ P_div, (1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity0 v₀ i (n : ℤ) p‖)
         ≤ ∏ p ∈ P_div, (1 + 1 / Real.sqrt (p : ℝ)) := by
           gcongr with p hp
           linarith [hstep p hp]
       _ ≤ C_div * (n : ℝ) ^ ε :=
           hdiv n P_div hn (fun p hp ↦ (Finset.mem_filter.mp hp).2)
   have hP_ndiv_bd :
-      ∏ p ∈ P_ndiv, (1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity v₀ i (n : ℤ) p‖) ≤
+      ∏ p ∈ P_ndiv, (1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity0 v₀ i (n : ℤ) p‖) ≤
         Real.exp 4 := by
     have hstep : ∀ p ∈ P_ndiv,
-        1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity v₀ i (n : ℤ) p‖ ≤
+        1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity0 v₀ i (n : ℤ) p‖ ≤
           1 + 2 / ((p : ℝ) * Real.sqrt (p : ℝ)) := by
       intro p hp
       have hpP := (Finset.mem_filter.mp hp).1
       obtain ⟨hp_prime, hp5⟩ := hP_prop p hpP
+      have : NeZero p := ⟨hp_prime.ne_zero⟩
+      have : Finite (varjuGammaBar p) := finite_varjuGammaBar_of_neZero p
+      let : Fintype (varjuGammaBar p) := Fintype.ofFinite _
+      rw [apollonianLocalDensity0_eq v₀ i (n : ℤ) hp_prime.ne_zero]
       have hp_ndvd_int : ¬ (p : ℤ) ∣ (n : ℤ) := by
         intro hdvd
         exact (Finset.mem_filter.mp hp).2
@@ -511,7 +535,7 @@ theorem apollonian_singularSeries_coprime_six_tail_bound (ε : ℝ) (hε : 0 < �
               rw [hsq]
               field_simp [hp_pos.ne', hsqrt_pos.ne']
       linarith
-    calc ∏ p ∈ P_ndiv, (1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity v₀ i (n : ℤ) p‖)
+    calc ∏ p ∈ P_ndiv, (1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity0 v₀ i (n : ℤ) p‖)
         ≤ ∏ p ∈ P_ndiv, (1 + 2 / ((p : ℝ) * Real.sqrt (p : ℝ))) := by
           gcongr with p hp
           linarith [hstep p hp]
@@ -521,11 +545,11 @@ theorem apollonian_singularSeries_coprime_six_tail_bound (ε : ℝ) (hε : 0 < �
           (sum_two_div_mul_sqrt_le_four P_ndiv fun p hp ↦
             (hP_prop p (Finset.mem_filter.mp hp).1).1.two_le)
   have hprod_tot :
-      ∏ p ∈ P, (1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity v₀ i (n : ℤ) p‖) ≤
+      ∏ p ∈ P, (1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity0 v₀ i (n : ℤ) p‖) ≤
         Real.exp 4 * C_div * (n : ℝ) ^ ε := by
     rw [hP_split, Finset.prod_union hP_disj]
-    calc (∏ p ∈ P_div, (1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity v₀ i (n : ℤ) p‖)) *
-          (∏ p ∈ P_ndiv, (1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity v₀ i (n : ℤ) p‖))
+    calc (∏ p ∈ P_div, (1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity0 v₀ i (n : ℤ) p‖)) *
+          (∏ p ∈ P_ndiv, (1 + Real.sqrt (p : ℝ) * ‖apollonianLocalDensity0 v₀ i (n : ℤ) p‖))
         ≤ (C_div * (n : ℝ) ^ ε) * Real.exp 4 :=
           mul_le_mul hP_div_bd hP_ndiv_bd (Finset.prod_nonneg fun _ _ ↦ by positivity)
             (by positivity)
@@ -542,22 +566,21 @@ $$c_S \cdot n^{-\varepsilon} \le
     \mathrm{apollonianLocalDensity}(v_0, i, n, q)\right).$$ -/
 theorem apollonian_singularSeries_coprime_six_lower (ε : ℝ) (hε : 0 < ε) :
     ∃ c_S C_Q : ℝ, 0 < c_S ∧ 0 < C_Q ∧
-      ∀ (n Q₀ : ℕ) (v₀ : Fin 4 → ℤ) (i : Fin 4) (inst : ∀ q, Fintype (varjuGammaBar q)),
+      ∀ (n Q₀ : ℕ) (v₀ : Fin 4 → ℤ) (i : Fin 4),
         1 ≤ n → 1 ≤ Q₀ →
         C_Q * (n : ℝ) ^ (4 * ε) ≤ (Q₀ : ℝ) →
         descartesForm v₀ = 0 →
         (∀ p, Nat.Prime p → 5 ≤ p → p < Q₀ → ∃ j : Fin 4, ¬ (p : ℤ) ∣ v₀ j) →
         c_S * (n : ℝ) ^ (-ε) ≤
           (∑ q ∈ (Finset.Ico 1 Q₀).filter (fun q ↦ Nat.Coprime q 6),
-            @apollonianLocalDensity v₀ i (n : ℤ) q (inst q)).re := by
+            apollonianLocalDensity0 v₀ i (n : ℤ) q).re := by
   obtain ⟨c₂, hc₂_pos, heuler⟩ := apollonian_euler_product_rpow_lower ε hε
   obtain ⟨C_tail, hC_tail_pos, htail⟩ := apollonian_singularSeries_coprime_six_tail_bound ε hε
   let c_S : ℝ := (1 / 2 : ℝ) * c₂
   let C_Q : ℝ := (C_tail / c_S) ^ 2
   have hc_S_pos : 0 < c_S := by positivity
   have hC_Q_pos : 0 < C_Q := by positivity
-  refine ⟨c_S, C_Q, hc_S_pos, hC_Q_pos, fun n Q₀ v₀ i inst hn hQ₀ hQ₀_ge hdesc hprim ↦ ?_⟩
-  let _ : ∀ q, Fintype (varjuGammaBar q) := inst
+  refine ⟨c_S, C_Q, hc_S_pos, hC_Q_pos, fun n Q₀ v₀ i hn hQ₀ hQ₀_ge hdesc hprim ↦ ?_⟩
   let P := (Finset.Ico 5 Q₀).filter Nat.Prime
   have hP_hyp : ∀ p ∈ P, Nat.Prime p ∧ 5 ≤ p ∧ ∃ j : Fin 4, ¬ (p : ℤ) ∣ v₀ j := by
     intro p hp
@@ -565,16 +588,21 @@ theorem apollonian_singularSeries_coprime_six_lower (ε : ℝ) (hε : 0 < ε) :
     have h2 := Finset.mem_Ico.mp h1.1
     exact ⟨h1.2, h2.1, hprim p h1.2 h2.1 h2.2⟩
   have heul := heuler n P v₀ i hn hdesc hP_hyp
-  have htl := htail n Q₀ v₀ i inst hn hQ₀ hdesc hprim
-  have hprod_re : (∏ p ∈ P, (1 + apollonianLocalDensity v₀ i (n : ℤ) p)).re =
-      ∏ p ∈ P, (1 + (apollonianLocalDensity v₀ i (n : ℤ) p).re) := by
-    have hprod_eq : (∏ p ∈ P, (1 + apollonianLocalDensity v₀ i (n : ℤ) p)) =
-        ((∏ p ∈ P, (1 + (apollonianLocalDensity v₀ i (n : ℤ) p).re) : ℝ) : ℂ) := by
+  have htl := htail n Q₀ v₀ i hn hQ₀ hdesc hprim
+  have hprod_re : (∏ p ∈ P, (1 + apollonianLocalDensity0 v₀ i (n : ℤ) p)).re =
+      ∏ p ∈ P, (1 + (apollonianLocalDensity0 v₀ i (n : ℤ) p).re) := by
+    have hprod_eq : (∏ p ∈ P, (1 + apollonianLocalDensity0 v₀ i (n : ℤ) p)) =
+        ((∏ p ∈ P, (1 + (apollonianLocalDensity0 v₀ i (n : ℤ) p).re) : ℝ) : ℂ) := by
       push_cast
       refine Finset.prod_congr rfl fun p hp ↦ ?_
+      have hp_prime := (hP_hyp p hp).1
+      have : NeZero p := ⟨hp_prime.ne_zero⟩
+      have : Finite (varjuGammaBar p) := finite_varjuGammaBar_of_neZero p
+      let : Fintype (varjuGammaBar p) := Fintype.ofFinite _
+      rw [apollonianLocalDensity0_eq v₀ i (n : ℤ) hp_prime.ne_zero]
       apply Complex.ext
       · simp
-      · simp [apollonianLocalDensity_prime_im_eq_zero (hP_hyp p hp).1]
+      · simp [apollonianLocalDensity_prime_im_eq_zero hp_prime]
     rw [hprod_eq, Complex.ofReal_re]
   have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
   have hsqrt_lb : (C_tail / c_S) * (n : ℝ) ^ (2 * ε) ≤ Real.sqrt (Q₀ : ℝ) := by
@@ -602,18 +630,18 @@ theorem apollonian_singularSeries_coprime_six_lower (ε : ℝ) (hε : 0 < ε) :
       _ ≤ c_S * (n : ℝ) ^ (-ε) * Real.sqrt (Q₀ : ℝ) :=
           mul_le_mul_of_nonneg_left hsqrt_lb (by positivity)
   have hre_diff :
-      (∏ p ∈ P, (1 + apollonianLocalDensity v₀ i (n : ℤ) p)).re -
+      (∏ p ∈ P, (1 + apollonianLocalDensity0 v₀ i (n : ℤ) p)).re -
         (∑ q ∈ (Finset.Ico 1 Q₀).filter (fun q ↦ Nat.Coprime q 6),
-          apollonianLocalDensity v₀ i (n : ℤ) q).re ≤
+          apollonianLocalDensity0 v₀ i (n : ℤ) q).re ≤
       ‖(∑ q ∈ (Finset.Ico 1 Q₀).filter (fun q ↦ Nat.Coprime q 6),
-          apollonianLocalDensity v₀ i (n : ℤ) q) -
-        ∏ p ∈ P, (1 + apollonianLocalDensity v₀ i (n : ℤ) p)‖ := by
-    have h1 : (∏ p ∈ P, (1 + apollonianLocalDensity v₀ i (n : ℤ) p)).re -
+          apollonianLocalDensity0 v₀ i (n : ℤ) q) -
+        ∏ p ∈ P, (1 + apollonianLocalDensity0 v₀ i (n : ℤ) p)‖ := by
+    have h1 : (∏ p ∈ P, (1 + apollonianLocalDensity0 v₀ i (n : ℤ) p)).re -
         (∑ q ∈ (Finset.Ico 1 Q₀).filter (fun q ↦ Nat.Coprime q 6),
-          apollonianLocalDensity v₀ i (n : ℤ) q).re =
+          apollonianLocalDensity0 v₀ i (n : ℤ) q).re =
         -((∑ q ∈ (Finset.Ico 1 Q₀).filter (fun q ↦ Nat.Coprime q 6),
-            apollonianLocalDensity v₀ i (n : ℤ) q) -
-          ∏ p ∈ P, (1 + apollonianLocalDensity v₀ i (n : ℤ) p)).re := by
+            apollonianLocalDensity0 v₀ i (n : ℤ) q) -
+          ∏ p ∈ P, (1 + apollonianLocalDensity0 v₀ i (n : ℤ) p)).re := by
       simp [Complex.sub_re]
     rw [h1]
     exact (neg_le_abs _).trans (Complex.abs_re_le_norm _)

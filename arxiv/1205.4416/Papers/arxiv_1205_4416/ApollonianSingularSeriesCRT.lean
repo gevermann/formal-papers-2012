@@ -434,15 +434,16 @@ for any finite set `P` of primes `≥ 5`,
 $$\prod_{p \in P} (1 + \lambda(p)) =
   \sum_{S \subseteq P} \lambda\!\left(\prod_{p \in S} p\right).$$ -/
 theorem apollonian_squarefree_euler_product_eq (v₀ : Fin 4 → ℤ) (i : Fin 4) (n : ℤ)
-    (inst : ∀ q, Fintype (varjuGammaBar q)) (P : Finset ℕ)
-    (hP : ∀ p ∈ P, Nat.Prime p ∧ 5 ≤ p) :
-    ∏ p ∈ P, (1 + @apollonianLocalDensity v₀ i n p (inst p)) =
-      ∑ S ∈ P.powerset, @apollonianLocalDensity v₀ i n (∏ p ∈ S, p) (inst (∏ p ∈ S, p)) := by
-  let _ : ∀ q, Fintype (varjuGammaBar q) := inst
+    (P : Finset ℕ) (hP : ∀ p ∈ P, Nat.Prime p ∧ 5 ≤ p) :
+    ∏ p ∈ P, (1 + apollonianLocalDensity0 v₀ i n p) =
+      ∑ S ∈ P.powerset, apollonianLocalDensity0 v₀ i n (∏ p ∈ S, p) := by
   let dens : ℕ → ℂ := fun q ↦
-    if 1 ≤ q ∧ Nat.Coprime q 6 then apollonianLocalDensity v₀ i n q else 0
+    if 1 ≤ q ∧ Nat.Coprime q 6 then apollonianLocalDensity0 v₀ i n q else 0
   have h1 : dens 1 = 1 := by
-    simp [dens, apollonianLocalDensity_one v₀ i n (inst 1)]
+    have : Finite (varjuGammaBar 1) := finite_varjuGammaBar_of_neZero 1
+    let : Fintype (varjuGammaBar 1) := Fintype.ofFinite _
+    simp [dens, apollonianLocalDensity0_eq v₀ i n one_ne_zero,
+      apollonianLocalDensity_one v₀ i n _]
   have hmul : ∀ q₁ q₂ : ℕ, Nat.Coprime q₁ q₂ → dens (q₁ * q₂) = dens q₁ * dens q₂ := by
     intro q₁ q₂ hcop
     by_cases h12 : (1 ≤ q₁ ∧ Nat.Coprime q₁ 6) ∧ (1 ≤ q₂ ∧ Nat.Coprime q₂ 6)
@@ -452,6 +453,18 @@ theorem apollonian_squarefree_euler_product_eq (v₀ : Fin 4 → ℤ) (i : Fin 4
       rw [ite_eq_left_iff.mpr (fun h ↦ (h hprod).elim),
         ite_eq_left_iff.mpr (fun h ↦ (h h12.1).elim),
         ite_eq_left_iff.mpr (fun h ↦ (h h12.2).elim)]
+      have : NeZero q₁ := ⟨by omega⟩
+      have : NeZero q₂ := ⟨by omega⟩
+      have : NeZero (q₁ * q₂) := ⟨by have := hprod.1; omega⟩
+      have : Finite (varjuGammaBar q₁) := finite_varjuGammaBar_of_neZero q₁
+      have : Finite (varjuGammaBar q₂) := finite_varjuGammaBar_of_neZero q₂
+      have : Finite (varjuGammaBar (q₁ * q₂)) := finite_varjuGammaBar_of_neZero (q₁ * q₂)
+      let : Fintype (varjuGammaBar q₁) := Fintype.ofFinite _
+      let : Fintype (varjuGammaBar q₂) := Fintype.ofFinite _
+      let : Fintype (varjuGammaBar (q₁ * q₂)) := Fintype.ofFinite _
+      rw [apollonianLocalDensity0_eq v₀ i n (by have := hprod.1; omega),
+        apollonianLocalDensity0_eq v₀ i n (by omega),
+        apollonianLocalDensity0_eq v₀ i n (by omega)]
       exact apollonianLocalDensity_mul_coprime_six v₀ i n h12.1.1 h12.2.1 hcop h12.1.2 h12.2.2
     · have hnot : ¬ (1 ≤ q₁ * q₂ ∧ Nat.Coprime (q₁ * q₂) 6) := by
         rintro ⟨hmul_pos, hmul_cop⟩
@@ -475,11 +488,11 @@ theorem apollonian_squarefree_euler_product_eq (v₀ : Fin 4 → ℤ) (i : Fin 4
     · norm_num at hdvd
     · exact absurd hp_prime (by decide)
   have heuler := squarefree_euler_product P (fun p hp ↦ (hP p hp).1) dens h1 hmul
-  have hlhs : ∏ p ∈ P, (1 + apollonianLocalDensity v₀ i n p) = ∏ p ∈ P, (1 + dens p) := by
+  have hlhs : ∏ p ∈ P, (1 + apollonianLocalDensity0 v₀ i n p) = ∏ p ∈ P, (1 + dens p) := by
     refine Finset.prod_congr rfl fun p hp ↦ ?_
     simp [dens, hcop6_prime p hp]
   have hrhs : ∑ S ∈ P.powerset, dens (∏ p ∈ S, p) =
-      ∑ S ∈ P.powerset, apollonianLocalDensity v₀ i n (∏ p ∈ S, p) := by
+      ∑ S ∈ P.powerset, apollonianLocalDensity0 v₀ i n (∏ p ∈ S, p) := by
     refine Finset.sum_congr rfl fun S hS ↦ ?_
     have hpos : 1 ≤ ∏ p ∈ S, p :=
       Nat.succ_le_of_lt

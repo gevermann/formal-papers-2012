@@ -381,6 +381,26 @@ defined by averaging `ramanujanSum q (apollonianSpinPhaseFull v₀ i q γ - n)` 
   localModularDensity (fun _ ↦ (Finset.univ : Finset (varjuGammaBar (4 * q))))
     (fun _ g ↦ apollonianSpinPhaseFull v₀ i q g - n) q
 
+/-- Instance-free all-modulus Apollonian local modular density at modulus `q` (returning `0` at
+`q = 0` and `apollonianLocalDensityFull` with the canonical `Fintype` instance for `q ≥ 1`). -/
+@[expose] noncomputable def apollonianLocalDensityFull0 (v₀ : Fin 4 → ℤ) (i : Fin 4) (n : ℤ)
+    (q : ℕ) : ℂ :=
+  if h : q = 0 then 0
+  else
+    haveI : NeZero (4 * q) := ⟨by omega⟩
+    haveI : Finite (varjuGammaBar (4 * q)) := finite_varjuGammaBar_of_neZero (4 * q)
+    @apollonianLocalDensityFull v₀ i n q (Fintype.ofFinite _)
+
+/-- For any nonzero modulus `q` and any `Fintype (varjuGammaBar (4 * q))` instance,
+`apollonianLocalDensityFull0` agrees with `apollonianLocalDensityFull`. -/
+theorem apollonianLocalDensityFull0_eq (v₀ : Fin 4 → ℤ) (i : Fin 4) (n : ℤ)
+    {q : ℕ} (hq : q ≠ 0) [inst : Fintype (varjuGammaBar (4 * q))] :
+    apollonianLocalDensityFull0 v₀ i n q = apollonianLocalDensityFull v₀ i n q := by
+  unfold apollonianLocalDensityFull0
+  simp only [hq, ↓reduceDIte]
+  congr 1
+  exact Subsingleton.elim _ _
+
 private lemma sl2GaussianMod_reduce_even {d q : ℕ} (hd : d ∣ q)
     (g : Matrix.SpecialLinearGroup (Fin 2) GaussianInt) :
     sl2ZiReduce hd (sl2GaussianMod q g) = sl2GaussianMod d g := by

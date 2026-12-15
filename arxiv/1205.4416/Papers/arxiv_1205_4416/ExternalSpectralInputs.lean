@@ -1,0 +1,227 @@
+/-
+Copyright (c) 2026 Formal Papers Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Formal Papers Contributors
+Source: Jean Bourgain and Alex Kontorovich, "On the Local-Global Conjecture for Integral
+Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
+-/
+module
+
+public import Papers.arxiv_1205_4416.ApollonianOrbitEnsemble
+public import Papers.arxiv_1205_4416.ApollonianSpectralEquidist
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+
+/-!
+# Cited External Peer-Reviewed Spectral Inputs (Kontorovich–Oh / Vinogradov & Bourgain–Varjú)
+
+Defines the two published external journal theorems cited as black-box inputs in
+Bourgain–Kontorovich (`arXiv:1205.4416v2`):
+
+1. **`BourgainVarjuSpectralGap`** (Bourgain–Varjú 2012,
+   *Expansion in $\mathrm{SL}_d(\mathbb{Z}/q\mathbb{Z})$, $q$ arbitrary*,
+   Invent. Math. 188, 151–173; cited in Appendix A, Theorem A.2):
+   uniform congruence spectral gaps $c_1, c_2 > 0$ on the two finite-index subgroup quotients
+   $\Gamma_1 / \Gamma_1(q)$ and $\Gamma_2 / \Gamma_2(q)$ across all moduli $q \ge 1$.
+2. **`KontorovichOhBisectorCounting`** (Kontorovich–Oh 2011, *Apollonian circle packings and
+   closed horospheres on hyperbolic 3-manifolds*, J. Amer. Math. Soc. 24, 603–648; and
+   Vinogradov 2012, *Effective bisector estimate with application to Apollonian circle packings*,
+   Int. Math. Res. Not. 2014, 3217–3262; cited in Section 2, `lem:spec0`):
+   effective hyperbolic-ball and congruence-coset counting on $\Gamma \backslash \mathbb{H}^3$
+   with critical exponent $\delta = \mathrm{apollonianCriticalExponent}$ and power-saving
+   remainder exponent $\Theta_0 < \delta$.
+
+Immediately derives the consequences already proved in this package:
+- `BourgainVarjuSpectralGap.varju_odd_spectral_gap`,
+  `BourgainVarjuSpectralGap.varju_odd_pointwise_equidist`, and
+  `BourgainVarjuSpectralGap.varju_odd_l2_contraction` (wiring Appendix A), and
+- `KontorovichOhBisectorCounting.apollonianSpinBall_card_le`,
+  `KontorovichOhBisectorCounting.apollonianOrbitFinset_card_le`, and
+  `KontorovichOhBisectorCounting.apollonianSpinBall_card_ge`.
+-/
+
+public section
+
+namespace Papers.arxiv_1205_4416
+
+open Matrix Finset
+
+/-! ### 1. Bourgain–Varjú (2012) Uniform Congruence Spectral Gap -/
+
+/-- **Bourgain–Varjú (2012) Uniform Congruence Spectral Gap** (Invent. Math. 188, 151–173;
+cited in Appendix A, Theorem A.2 of `arXiv:1205.4416v2`):
+there exist absolute constants $c_1, c_2 > 0$ such that for every modulus $q \ge 1$, the
+Cayley operators on $\overline{\Gamma}_1(q)$ and $\overline{\Gamma}_2(q)$ induced by
+`varjuCayleySet q` have $L^2$ spectral gaps at least $c_1$ and $c_2$, respectively. -/
+structure BourgainVarjuSpectralGap where
+  /-- Uniform spectral gap constant on $\Gamma_1 / \Gamma_1(q)$. -/
+  c₁ : ℝ
+  /-- Uniform spectral gap constant on $\Gamma_2 / \Gamma_2(q)$. -/
+  c₂ : ℝ
+  /-- Positivity of $c_1$. -/
+  hc₁ : 0 < c₁
+  /-- Positivity of $c_2$. -/
+  hc₂ : 0 < c₂
+  /-- Uniform $L^2$ spectral gap on `varjuGamma1Sub q` for all $q \ge 1$. -/
+  hgap₁ : ∀ (q : ℕ) [NeZero q] [Fintype (varjuGamma1Sub q)]
+    [DecidablePred (· ∈ varjuGamma1Sub q)],
+    ∀ φ : varjuGamma1Sub q → ℝ, (∑ x : varjuGamma1Sub q, φ x = 0) →
+    ((varjuCayleySet q).filter (· ∈ varjuGamma1Sub q)).Nonempty →
+    c₁ * ∑ x : varjuGamma1Sub q, φ x ^ 2 ≤
+      ∑ x : varjuGamma1Sub q, φ x ^ 2 -
+        (∑ s : (varjuCayleySet q).filter (· ∈ varjuGamma1Sub q),
+          ∑ x : varjuGamma1Sub q,
+            φ ⟨s.val * x.val, (varjuGamma1Sub q).mul_mem
+              (Finset.mem_filter.mp s.property).right x.property⟩ * φ x) /
+          (((varjuCayleySet q).filter (· ∈ varjuGamma1Sub q)).card : ℝ)
+  /-- Uniform $L^2$ spectral gap on `varjuGamma2Sub q` for all $q \ge 1$. -/
+  hgap₂ : ∀ (q : ℕ) [NeZero q] [Fintype (varjuGamma2Sub q)]
+    [DecidablePred (· ∈ varjuGamma2Sub q)],
+    ∀ φ : varjuGamma2Sub q → ℝ, (∑ x : varjuGamma2Sub q, φ x = 0) →
+    ((varjuCayleySet q).filter (· ∈ varjuGamma2Sub q)).Nonempty →
+    c₂ * ∑ x : varjuGamma2Sub q, φ x ^ 2 ≤
+      ∑ x : varjuGamma2Sub q, φ x ^ 2 -
+        (∑ s : (varjuCayleySet q).filter (· ∈ varjuGamma2Sub q),
+          ∑ x : varjuGamma2Sub q,
+            φ ⟨s.val * x.val, (varjuGamma2Sub q).mul_mem
+              (Finset.mem_filter.mp s.property).right x.property⟩ * φ x) /
+          (((varjuCayleySet q).filter (· ∈ varjuGamma2Sub q)).card : ℝ)
+
+/-- **Varjú's Appendix A Spectral Gap on the Full Apollonian Group (Odd Moduli)**:
+deduces the uniform spectral gap on `varjuGammaBar q` directly from `BourgainVarjuSpectralGap`
+via `th_sg_varju_bound_odd`. -/
+theorem BourgainVarjuSpectralGap.varju_odd_spectral_gap
+    (hBV : BourgainVarjuSpectralGap) (q : ℕ) [NeZero q] (hq_odd : Odd q)
+    [Fintype (varjuGammaBar q)]
+    (lam : ℝ) (f : varjuGammaBar q → ℝ)
+    (hf_ne : ∃ g : varjuGammaBar q, f g ≠ 0)
+    (hf0 : ∑ g : varjuGammaBar q, f g = 0)
+    (heig : ∀ g : varjuGammaBar q, cayleyAvg (varjuCayleySet q) f g = lam * f g) :
+    min hBV.c₁ hBV.c₂ / (12 * (2 * ((72 + 768 ^ 8 : ℕ) : ℝ)) ^ 2) ≤ 1 - lam :=
+  th_sg_varju_bound_odd q hq_odd hBV.c₁ hBV.c₂ hBV.hc₁ hBV.hc₂
+    (fun φ h0 hne ↦ hBV.hgap₁ q φ h0 hne)
+    (fun φ h0 hne ↦ hBV.hgap₂ q φ h0 hne)
+    lam f hf_ne hf0 heig
+
+/-- **Varjú's Appendix A Exponential Lazy-Walk Equidistribution (Odd Moduli)**:
+deduces pointwise exponential equidistribution on `varjuGammaBar q` from
+`BourgainVarjuSpectralGap` via `th_sg_varju_pointwise_equidist_odd`. -/
+theorem BourgainVarjuSpectralGap.varju_odd_pointwise_equidist
+    (hBV : BourgainVarjuSpectralGap) (q : ℕ) [NeZero q] (hq_odd : Odd q)
+    [Fintype (varjuGammaBar q)] (n : ℕ) (g₀ g : varjuGammaBar q) :
+    let c_gap : ℝ := min hBV.c₁ hBV.c₂ / (12 * (2 * ((72 + 768 ^ 8 : ℕ) : ℝ)) ^ 2)
+    |(lazyCayleyAvg (varjuCayleySet q))^[n] (fun x ↦ if x = g₀ then (1 : ℝ) else 0) g -
+        1 / (Fintype.card (varjuGammaBar q) : ℝ)| ≤
+      (Real.sqrt (1 - c_gap / 2)) ^ n :=
+  th_sg_varju_pointwise_equidist_odd q hq_odd hBV.c₁ hBV.c₂ hBV.hc₁ hBV.hc₂
+    (fun φ h0 hne ↦ hBV.hgap₁ q φ h0 hne)
+    (fun φ h0 hne ↦ hBV.hgap₂ q φ h0 hne) n g₀ g
+
+/-- **Uniform Odd-Modulus $L^2$ Contraction for `insert 1 (varjuCayleySet q)`**:
+deduces the $L^2$ contraction required by `CongruenceMixing.walk_image_coset_h3Ball_equidist_full`
+directly from `BourgainVarjuSpectralGap`. -/
+theorem BourgainVarjuSpectralGap.varju_odd_l2_contraction
+    (hBV : BourgainVarjuSpectralGap) (q : ℕ) [NeZero q] (hq_odd : Odd q)
+    [Fintype (varjuGammaBar q)] (φ : varjuGammaBar q → ℝ)
+    (hφ0 : ∑ g : varjuGammaBar q, φ g = 0) :
+    let c_gap : ℝ := min hBV.c₁ hBV.c₂ / (12 * (2 * ((72 + 768 ^ 8 : ℕ) : ℝ)) ^ 2)
+    ∑ g : varjuGammaBar q, (cayleyAvg (insert 1 (varjuCayleySet q)) φ g) ^ 2 ≤
+      (1 - (12 / 49 : ℝ) * c_gap) * ∑ g : varjuGammaBar q, φ g ^ 2 :=
+  varjuCayleySet_insert_one_l2_gap_odd q hq_odd hBV.c₁ hBV.c₂ hBV.hc₁ hBV.hc₂
+    (fun φ' h0 hne ↦ hBV.hgap₁ q φ' h0 hne)
+    (fun φ' h0 hne ↦ hBV.hgap₂ q φ' h0 hne) φ hφ0
+
+/-! ### 2. Kontorovich–Oh (2011) / Vinogradov (2012) Effective Bisector Counting -/
+
+/-- **Kontorovich–Oh (2011) / Vinogradov (2012) Effective Hyperbolic-Ball & Congruence Counting**
+(J. Amer. Math. Soc. 24, 603–648; IMRN 2014, 3217–3262; cited as `lem:spec0` in Section 2 of
+`arXiv:1205.4416v2`):
+on the Apollonian spin group $\Gamma = \mathrm{apollonianSpinGroup} \le \mathrm{SL}_2(\mathbb{C})$
+with critical exponent $\delta = \mathrm{apollonianCriticalExponent}$, there exist a spectral
+remainder exponent $0 \le \Theta_0 < \delta$ and constants $C_{\mathrm{main}} > 0$,
+$C_{\mathrm{err}} \ge 0$, $C_{\mathrm{mix}} \ge 0$ such that:
+1. For every $R \ge 0$,
+   $\bigl|\#(\mathrm{apollonianSpinBall}\ R) - C_{\mathrm{main}} e^{\delta R}\bigr|
+     \le C_{\mathrm{err}} e^{\Theta_0 R}$, and
+2. Uniformly in $q \ge 1$, $\gamma_0 \in \mathrm{varjuGammaBar}\ q$, and $R \ge 0$, the
+   congruence coset count in `apollonianSpinBall R` satisfies
+   $\bigl|\#\{\gamma \in \mathrm{apollonianSpinBall}\ R :
+     \mathrm{apollonianSpinMod}\ q\ \gamma = \gamma_0\} -
+     \#(\mathrm{apollonianSpinBall}\ R) / |\mathrm{varjuGammaBar}\ q|\bigr|
+     \le C_{\mathrm{mix}} e^{\Theta_0 R}$. -/
+structure KontorovichOhBisectorCounting where
+  /-- Spectral remainder exponent $\Theta_0 < \delta$. -/
+  Θ₀ : ℝ
+  /-- Leading hyperbolic-ball counting constant $C_{\mathrm{main}} > 0$. -/
+  cMain : ℝ
+  /-- Unweighted counting error constant $C_{\mathrm{err}} \ge 0$. -/
+  cErr : ℝ
+  /-- Congruence-coset equidistribution error constant $C_{\mathrm{mix}} \ge 0$. -/
+  cMix : ℝ
+  /-- Nonnegativity of $\Theta_0$. -/
+  hΘ₀_nn : 0 ≤ Θ₀
+  /-- Strict spectral gap $\Theta_0 < \delta$. -/
+  hΘ₀_lt : Θ₀ < apollonianCriticalExponent
+  /-- Positivity of the leading counting constant. -/
+  hcMain : 0 < cMain
+  /-- Nonnegativity of $C_{\mathrm{err}}$. -/
+  hcErr : 0 ≤ cErr
+  /-- Nonnegativity of $C_{\mathrm{mix}}$. -/
+  hcMix : 0 ≤ cMix
+  /-- Effective unweighted hyperbolic-ball counting on `apollonianSpinBall R`. -/
+  hball_count : ∀ R : ℝ, 0 ≤ R →
+    |((apollonianSpinBall R).card : ℝ) -
+        cMain * Real.exp (apollonianCriticalExponent * R)| ≤
+      cErr * Real.exp (Θ₀ * R)
+  /-- Effective congruence-coset equidistribution (`lem:spec0`) on `apollonianSpinBall R`. -/
+  hcoset_equidist : ∀ (q : ℕ) [NeZero q] [Fintype (varjuGammaBar q)]
+    (γ₀ : varjuGammaBar q) (R : ℝ), 0 ≤ R →
+    |(((apollonianSpinBall R).attach.filter (fun γ ↦
+        apollonianSpinMod q ⟨γ.1, ((mem_apollonianSpinBall R γ.1).mp γ.2).2⟩ = γ₀)).card : ℝ) -
+      (1 / (Fintype.card (varjuGammaBar q) : ℝ)) * ((apollonianSpinBall R).card : ℝ)| ≤
+      cMix * Real.exp (Θ₀ * R)
+
+/-- Unweighted hyperbolic-ball upper bound `#(apollonianSpinBall R) ≤ (cMain + cErr) * exp(δ R)`
+for all `R ≥ 0`. -/
+theorem KontorovichOhBisectorCounting.apollonianSpinBall_card_le
+    (hKO : KontorovichOhBisectorCounting) {R : ℝ} (hR : 0 ≤ R) :
+    ((apollonianSpinBall R).card : ℝ) ≤
+      (hKO.cMain + hKO.cErr) * Real.exp (apollonianCriticalExponent * R) := by
+  have h1 := (abs_le.mp (hKO.hball_count R hR)).2
+  have hexp : Real.exp (hKO.Θ₀ * R) ≤ Real.exp (apollonianCriticalExponent * R) :=
+    Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right hKO.hΘ₀_lt.le hR)
+  have h2 : hKO.cErr * Real.exp (hKO.Θ₀ * R) ≤
+      hKO.cErr * Real.exp (apollonianCriticalExponent * R) :=
+    mul_le_mul_of_nonneg_left hexp hKO.hcErr
+  linarith
+
+/-- Orbit-ensemble cardinality upper bound `#(apollonianOrbitFinset R) ≤ (cMain + cErr) * T ^ δ`
+at `R = Real.log T` (`1 ≤ T`), matching `hΩ_card` of `mainTheorem_of_bilinear_scaling`. -/
+theorem KontorovichOhBisectorCounting.apollonianOrbitFinset_card_le
+    (hKO : KontorovichOhBisectorCounting) {T : ℝ} (hT : 1 ≤ T) :
+    ((apollonianOrbitFinset (Real.log T)).card : ℝ) ≤
+      (hKO.cMain + hKO.cErr) * T ^ apollonianCriticalExponent := by
+  have hT_pos : 0 < T := lt_of_lt_of_le zero_lt_one hT
+  have hR : 0 ≤ Real.log T := Real.log_nonneg hT
+  have hcard : ((apollonianOrbitFinset (Real.log T)).card : ℝ) ≤
+      ((apollonianSpinBall (Real.log T)).card : ℝ) := by
+    exact_mod_cast apollonianOrbitFinset_card_le_spinBall (Real.log T)
+  have hball := hKO.apollonianSpinBall_card_le hR
+  have hexp : Real.exp (apollonianCriticalExponent * Real.log T) =
+      T ^ apollonianCriticalExponent := by
+    rw [Real.rpow_def_of_pos hT_pos, mul_comm]
+  rw [hexp] at hball
+  exact hcard.trans hball
+
+/-- Unweighted hyperbolic-ball lower bound
+`cMain * exp(δ R) - cErr * exp(Θ₀ R) ≤ #(apollonianSpinBall R)` for all `R ≥ 0`. -/
+theorem KontorovichOhBisectorCounting.apollonianSpinBall_card_ge
+    (hKO : KontorovichOhBisectorCounting) {R : ℝ} (hR : 0 ≤ R) :
+    hKO.cMain * Real.exp (apollonianCriticalExponent * R) -
+        hKO.cErr * Real.exp (hKO.Θ₀ * R) ≤
+      ((apollonianSpinBall R).card : ℝ) := by
+  have h1 := (abs_le.mp (hKO.hball_count R hR)).1
+  linarith
+
+end Papers.arxiv_1205_4416

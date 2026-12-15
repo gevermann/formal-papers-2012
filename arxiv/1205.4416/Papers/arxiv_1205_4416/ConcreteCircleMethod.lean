@@ -196,7 +196,7 @@ with `C_Q * n^(4 * ε) ≤ Q₀`, there exists `i : Fin 4` such that the full-mo
 singular series at coordinate `i` satisfies `c_S * n^(-ε) ≤ Re(∑_{1 ≤ q < Q₀} σ_q(n))`. -/
 theorem apollonian_singularSeries_lower_of_admissible (ε : ℝ) (hε : 0 < ε) :
     ∃ c_S C_Q : ℝ, 0 < c_S ∧ 0 < C_Q ∧
-      ∀ (n Q₀ : ℕ) (v₀ : Fin 4 → ℤ) (inst : ∀ q, Fintype (varjuGammaBar q)),
+      ∀ (n Q₀ : ℕ) (v₀ : Fin 4 → ℤ),
         1 ≤ n → 2 ^ 13 ≤ Q₀ → C_Q * (n : ℝ) ^ (4 * ε) ≤ (Q₀ : ℝ) →
         descartesForm v₀ = 0 →
         Int.gcd (v₀ 0) (Int.gcd (v₀ 1) (Int.gcd (v₀ 2) (v₀ 3))) = 1 →
@@ -204,10 +204,10 @@ theorem apollonian_singularSeries_lower_of_admissible (ε : ℝ) (hε : 0 < ε) 
         ∃ i : Fin 4,
           c_S * (n : ℝ) ^ (-ε) ≤
             (∑ q ∈ Finset.Ico 1 Q₀,
-              @apollonianLocalDensityFull v₀ i (n : ℤ) q (inst (4 * q))).re := by
+              apollonianLocalDensityFull0 v₀ i (n : ℤ) q).re := by
   obtain ⟨c_S, C_Q, hc_S, hC_Q, hlow⟩ := apollonian_singularSeries_full_lower ε hε
   refine ⟨c_S, C_Q, hc_S, hC_Q,
-    fun n Q₀ v₀ inst hn hQ₀ hQ₀_ge hdesc hprim hadm ↦ ?_⟩
+    fun n Q₀ v₀ hn hQ₀ hQ₀_ge hdesc hprim hadm ↦ ?_⟩
   obtain ⟨i, hrep3, hrep2⟩ := admissibleCurvatures_exists_spin_local v₀ hadm
   have hprim_p : ∀ p : ℕ, Nat.Prime p → p < Q₀ → ∃ j : Fin 4, ¬ (p : ℤ) ∣ v₀ j := by
     intro p hp _
@@ -218,7 +218,7 @@ theorem apollonian_singularSeries_lower_of_admissible (ε : ℝ) (hε : 0 < ε) 
     rw [hprim] at hdvd
     have hp1 : p ∣ 1 := Int.ofNat_dvd.mp hdvd
     exact hp.not_dvd_one hp1
-  exact ⟨i, hlow n Q₀ v₀ i inst hn hQ₀ hQ₀_ge hdesc hprim_p hrep3 hrep2⟩
+  exact ⟨i, hlow n Q₀ v₀ i hn hQ₀ hQ₀_ge hdesc hprim_p hrep3 hrep2⟩
 
 /-! ### 2. Unconditional $L^1$ Möbius-Truncation Bound & Continuity of `bilinearExpSumMain` -/
 

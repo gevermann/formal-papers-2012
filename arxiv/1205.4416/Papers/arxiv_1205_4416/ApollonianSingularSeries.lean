@@ -931,12 +931,46 @@ theorem descartesConeMod_card (p : ℕ) [Fact p.Prime] (hp : 3 ≤ p) :
 
 /-! ### 4. Unconditional Apollonian Prime-Modulus Local Densities & Euler Product -/
 
+/-- For every nonzero modulus `q`, the congruence quotient `varjuGammaBar q` is finite. -/
+theorem finite_varjuGammaBar_of_neZero (q : ℕ) [NeZero q] : Finite (varjuGammaBar q) := by
+  have h1 : Finite (ZiMod q) :=
+    Finite.of_equiv (ZMod q × ZMod q)
+      { toFun := fun p ↦ ⟨p.1, p.2⟩
+        invFun := fun z ↦ (z.re, z.im)
+        left_inv := fun _ ↦ rfl
+        right_inv := fun _ ↦ rfl }
+  have h2 : Finite (Matrix (Fin 2) (Fin 2) (ZiMod q)) := Pi.finite
+  have h3 : Finite (SpecialLinearGroup (Fin 2) (ZiMod q)) :=
+    Finite.of_injective (fun g : SpecialLinearGroup (Fin 2) (ZiMod q) ↦ g.1)
+      (fun _ _ h ↦ Subtype.ext h)
+  exact Subtype.finite
+
 /-- Canonical Apollonian local modular density at modulus `q` for curvature coordinate `i`
 and target integer `n`. -/
 @[expose] noncomputable def apollonianLocalDensity (v₀ : Fin 4 → ℤ) (i : Fin 4) (n : ℤ)
     (q : ℕ) [Fintype (varjuGammaBar q)] : ℂ :=
   localModularDensity (fun _ ↦ (Finset.univ : Finset (varjuGammaBar q)))
     (fun _ g ↦ apollonianSpinPhase v₀ i q g - n) q
+
+/-- Instance-free Apollonian local modular density at modulus `q` (returning `0` at `q = 0` and
+`apollonianLocalDensity` with the canonical `Fintype` instance for `q ≥ 1`). -/
+@[expose] noncomputable def apollonianLocalDensity0 (v₀ : Fin 4 → ℤ) (i : Fin 4) (n : ℤ)
+    (q : ℕ) : ℂ :=
+  if h : q = 0 then 0
+  else
+    haveI : NeZero q := ⟨h⟩
+    haveI : Finite (varjuGammaBar q) := finite_varjuGammaBar_of_neZero q
+    @apollonianLocalDensity v₀ i n q (Fintype.ofFinite _)
+
+/-- For any nonzero modulus `q` and any `Fintype (varjuGammaBar q)` instance,
+`apollonianLocalDensity0` agrees with `apollonianLocalDensity`. -/
+theorem apollonianLocalDensity0_eq (v₀ : Fin 4 → ℤ) (i : Fin 4) (n : ℤ)
+    {q : ℕ} (hq : q ≠ 0) [inst : Fintype (varjuGammaBar q)] :
+    apollonianLocalDensity0 v₀ i n q = apollonianLocalDensity v₀ i n q := by
+  unfold apollonianLocalDensity0
+  simp only [hq, ↓reduceDIte]
+  congr 1
+  exact Subsingleton.elim _ _
 
 /-- Exact real value of `1 + (apollonianLocalDensity v₀ i n p).re` at every prime `p ≥ 5`:
 equals `p * #{v ∈ descartesConeMod p | v i = n} / #descartesConeMod p`. -/
@@ -1112,28 +1146,35 @@ $$c_2 \, n^{-\varepsilon} \le
   \prod_{p \in P} \bigl(1 + \mathrm{Re}(\text{apollonianLocalDensity}(v_0, i, n, p))\bigr).$$ -/
 theorem apollonian_euler_product_rpow_lower (ε : ℝ) (hε : 0 < ε) :
     ∃ c₂ : ℝ, 0 < c₂ ∧
-      ∀ (n : ℕ) (P : Finset ℕ) (v₀ : Fin 4 → ℤ) (i : Fin 4)
-        [∀ q, Fintype (varjuGammaBar q)],
+      ∀ (n : ℕ) (P : Finset ℕ) (v₀ : Fin 4 → ℤ) (i : Fin 4),
         1 ≤ n →
         descartesForm v₀ = 0 →
         (∀ p ∈ P, Nat.Prime p ∧ 5 ≤ p ∧ ∃ j : Fin 4, ¬ (p : ℤ) ∣ v₀ j) →
         c₂ * (n : ℝ) ^ (-ε) ≤
-          ∏ p ∈ P, (1 + (apollonianLocalDensity v₀ i (n : ℤ) p).re) := by
+          ∏ p ∈ P, (1 + (apollonianLocalDensity0 v₀ i (n : ℤ) p).re) := by
   obtain ⟨c₂, hc₂_pos, heuler⟩ :=
     singularSeries_euler_rpow_lower (∅ : Finset ℕ) 1 ε zero_lt_one le_rfl hε
-  refine ⟨c₂, hc₂_pos, fun n P v₀ i _ hn hdesc hP ↦ ?_⟩
-  refine heuler n P (fun p ↦ 1 + (apollonianLocalDensity v₀ i (n : ℤ) p).re) hn
+  refine ⟨c₂, hc₂_pos, fun n P v₀ i hn hdesc hP ↦ ?_⟩
+  refine heuler n P (fun p ↦ 1 + (apollonianLocalDensity0 v₀ i (n : ℤ) p).re) hn
     (fun p hp ↦ (hP p hp).1.two_le)
     (fun p hp ↦ by simp at hp)
     (fun p hp hdiv ↦ ?_)
     (fun p hp hndiv ↦ ?_)
   · have hpP : p ∈ P := (Finset.mem_sdiff.mp hp).1
     obtain ⟨hp_prime, hp5, hprim⟩ := hP p hpP
+    have : NeZero p := ⟨hp_prime.ne_zero⟩
+    have : Finite (varjuGammaBar p) := finite_varjuGammaBar_of_neZero p
+    let : Fintype (varjuGammaBar p) := Fintype.ofFinite _
+    rw [apollonianLocalDensity0_eq v₀ i (n : ℤ) hp_prime.ne_zero]
     have hdvd_nat : p ∣ n := Nat.dvd_of_mem_primeFactors hdiv
     have hdvd_int : (p : ℤ) ∣ (n : ℤ) := Int.natCast_dvd_natCast.mpr hdvd_nat
     exact apollonian_localFactor_ge_dvd hp_prime hp5 v₀ hdesc hprim i hdvd_int
   · have hpP : p ∈ P := (Finset.mem_sdiff.mp hp).1
     obtain ⟨hp_prime, hp5, hprim⟩ := hP p hpP
+    have : NeZero p := ⟨hp_prime.ne_zero⟩
+    have : Finite (varjuGammaBar p) := finite_varjuGammaBar_of_neZero p
+    let : Fintype (varjuGammaBar p) := Fintype.ofFinite _
+    rw [apollonianLocalDensity0_eq v₀ i (n : ℤ) hp_prime.ne_zero]
     have hndvd_int : ¬ (p : ℤ) ∣ (n : ℤ) := by
       intro hdvd
       have hdvd_nat : p ∣ n := Int.natCast_dvd_natCast.mp hdvd

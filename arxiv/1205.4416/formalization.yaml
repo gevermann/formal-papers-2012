@@ -359,6 +359,33 @@ status:
     - declaration: "Papers.arxiv_1205_4416.h3LaxPhillipsEnergy_nonneg"
       file: "Papers/arxiv_1205_4416/HyperbolicWave.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.bilinear_exceptional_set_bound"
+      file: "Papers/arxiv_1205_4416/BilinearCircleMethodMain.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.mainTheorem_of_bilinear_scaling"
+      file: "Papers/arxiv_1205_4416/BilinearCircleMethodMain.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.BourgainVarjuSpectralGap.varju_odd_l2_contraction"
+      file: "Papers/arxiv_1205_4416/ExternalSpectralInputs.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.KontorovichOhBisectorCounting.apollonianOrbitFinset_card_le"
+      file: "Papers/arxiv_1205_4416/ExternalSpectralInputs.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.majorArcTerm_fareySpike_bilinearExpSumMain_eq"
+      file: "Papers/arxiv_1205_4416/ConcreteMajorArcs.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.bilinearMajorMain_lower_of_admissible"
+      file: "Papers/arxiv_1205_4416/ConcreteMajorArcs.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.bilinearExpSumMain_minorArc_L2_le_three_regime"
+      file: "Papers/arxiv_1205_4416/ConcreteMinorArcs.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.bilinearExpSumMain_minorArc_L2_of_three_regimes"
+      file: "Papers/arxiv_1205_4416/ConcreteMinorArcs.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.bourgain_kontorovich_thm_1_2"
+      file: "Papers/arxiv_1205_4416/BourgainKontorovichMain.lean"
+      sorry_count: 0
 
 review:
   status: "agent-reviewed"

@@ -678,12 +678,10 @@ primitive at every prime factor of $q$, every coordinate $i$, and every $n \in \
 $$\mathrm{apollonianLocalDensity}(v_0, i, n, q) = 0.$$ -/
 theorem apollonianLocalDensity_eq_zero_of_not_squarefree {q : ℕ} (hq : 1 ≤ q)
     (hcop6 : Nat.Coprime q 6) (hnsq : ¬ Squarefree q)
-    (inst : ∀ m, Fintype (varjuGammaBar m))
     (v₀ : Fin 4 → ℤ) (hdesc : descartesForm v₀ = 0)
     (hprim : ∀ p, Nat.Prime p → p ∣ q → ∃ j : Fin 4, ¬ (p : ℤ) ∣ v₀ j)
     (i : Fin 4) (n : ℤ) :
-    @apollonianLocalDensity v₀ i n q (inst q) = 0 := by
-  let _ : ∀ m, Fintype (varjuGammaBar m) := inst
+    apollonianLocalDensity0 v₀ i n q = 0 := by
   have hq0 : q ≠ 0 := by omega
   rw [Nat.squarefree_iff_prime_squarefree] at hnsq
   push Not at hnsq
@@ -717,18 +715,21 @@ theorem apollonianLocalDensity_eq_zero_of_not_squarefree {q : ℕ} (hq : 1 ≤ q
     exact Nat.pos_of_ne_zero hm_ne
   have hcop_pk6 : Nat.Coprime (p ^ k) 6 := hcop_p6.pow_left k
   have hcop_m6 : Nat.Coprime m 6 := hcop6.coprime_dvd_left (by rw [hq_eq]; exact dvd_mul_left m _)
+  have : NeZero (p ^ k) := ⟨by omega⟩
+  have : NeZero m := ⟨by omega⟩
+  have : NeZero (p ^ k * m) := ⟨by rw [← hq_eq]; exact hq0⟩
+  have : Finite (varjuGammaBar (p ^ k)) := finite_varjuGammaBar_of_neZero (p ^ k)
+  have : Finite (varjuGammaBar m) := finite_varjuGammaBar_of_neZero m
+  have : Finite (varjuGammaBar (p ^ k * m)) := finite_varjuGammaBar_of_neZero (p ^ k * m)
+  let : Fintype (varjuGammaBar (p ^ k)) := Fintype.ofFinite _
+  let : Fintype (varjuGammaBar m) := Fintype.ofFinite _
+  let : Fintype (varjuGammaBar (p ^ k * m)) := Fintype.ofFinite _
   have hmul : apollonianLocalDensity v₀ i n (p ^ k * m) =
       apollonianLocalDensity v₀ i n (p ^ k) * apollonianLocalDensity v₀ i n m :=
     apollonianLocalDensity_mul_coprime_six v₀ i n hpk_pos hm_pos hcop_pm hcop_pk6 hcop_m6
   have hzero : apollonianLocalDensity v₀ i n (p ^ k) = 0 :=
     apollonianLocalDensity_prime_pow_eq_zero hp (by omega) hk_ge2 v₀ hdesc
       (hprim p hp hp_dvd_q) i n
-  have hfinal : apollonianLocalDensity v₀ i n (p ^ k * m) = 0 := by
-    rw [hmul, hzero, zero_mul]
-  have hsubst : ∀ {a b : ℕ} (h : a = b),
-      @apollonianLocalDensity v₀ i n a (inst a) = @apollonianLocalDensity v₀ i n b (inst b) := by
-    rintro a _ rfl; rfl
-  rw [hsubst hq_eq]
-  exact hfinal
+  rw [hq_eq, apollonianLocalDensity0_eq v₀ i n (by rw [← hq_eq]; exact hq0), hmul, hzero, zero_mul]
 
 end Papers.arxiv_1205_4416
