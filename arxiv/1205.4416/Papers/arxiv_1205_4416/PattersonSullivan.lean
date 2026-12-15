@@ -880,4 +880,121 @@ theorem poincarePartial_lower_at_delta_of_hcount
     linarith
   exact hsum_lb.trans hpoinc_ge
 
+/-- **Busemann-cocycle Harnack inequality**: for any $\xi \in \mathbb{C}$, $s \ge 0$, and
+$p_1, p_2 \in \mathbb{H}^3$, shifting the basepoint in a Busemann-weighted sum changes the
+total mass by at most $e^{\pm s \, d_{\mathbb{H}^3}(p_1, p_2)}$. -/
+theorem busemannSum_harnack
+    (F : Finset (SpecialLinearGroup (Fin 2) ℂ))
+    (ξ : ℂ) (p₁ p₂ : H3Point) {s : ℝ} (hs : 0 ≤ s) :
+    Real.exp (-s * h3Dist p₁ p₂) *
+        ∑ γ ∈ F, Real.exp (s * h3Busemann ξ p₁ (h3Act γ h3Basepoint)) ≤
+      ∑ γ ∈ F, Real.exp (s * h3Busemann ξ p₂ (h3Act γ h3Basepoint)) ∧
+    ∑ γ ∈ F, Real.exp (s * h3Busemann ξ p₂ (h3Act γ h3Basepoint)) ≤
+      Real.exp (s * h3Dist p₁ p₂) *
+        ∑ γ ∈ F, Real.exp (s * h3Busemann ξ p₁ (h3Act γ h3Basepoint)) := by
+  rw [Finset.mul_sum, Finset.mul_sum]
+  have hlip := abs_le.mp (abs_h3Busemann_le_h3Dist ξ p₂ p₁)
+  have hsymm : h3Dist p₂ p₁ = h3Dist p₁ p₂ := h3Dist_symm p₂ p₁
+  constructor
+  · refine Finset.sum_le_sum fun γ _ ↦ ?_
+    rw [← Real.exp_add]
+    refine Real.exp_le_exp.mpr ?_
+    rw [h3Busemann_cocycle ξ p₂ p₁ (h3Act γ h3Basepoint)]
+    nlinarith
+  · refine Finset.sum_le_sum fun γ _ ↦ ?_
+    rw [← Real.exp_add]
+    refine Real.exp_le_exp.mpr ?_
+    rw [h3Busemann_cocycle ξ p₂ p₁ (h3Act γ h3Basepoint)]
+    nlinarith
+
+/-- **Smooth-bump-to-sharp-ball transfer** (Kontorovich–Oh $\mathbb{H}^3$ un-smoothing):
+if lower and upper radial test functions
+$\psi_{\mathrm{lo}}, \psi_{\mathrm{hi}} : \mathbb{R} \to \mathbb{R}$
+sandwich $\mathbf{1}_{[0, R]}$ and each has orbital sum within $E$ of
+$C_{\mathrm{main}} e^{\delta (R \mp \eta)}$ ($0 \le \eta \le 1$, $\delta \ge 0$,
+$C_{\mathrm{main}} \ge 0$), then the sharp ball count differs from $C_{\mathrm{main}} e^{\delta R}$
+by at most $C_{\mathrm{main}} \delta e^\delta \eta e^{\delta R} + E$. -/
+theorem smoothed_h3Ball_to_sharp_bound
+    (F : Finset (SpecialLinearGroup (Fin 2) ℂ))
+    (g₁ g₂ : SpecialLinearGroup (Fin 2) ℂ)
+    (ψ_lo ψ_hi : ℝ → ℝ) {R η δ C_main E : ℝ}
+    (hη0 : 0 ≤ η) (hη1 : η ≤ 1) (hδ0 : 0 ≤ δ) (hC_main : 0 ≤ C_main)
+    (hψ_lo : ∀ r : ℝ, 0 ≤ r → ψ_lo r ≤ if r ≤ R then 1 else 0)
+    (hψ_hi : ∀ r : ℝ, 0 ≤ r → (if r ≤ R then 1 else 0) ≤ ψ_hi r)
+    (hsum_lo : |∑ γ ∈ F, ψ_lo (h3Dist (h3Act (g₁ * γ * g₂) h3Basepoint) h3Basepoint) -
+        C_main * Real.exp (δ * (R - η))| ≤ E)
+    (hsum_hi : |∑ γ ∈ F, ψ_hi (h3Dist (h3Act (g₁ * γ * g₂) h3Basepoint) h3Basepoint) -
+        C_main * Real.exp (δ * (R + η))| ≤ E) :
+    |((F.filter (fun γ ↦
+        h3Dist (h3Act (g₁ * γ * g₂) h3Basepoint) h3Basepoint ≤ R)).card : ℝ) -
+      C_main * Real.exp (δ * R)| ≤
+      C_main * δ * Real.exp δ * η * Real.exp (δ * R) + E := by
+  have hcard_eq :
+      ((F.filter (fun γ ↦
+          h3Dist (h3Act (g₁ * γ * g₂) h3Basepoint) h3Basepoint ≤ R)).card : ℝ) =
+        ∑ γ ∈ F,
+          if h3Dist (h3Act (g₁ * γ * g₂) h3Basepoint) h3Basepoint ≤ R then (1 : ℝ) else 0 := by
+    rw [Finset.sum_boole]
+  have hlo_le :
+      ∑ γ ∈ F, ψ_lo (h3Dist (h3Act (g₁ * γ * g₂) h3Basepoint) h3Basepoint) ≤
+        ((F.filter (fun γ ↦
+          h3Dist (h3Act (g₁ * γ * g₂) h3Basepoint) h3Basepoint ≤ R)).card : ℝ) := by
+    rw [hcard_eq]
+    exact Finset.sum_le_sum fun γ _ ↦ hψ_lo _ (h3Dist_nonneg _ _)
+  have hhi_ge :
+      ((F.filter (fun γ ↦
+          h3Dist (h3Act (g₁ * γ * g₂) h3Basepoint) h3Basepoint ≤ R)).card : ℝ) ≤
+        ∑ γ ∈ F, ψ_hi (h3Dist (h3Act (g₁ * γ * g₂) h3Basepoint) h3Basepoint) := by
+    rw [hcard_eq]
+    exact Finset.sum_le_sum fun γ _ ↦ hψ_hi _ (h3Dist_nonneg _ _)
+  have hexp_up : Real.exp (δ * (R + η)) - Real.exp (δ * R) ≤
+      δ * Real.exp δ * η * Real.exp (δ * R) := by
+    have h1 : Real.exp (δ * η) - 1 ≤ δ * η * Real.exp (δ * η) := by
+      have h := Real.add_one_le_exp (-(δ * η))
+      have hpos : 0 < Real.exp (δ * η) := Real.exp_pos _
+      have hmul : (-(δ * η) + 1) * Real.exp (δ * η) ≤
+          Real.exp (-(δ * η)) * Real.exp (δ * η) :=
+        mul_le_mul_of_nonneg_right h hpos.le
+      rw [← Real.exp_add, neg_add_cancel, Real.exp_zero] at hmul
+      linarith
+    have h2 : Real.exp (δ * η) ≤ Real.exp δ := Real.exp_le_exp.mpr (by nlinarith)
+    have h3 : Real.exp (δ * (R + η)) - Real.exp (δ * R) =
+        (Real.exp (δ * η) - 1) * Real.exp (δ * R) := by
+      rw [mul_add, Real.exp_add]
+      ring
+    rw [h3]
+    refine mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le
+    calc Real.exp (δ * η) - 1
+        ≤ δ * η * Real.exp (δ * η) := h1
+      _ ≤ δ * η * Real.exp δ := mul_le_mul_of_nonneg_left h2 (mul_nonneg hδ0 hη0)
+      _ = δ * Real.exp δ * η := by ring
+  have hexp_low : Real.exp (δ * R) - Real.exp (δ * (R - η)) ≤
+      δ * Real.exp δ * η * Real.exp (δ * R) := by
+    have h1 : 1 - Real.exp (-(δ * η)) ≤ δ * η := by
+      have h := Real.add_one_le_exp (-(δ * η))
+      linarith
+    have h2 : Real.exp (δ * R) - Real.exp (δ * (R - η)) =
+        (1 - Real.exp (-(δ * η))) * Real.exp (δ * R) := by
+      rw [show δ * (R - η) = -(δ * η) + δ * R by ring, Real.exp_add]
+      ring
+    have h3 : 1 ≤ Real.exp δ := Real.one_le_exp hδ0
+    rw [h2]
+    refine mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le
+    calc 1 - Real.exp (-(δ * η))
+        ≤ δ * η := h1
+      _ = δ * 1 * η := by ring
+      _ ≤ δ * Real.exp δ * η := by gcongr
+  have h1 := (abs_le.mp hsum_lo).1
+  have h2 := (abs_le.mp hsum_hi).2
+  rw [abs_le]
+  constructor
+  · have hmul : C_main * (Real.exp (δ * R) - Real.exp (δ * (R - η))) ≤
+        C_main * (δ * Real.exp δ * η * Real.exp (δ * R)) :=
+      mul_le_mul_of_nonneg_left hexp_low hC_main
+    linarith
+  · have hmul : C_main * (Real.exp (δ * (R + η)) - Real.exp (δ * R)) ≤
+        C_main * (δ * Real.exp δ * η * Real.exp (δ * R)) :=
+      mul_le_mul_of_nonneg_left hexp_up hC_main
+    linarith
+
 end Papers.arxiv_1205_4416
