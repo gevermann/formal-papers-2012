@@ -892,4 +892,71 @@ theorem abel_summation_box_norm_le {a₁ b₁ a₂ b₂ : ℤ} (ha₁ : a₁ < b
         have hsum := add_le_add h1 h2
         linarith
 
+/-- **Geometric / linear exponential sum bound** on `Finset.Ico a b`:
+for any $a \le b$ in $\mathbb{Z}$ and $\theta \in \mathbb{R}$ with $e(\theta) \ne 1$,
+$$\left\|\sum_{x \in [a, b)} e(\theta x)\right\|
+  \le \frac{2}{\|e(\theta) - 1\|}.$$ -/
+theorem linear_expSum_Ico_bound {a b : ℤ} (hab : a ≤ b) {θ : ℝ}
+    (hθ : Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ)) ≠ 1) :
+    ‖∑ x ∈ Finset.Ico a b, Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * (x : ℂ))‖ ≤
+      2 / ‖Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ)) - 1‖ := by
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, b = a + (n : ℤ) := ⟨(b - a).toNat, by omega⟩
+  subst hn
+  let z : ℂ := Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ))
+  have hz_norm : ‖z‖ = 1 := by
+    dsimp only [z]
+    have hre : (2 * Real.pi * Complex.I * (θ : ℂ)).re = 0 := by simp [Complex.mul_re]
+    rw [Complex.norm_exp, hre, Real.exp_zero]
+  have hsum_eq :
+      ∑ x ∈ Finset.Ico a (a + (n : ℤ)),
+          Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * (x : ℂ)) =
+        Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * (a : ℂ)) *
+          ∑ k ∈ Finset.range n, z ^ k := by
+    have hbij :
+        ∑ x ∈ Finset.Ico a (a + (n : ℤ)),
+            Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * (x : ℂ)) =
+          ∑ k ∈ Finset.range n,
+            Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * ((a + (k : ℤ) : ℤ) : ℂ)) := by
+      refine Finset.sum_nbij (fun x ↦ (x - a).toNat) ?_ ?_ ?_ ?_
+      · intro x hx
+        rw [Finset.mem_Ico] at hx
+        rw [Finset.mem_range]
+        omega
+      · intro x hx y hy hxy
+        simp only [Finset.mem_coe, Finset.mem_Ico] at hx hy
+        dsimp only at hxy
+        omega
+      · intro k hk
+        simp only [Finset.mem_coe, Finset.mem_range] at hk
+        refine ⟨a + (k : ℤ), Finset.mem_coe.mpr (Finset.mem_Ico.mpr ⟨by omega, by omega⟩), ?_⟩
+        dsimp only
+        omega
+      · intro x hx
+        rw [Finset.mem_Ico] at hx
+        congr 2
+        have hx_eq : a + (((x - a).toNat : ℤ)) = x := by omega
+        exact_mod_cast hx_eq.symm
+    rw [hbij, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    have hpow : z ^ k = Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * ((k : ℕ) : ℂ)) := by
+      dsimp only [z]
+      rw [← Complex.exp_nat_mul]
+      congr 1; ring
+    rw [hpow, ← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+  have hgeom : ∑ k ∈ Finset.range n, z ^ k = (z ^ n - 1) / (z - 1) := geom_sum_eq hθ n
+  have hza_norm : ‖Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * (a : ℂ))‖ = 1 := by
+    have hre : (2 * Real.pi * Complex.I * (θ : ℂ) * (a : ℂ)).re = 0 := by
+      simp [Complex.mul_re]
+    rw [Complex.norm_exp, hre, Real.exp_zero]
+  have hnum_le : ‖z ^ n - 1‖ ≤ 2 := by
+    calc ‖z ^ n - 1‖
+        ≤ ‖z ^ n‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
+      _ = ‖z‖ ^ n + 1 := by rw [norm_pow, norm_one]
+      _ = 2 := by rw [hz_norm, one_pow]; norm_num
+  rw [hsum_eq, hgeom, norm_mul, hza_norm, one_mul, norm_div]
+  exact div_le_div_of_nonneg_right hnum_le (norm_nonneg _)
+
 end Papers.arxiv_1205_4416
