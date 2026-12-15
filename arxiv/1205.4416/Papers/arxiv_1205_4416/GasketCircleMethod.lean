@@ -215,4 +215,128 @@ theorem gasket_exceptional_set_of_equidist
     exact hmem γ hγ
   exact (Nat.cast_le.mpr (Finset.card_le_card hsub)).trans hmain
 
+/-- **End-to-End Dyadic Reduction to `MainTheoremStatement`**:
+if for a primitive integral Apollonian gasket `v₀` and all sufficiently large `N ≥ N₀`,
+there exist a hyperbolic-ball orbit set `F`, coset/singular-series data, and three-regime
+minor-arc $L^2$ bounds satisfying the hypotheses of `gasket_exceptional_set_of_equidist`
+with `B_E / L_min ^ 2 ≤ C_hi * N ^ (1 - η)` (`0 < η < 1`), then `MainTheoremStatement v₀`
+holds unconditionally. -/
+theorem mainTheorem_of_fareySpike_equidist (v₀ : Fin 4 → ℤ)
+    (hMain : descartesForm v₀ = 0 →
+      Int.gcd (v₀ 0) (Int.gcd (v₀ 1) (Int.gcd (v₀ 2) (v₀ 3))) = 1 →
+      ∃ (N₀ : ℕ) (η C_hi : ℝ), 1 ≤ N₀ ∧ 0 < η ∧ η < 1 ∧ 0 < C_hi ∧
+        ∀ N : ℕ, N₀ ≤ N →
+          open scoped Classical in
+          let adm := (Finset.Ioc (N / 2) N).filter (fun n : ℕ ↦
+            (n : ℤ) ∈ admissibleCurvatures v₀)
+          ∃ (F : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+            (n_γ : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℤ)
+            (Q₀ : ℕ) (G₀ : ℕ → Type) (_ : ∀ q, Fintype (G₀ q)) (_ : ∀ q, DecidableEq (G₀ q))
+            (coset : ∀ q, Matrix.SpecialLinearGroup (Fin 2) ℂ → G₀ q)
+            (phase : ∀ q, G₀ q → ℤ) (idx : ℕ → ℕ)
+            (K₀ R δ Θ₀ Θ₁ C_main C_err C_mix Δ_val c_S C_val B_E : ℝ)
+            (M : ℕ) (r : ℕ → ℝ) (val_shell : ℕ → ℝ → ℝ)
+            (E_lo E_mid E_hi : ℝ → ℂ),
+            (∀ γ ∈ F, n_γ γ ∈ gasketCurvatures v₀) ∧
+            2 ≤ Q₀ ∧
+            (∀ n ∈ adm, ∀ q, 1 ≤ q → q < Q₀ → ∀ γ ∈ F,
+              n_γ γ - (n : ℤ) ≡ phase q (coset q γ) [ZMOD q]) ∧
+            (∀ q, 1 ≤ q → q < Q₀ → Fintype.card (G₀ q) ≤ q ^ 2) ∧
+            0 < K₀ ∧ 2 * K₀ * (Q₀ : ℝ) ^ 2 ≤ (N : ℝ) ∧
+            0 < C_main ∧ 0 ≤ C_err ∧ 0 ≤ C_mix ∧ 0 ≤ Δ_val ∧
+            0 < c_S ∧ 0 < C_val ∧
+            (∀ q, 1 ≤ q → q < Q₀ → 1 ≤ (idx q : ℝ)) ∧
+            (∀ γ ∈ F, h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ R) ∧
+            (∀ n ∈ adm, ∀ γ ∈ F, |((n_γ γ - (n : ℤ) : ℤ) : ℝ)| ≤ C_val * sl2NormSq γ) ∧
+            5 * K₀ * C_val ≤ (N : ℝ) ∧
+            (∀ r' : ℝ, 0 ≤ r' →
+              |((F.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r')).card : ℝ) -
+                C_main * Real.exp (δ * r')| ≤ C_err * Real.exp (Θ₀ * r')) ∧
+            (let R_arch := Real.log ((N : ℝ) / (5 * K₀ * C_val));
+              2 * C_err * Real.exp (Θ₀ * R_arch) ≤ C_main * Real.exp (δ * R_arch)) ∧
+            1 ≤ M ∧ r 0 = 0 ∧ r M = R ∧ (∀ k < M, r k ≤ r (k + 1)) ∧
+            (∀ n ∈ adm, ∀ k < M, ∀ g ∈ F,
+              r k ≤ h3Dist (h3Act g h3Basepoint) h3Basepoint →
+              h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r (k + 1) →
+              |((n_γ g - (n : ℤ) : ℤ) : ℝ) - val_shell k (n : ℝ)| ≤ Δ_val) ∧
+            (∀ q, 1 ≤ q → q < Q₀ → ∀ γ₀ : G₀ q, ∀ t : ℝ, 0 ≤ t → t ≤ R →
+              |(((F.filter (fun γ ↦ coset q γ = γ₀)).filter
+                  (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ t)).card : ℝ) -
+                (1 / (idx q : ℝ)) * ((F.filter
+                  (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ t)).card : ℝ)| ≤
+                C_mix * (Real.exp R) ^ Θ₁) ∧
+            c_S ≤ (singularSeriesTrunc Q₀ G₀ phase idx).re ∧
+            (∀ n ∈ adm,
+              let E_coset : ℝ :=
+                2 * (2 * Real.pi * (K₀ / (N : ℝ)) * Δ_val) * (F.card : ℝ) +
+                  2 * (M : ℝ) * C_mix * (Real.exp R) ^ Θ₁;
+              (Q₀ : ℝ) ^ 4 * (K₀ / (N : ℝ) * E_coset) ≤
+                (1 / 2 : ℝ) * c_S *
+                  archimedeanWeight F (fun γ ↦ ((n_γ γ - (n : ℤ) : ℤ) : ℝ)) (N : ℝ) K₀) ∧
+            IntervalIntegrable (fun θ ↦ ‖E_lo θ‖ ^ 2) MeasureTheory.volume 0 1 ∧
+            IntervalIntegrable (fun θ ↦ ‖E_mid θ‖ ^ 2) MeasureTheory.volume 0 1 ∧
+            IntervalIntegrable (fun θ ↦ ‖E_hi θ‖ ^ 2) MeasureTheory.volume 0 1 ∧
+            (∀ θ ∈ Set.Icc (0 : ℝ) 1,
+              ‖(1 - fareySpike Q₀ (N : ℝ) K₀ θ) *
+                (∑ γ ∈ F, Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * (n_γ γ : ℂ)))‖ ≤
+                ‖E_lo θ‖ + ‖E_mid θ‖ + ‖E_hi θ‖) ∧
+            3 * ((∫ θ in (0 : ℝ)..1, ‖E_lo θ‖ ^ 2) +
+                (∫ θ in (0 : ℝ)..1, ‖E_mid θ‖ ^ 2) +
+                (∫ θ in (0 : ℝ)..1, ‖E_hi θ‖ ^ 2)) ≤ B_E ∧
+            (let c_arch : ℝ := (1 / 2) * C_main * (5 * C_val) ^ (-δ) * K₀ ^ (1 - δ);
+              let L_min : ℝ := (1 / 5 : ℝ) * c_S * c_arch * (N : ℝ) ^ (δ - 1);
+              B_E / L_min ^ 2 ≤ C_hi * (N : ℝ) ^ (1 - η))) :
+    MainTheoremStatement v₀ := by
+  refine mainTheorem_of_dyadic_circle_method v₀ fun hdes hprim ↦ ?_
+  obtain ⟨N₀, η, C_hi, hN₀, hη0, hη1, hC_hi, hstep⟩ := hMain hdes hprim
+  refine ⟨η, max C_hi (N₀ : ℝ), hη0, hη1, lt_of_lt_of_le hC_hi (le_max_left _ _), ?_⟩
+  intro N hN
+  open scoped Classical in
+  by_cases hN_ge : N₀ ≤ N
+  · obtain ⟨F, n_γ, Q₀, G₀, hFin, hDec, coset, phase, idx,
+        K₀, R, δ, Θ₀, Θ₁, C_main, C_err, C_mix, Δ_val, c_S, C_val, B_E,
+        M, r, val_shell, E_lo, E_mid, E_hi,
+        hmem, hQ₀, hphase_mod, hG₀_card, hK₀, hdisj,
+        hC_main, _, hC_mix, hΔ, hc_S, hC_val, hidx, hF_ball, hval_le, hN_large,
+        hcount_1, herr_dom, hM, hr0, hrM, hrmono, hval_shell, hequidist, hS_re, herr,
+        hInt_lo, hInt_mid, hInt_hi, hdom, hE_ub, hrate⟩ := hstep N hN_ge
+    have hN_pos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast lt_of_lt_of_le Nat.zero_lt_one hN
+    have hbd := gasket_exceptional_set_of_equidist v₀ F n_γ
+      ((Finset.Ioc (N / 2) N).filter (fun n : ℕ ↦ (n : ℤ) ∈ admissibleCurvatures v₀))
+      hmem Q₀ hQ₀ G₀ coset phase idx hphase_mod hG₀_card
+      (N : ℝ) K₀ R δ Θ₀ Θ₁ C_main C_err C_mix Δ_val c_S C_val B_E
+      hN_pos hK₀ hdisj hC_main hC_mix hΔ hc_S hC_val hidx hF_ball hval_le hN_large
+      hcount_1 herr_dom M hM r val_shell hr0 hrM hrmono hval_shell hequidist hS_re herr
+      E_lo E_mid E_hi hInt_lo hInt_mid hInt_hi hdom hE_ub
+    have hfilt : (Finset.Ioc (N / 2) N).filter
+          (fun n : ℕ ↦ (n : ℤ) ∈ admissibleCurvatures v₀ ∧ (n : ℤ) ∉ gasketCurvatures v₀) =
+        ((Finset.Ioc (N / 2) N).filter
+          (fun n : ℕ ↦ (n : ℤ) ∈ admissibleCurvatures v₀)).filter
+          (fun n : ℕ ↦ (n : ℤ) ∉ gasketCurvatures v₀) := by
+      ext n
+      simp only [Finset.mem_filter, and_assoc]
+    rw [hfilt]
+    exact hbd.trans (hrate.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)))
+  · have hN_lt : N < N₀ := Nat.lt_of_not_le hN_ge
+    have hcard_le : ((Finset.Ioc (N / 2) N).filter (fun n : ℕ ↦
+        (n : ℤ) ∈ admissibleCurvatures v₀ ∧ (n : ℤ) ∉ gasketCurvatures v₀)).card ≤ N₀ := by
+      calc ((Finset.Ioc (N / 2) N).filter _).card
+          ≤ (Finset.Ioc (N / 2) N).card := Finset.card_filter_le _ _
+        _ ≤ (Finset.Ioc 0 N).card :=
+          Finset.card_le_card (Finset.Ioc_subset_Ioc_left (Nat.zero_le _))
+        _ = N := by simp
+        _ ≤ N₀ := hN_lt.le
+    have hcast : (((Finset.Ioc (N / 2) N).filter (fun n : ℕ ↦
+        (n : ℤ) ∈ admissibleCurvatures v₀ ∧ (n : ℤ) ∉ gasketCurvatures v₀)).card : ℝ) ≤
+        (N₀ : ℝ) := by exact_mod_cast hcard_le
+    have hN_ge1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+    have hrpow_ge1 : (1 : ℝ) ≤ (N : ℝ) ^ (1 - η) :=
+      Real.one_le_rpow hN_ge1 (sub_nonneg.mpr hη1.le)
+    calc (((Finset.Ioc (N / 2) N).filter (fun n : ℕ ↦
+          (n : ℤ) ∈ admissibleCurvatures v₀ ∧ (n : ℤ) ∉ gasketCurvatures v₀)).card : ℝ)
+        ≤ (N₀ : ℝ) := hcast
+      _ = (N₀ : ℝ) * 1 := (mul_one _).symm
+      _ ≤ (N₀ : ℝ) * (N : ℝ) ^ (1 - η) := by gcongr
+      _ ≤ max C_hi (N₀ : ℝ) * (N : ℝ) ^ (1 - η) := by gcongr; exact le_max_right _ _
+
 end Papers.arxiv_1205_4416
