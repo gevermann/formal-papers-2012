@@ -936,4 +936,23 @@ example : (∀ β : ℝ,
     (fun _ _ ↦ hasDerivAt_const _ _) continuousOn_const
     (fun _ _ ↦ by norm_num) (fun _ _ ↦ by norm_num) (fun _ _ ↦ by norm_num)
 
+example : |(cayleyAvg ({()} : Finset Unit))^[1]
+      (fun x ↦ if x = () then (1 : ℝ) else 0) () - 1 / (Fintype.card Unit : ℝ)| ≤
+    |(0 : ℝ)| ^ 1 :=
+  cayleyAvg_iter_pointwise_equidist ({()} : Finset Unit) ⟨(), by simp⟩
+    (ρ := 0) (fun φ hφ ↦ by
+      have h0 : φ () = 0 := by simpa using hφ
+      simp [cayleyAvg, h0])
+    1 () ()
+
+example : |((∅ : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)).filter
+      (fun γ ↦ h3Dist (h3Act (1 * γ * 1) h3Basepoint) h3Basepoint ≤ 1)).card -
+      (0 : ℝ) * Real.exp (1 * 1)| ≤
+    0 * 1 * Real.exp 1 * 0 * Real.exp (1 * 1) + 0 :=
+  smoothed_h3Ball_to_sharp_bound ∅ 1 1 (fun _ ↦ 0) (fun _ ↦ 1)
+    le_rfl zero_le_one zero_le_one le_rfl
+    (fun r _ ↦ by split_ifs <;> norm_num)
+    (fun r _ ↦ by split_ifs <;> norm_num)
+    (by simp) (by simp)
+
 end Papers.arxiv_1205_4416
