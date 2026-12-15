@@ -775,4 +775,93 @@ theorem minorArc_fareySpike_three_regime_L2_le (Q₀ : ℕ) (N K₀ : ℝ)
       intervalIntegral.integral_add hInt_lo hInt_mid]
   exact (minorArc_fareySpike_L2_le Q₀ N K₀ Rhat hRhat S).trans (hmono.trans_eq hlin)
 
+/-- **Exceptional-Set Bound for the Explicit Farey-Spike Circle Method**:
+for an admissible set `adm : Finset ℕ` on which the major-arc term satisfies
+`L_min ≤ (majorArcTerm (fareySpike Q₀ N K₀) Rhat n).re` (`0 < L_min`) and the three-regime
+minor-arc energy satisfies `3 * (I_lo + I_mid + I_hi) ≤ B_E`, the exceptional subset
+`Z = {n ∈ adm | (fourierCoeffUnit Rhat n).re ≤ 0}` satisfies
+$$|Z| \le \frac{B_E}{L_{\min}^2}.$$ -/
+theorem fareySpike_exceptional_set_bound (Q₀ : ℕ) (N K₀ L_min B_E : ℝ)
+    (hL_min : 0 < L_min)
+    (Rhat E_lo E_mid E_hi : ℝ → ℂ) (hRhat : Continuous Rhat) (adm : Finset ℕ)
+    (hInt_lo : IntervalIntegrable (fun θ ↦ ‖E_lo θ‖ ^ 2) MeasureTheory.volume 0 1)
+    (hInt_mid : IntervalIntegrable (fun θ ↦ ‖E_mid θ‖ ^ 2) MeasureTheory.volume 0 1)
+    (hInt_hi : IntervalIntegrable (fun θ ↦ ‖E_hi θ‖ ^ 2) MeasureTheory.volume 0 1)
+    (hdom : ∀ θ ∈ Set.Icc (0 : ℝ) 1,
+      ‖(1 - fareySpike Q₀ N K₀ θ) * Rhat θ‖ ≤ ‖E_lo θ‖ + ‖E_mid θ‖ + ‖E_hi θ‖)
+    (hM_lb : ∀ n ∈ adm, L_min ≤ (majorArcTerm (fareySpike Q₀ N K₀) Rhat (n : ℤ)).re)
+    (hE_ub : 3 * ((∫ θ in (0 : ℝ)..1, ‖E_lo θ‖ ^ 2) +
+        (∫ θ in (0 : ℝ)..1, ‖E_mid θ‖ ^ 2) +
+        (∫ θ in (0 : ℝ)..1, ‖E_hi θ‖ ^ 2)) ≤ B_E) :
+    ((adm.filter (fun n : ℕ ↦ (fourierCoeffUnit Rhat (n : ℤ)).re ≤ 0)).card : ℝ) ≤
+      B_E / L_min ^ 2 := by
+  let Z := adm.filter (fun n : ℕ ↦ (fourierCoeffUnit Rhat (n : ℤ)).re ≤ 0)
+  let SZ : Finset ℤ := Z.image (fun n : ℕ ↦ (n : ℤ))
+  have hcard_eq : SZ.card = Z.card :=
+    Finset.card_image_of_injective Z Nat.cast_injective
+  have hL2 := (minorArc_fareySpike_three_regime_L2_le Q₀ N K₀ Rhat E_lo E_mid E_hi
+    hRhat SZ hInt_lo hInt_mid hInt_hi hdom).trans hE_ub
+  have hpt_lb : ∀ k ∈ SZ, L_min ^ 2 ≤ ‖minorArcTerm (fareySpike Q₀ N K₀) Rhat k‖ ^ 2 := by
+    intro k hk
+    rw [Finset.mem_image] at hk
+    rcases hk with ⟨n, hn, rfl⟩
+    have hn_mem := Finset.mem_filter.mp hn
+    have hdecomp := congrArg Complex.re
+      (circleMethod_fareySpike_decomp Q₀ N K₀ Rhat hRhat (n : ℤ))
+    rw [Complex.add_re] at hdecomp
+    have hM := hM_lb n hn_mem.1
+    have hR0 : (fourierCoeffUnit Rhat (n : ℤ)).re ≤ 0 := hn_mem.2
+    have hE_neg : (minorArcTerm (fareySpike Q₀ N K₀) Rhat (n : ℤ)).re ≤ -L_min := by linarith
+    have hL_le_abs : L_min ≤ |(minorArcTerm (fareySpike Q₀ N K₀) Rhat (n : ℤ)).re| := by
+      rw [abs_of_nonpos (by linarith)]
+      linarith
+    have hL_le_norm : L_min ≤ ‖minorArcTerm (fareySpike Q₀ N K₀) Rhat (n : ℤ)‖ :=
+      hL_le_abs.trans (Complex.abs_re_le_norm _)
+    exact pow_le_pow_left₀ hL_min.le hL_le_norm 2
+  have hsum_lb : (Z.card : ℝ) * L_min ^ 2 ≤
+      ∑ k ∈ SZ, ‖minorArcTerm (fareySpike Q₀ N K₀) Rhat k‖ ^ 2 := by
+    calc (Z.card : ℝ) * L_min ^ 2
+        = (SZ.card : ℝ) * L_min ^ 2 := by rw [hcard_eq]
+      _ = ∑ _k ∈ SZ, L_min ^ 2 := by rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ∑ k ∈ SZ, ‖minorArcTerm (fareySpike Q₀ N K₀) Rhat k‖ ^ 2 :=
+          Finset.sum_le_sum hpt_lb
+  have hL2_pos : 0 < L_min ^ 2 := sq_pos_of_pos hL_min
+  exact (le_div_iff₀ hL2_pos).mpr (hsum_lb.trans hL2)
+
+/-- If the minor-arc energy bound `B_E < L_min ^ 2`, then every `n ∈ adm` has
+`0 < (fourierCoeffUnit Rhat (n : ℤ)).re` (no exceptional integers in `adm`). -/
+theorem fareySpike_all_represented_of_energy_lt (Q₀ : ℕ) (N K₀ L_min B_E : ℝ)
+    (hL_min : 0 < L_min) (hBE_lt : B_E < L_min ^ 2)
+    (Rhat E_lo E_mid E_hi : ℝ → ℂ) (hRhat : Continuous Rhat) (adm : Finset ℕ)
+    (hInt_lo : IntervalIntegrable (fun θ ↦ ‖E_lo θ‖ ^ 2) MeasureTheory.volume 0 1)
+    (hInt_mid : IntervalIntegrable (fun θ ↦ ‖E_mid θ‖ ^ 2) MeasureTheory.volume 0 1)
+    (hInt_hi : IntervalIntegrable (fun θ ↦ ‖E_hi θ‖ ^ 2) MeasureTheory.volume 0 1)
+    (hdom : ∀ θ ∈ Set.Icc (0 : ℝ) 1,
+      ‖(1 - fareySpike Q₀ N K₀ θ) * Rhat θ‖ ≤ ‖E_lo θ‖ + ‖E_mid θ‖ + ‖E_hi θ‖)
+    (hM_lb : ∀ n ∈ adm, L_min ≤ (majorArcTerm (fareySpike Q₀ N K₀) Rhat (n : ℤ)).re)
+    (hE_ub : 3 * ((∫ θ in (0 : ℝ)..1, ‖E_lo θ‖ ^ 2) +
+        (∫ θ in (0 : ℝ)..1, ‖E_mid θ‖ ^ 2) +
+        (∫ θ in (0 : ℝ)..1, ‖E_hi θ‖ ^ 2)) ≤ B_E) :
+    ∀ n ∈ adm, 0 < (fourierCoeffUnit Rhat (n : ℤ)).re := by
+  have hexc := fareySpike_exceptional_set_bound Q₀ N K₀ L_min B_E hL_min
+    Rhat E_lo E_mid E_hi hRhat adm hInt_lo hInt_mid hInt_hi hdom hM_lb hE_ub
+  have hlt1 :
+      ((adm.filter (fun n : ℕ ↦ (fourierCoeffUnit Rhat (n : ℤ)).re ≤ 0)).card : ℝ) < 1 := by
+    have hdiv_lt : B_E / L_min ^ 2 < 1 := (div_lt_one (sq_pos_of_pos hL_min)).mpr hBE_lt
+    linarith
+  have hcard0 : (adm.filter (fun n : ℕ ↦ (fourierCoeffUnit Rhat (n : ℤ)).re ≤ 0)).card = 0 := by
+    by_contra hne
+    have h1 : (1 : ℝ) ≤
+        ((adm.filter (fun n : ℕ ↦ (fourierCoeffUnit Rhat (n : ℤ)).re ≤ 0)).card : ℝ) := by
+      exact_mod_cast Nat.pos_of_ne_zero hne
+    linarith
+  intro n hn
+  by_contra hle
+  push Not at hle
+  have hmem : n ∈ adm.filter (fun n : ℕ ↦ (fourierCoeffUnit Rhat (n : ℤ)).re ≤ 0) :=
+    Finset.mem_filter.mpr ⟨hn, hle⟩
+  rw [Finset.card_eq_zero] at hcard0
+  rw [hcard0] at hmem
+  exact Finset.notMem_empty n hmem
+
 end Papers.arxiv_1205_4416
