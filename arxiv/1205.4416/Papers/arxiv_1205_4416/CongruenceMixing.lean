@@ -449,4 +449,75 @@ theorem walk_coset_h3Ball_equidist_power_saving
     _ = (S.card : ℝ) ^ K * (C_base + C_main * (Real.exp 2 + 1) * δ + 2 * C_err * Real.exp 2) *
           (Real.exp R) ^ Θ₁ := by ring
 
+private lemma card_image_filter_eq {α β : Type*} [DecidableEq β]
+    (A : Finset α) (f : α → β) (hf : Set.InjOn f A)
+    (P : β → Prop) [DecidablePred P] :
+    ((A.image f).filter P).card = (A.filter (fun a ↦ P (f a))).card := by
+  have himg : (A.image f).filter P = (A.filter (fun a ↦ P (f a))).image f := by
+    ext b
+    simp only [Finset.mem_filter, Finset.mem_image]
+    constructor
+    · rintro ⟨⟨a, ha, rfl⟩, hP⟩
+      exact ⟨a, ⟨ha, hP⟩, rfl⟩
+    · rintro ⟨a, ⟨ha, hP⟩, rfl⟩
+      exact ⟨⟨a, ha, rfl⟩, hP⟩
+  rw [himg, Finset.card_image_of_injOn (hf.mono (Finset.filter_subset _ _))]
+
+/-- **Image-Set Power-Saving Walk Equidistribution on `B_R`**:
+lifts `walk_coset_h3Ball_equidist_power_saving` to the concrete image finset
+`F := (W_K ×ˢ F_base).image (fun p ↦ finProd p.1 * p.2)` in $\mathrm{SL}_2(\mathbb{C})$
+when the multiplication map is injective on `W_K ×ˢ F_base`. -/
+theorem walk_image_coset_h3Ball_equidist_power_saving
+    (F_base S : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    {G : Type*} [Fintype G] [Group G] [DecidableEq G]
+    (coset : Matrix.SpecialLinearGroup (Fin 2) ℂ →* G)
+    (hS_ne : S.Nonempty) (hInj : Set.InjOn coset S)
+    {ρ : ℝ}
+    (hgap : ∀ φ : G → ℝ, (∑ g : G, φ g = 0) →
+      ∑ g : G, (cayleyAvg (S.image coset) φ g) ^ 2 ≤ ρ ^ 2 * ∑ g : G, φ g ^ 2)
+    (η_step : ℝ) (hη_pos : 0 < η_step)
+    (hη_step : ∀ s ∈ S, h3Dist (h3Act s h3Basepoint) h3Basepoint ≤ η_step)
+    (R δ Θ₀ C_main C_err C_base ε_gap ε_η : ℝ)
+    (hR : 0 ≤ R) (hδ0 : 0 ≤ δ) (hδ2 : δ ≤ 2) (hΘ0 : 0 ≤ Θ₀) (hΘδ : Θ₀ ≤ δ)
+    (hC_main : 0 ≤ C_main) (hC_err : 0 ≤ C_err) (hC_base : 0 ≤ C_base)
+    (hcount_1 : ∀ r : ℝ, 0 ≤ r →
+      |((F_base.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (hF_base_le : (F_base.card : ℝ) ≤ C_base * (Real.exp R) ^ δ)
+    (K : ℕ) (hK : 1 ≤ K)
+    (hρ_pow : |ρ| ^ K ≤ (Real.exp R) ^ (-ε_gap))
+    (hKη_le : (K : ℝ) * η_step ≤ 1)
+    (hKη_pow : (K : ℝ) * η_step ≤ (Real.exp R) ^ (-ε_η))
+    (hProd_inj : Set.InjOn
+      (fun p : (Fin K → Matrix.SpecialLinearGroup (Fin 2) ℂ) ×
+          Matrix.SpecialLinearGroup (Fin 2) ℂ ↦ finProd p.1 * p.2)
+      ↑(Fintype.piFinset (fun _ : Fin K ↦ S) ×ˢ F_base))
+    (γ₀ : G) (t : ℝ) (ht1 : 1 ≤ t) (htR : t ≤ R) :
+    let W_K := Fintype.piFinset (fun _ : Fin K ↦ S)
+    let F := (W_K ×ˢ F_base).image (fun p ↦ finProd p.1 * p.2)
+    let d : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℝ :=
+      fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint
+    let Θ₁ : ℝ := max (δ - ε_gap) (max (δ - ε_η) Θ₀)
+    |(((F.filter (fun γ ↦ coset γ = γ₀)).filter (fun g ↦ d g ≤ t)).card : ℝ) -
+        (1 / (Fintype.card G : ℝ)) * ((F.filter (fun g ↦ d g ≤ t)).card : ℝ)| ≤
+      (S.card : ℝ) ^ K * (C_base + C_main * (Real.exp 2 + 1) * δ + 2 * C_err * Real.exp 2) *
+        (Real.exp R) ^ Θ₁ := by
+  classical
+  intro W_K F d Θ₁
+  have heq₁ : ((F.filter (fun γ ↦ coset γ = γ₀)).filter (fun g ↦ d g ≤ t)).card =
+      ((W_K ×ˢ F_base).filter (fun p ↦
+        coset (finProd p.1 * p.2) = γ₀ ∧ d (finProd p.1 * p.2) ≤ t)).card := by
+    rw [Finset.filter_filter]
+    exact card_image_filter_eq (W_K ×ˢ F_base) (fun p ↦ finProd p.1 * p.2) hProd_inj
+      (fun g ↦ coset g = γ₀ ∧ d g ≤ t)
+  have heq₂ : (F.filter (fun g ↦ d g ≤ t)).card =
+      ((W_K ×ˢ F_base).filter (fun p ↦ d (finProd p.1 * p.2) ≤ t)).card :=
+    card_image_filter_eq (W_K ×ˢ F_base) (fun p ↦ finProd p.1 * p.2) hProd_inj
+      (fun g ↦ d g ≤ t)
+  rw [heq₁, heq₂]
+  exact walk_coset_h3Ball_equidist_power_saving F_base S coset hS_ne hInj hgap
+    η_step hη_pos hη_step R δ Θ₀ C_main C_err C_base ε_gap ε_η
+    hR hδ0 hδ2 hΘ0 hΘδ hC_main hC_err hC_base hcount_1 hF_base_le
+    K hK hρ_pow hKη_le hKη_pow γ₀ t ht1 htR
+
 end Papers.arxiv_1205_4416
