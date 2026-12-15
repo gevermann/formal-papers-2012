@@ -8,6 +8,7 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 module
 
 public import Papers.arxiv_1205_4416.HyperbolicSpace
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -996,5 +997,87 @@ theorem smoothed_h3Ball_to_sharp_bound
         C_main * (δ * Real.exp δ * η * Real.exp (δ * R)) :=
       mul_le_mul_of_nonneg_left hexp_up hC_main
     linarith
+
+/-- **Archimedean Curvature-Cutoff Lower Bound from $\mathbb{H}^3$ Ball Counting**:
+if $|{\rm val}(\gamma)| \le C_{\rm val} \cdot \|\gamma\|_2^2$ on $F$ and $F$ satisfies the
+hyperbolic-ball asymptotic `hcount` with exponent $\delta$ and error exponent $\Theta_0$,
+then for $N \ge 5 K_0 C_{\rm val}$ with $2 C_{\rm err} e^{\Theta_0 R} \le C_{\rm main} e^{\delta R}$
+(where $R = \log(N / (5 K_0 C_{\rm val}))$), the Archimedean count of $\gamma \in F$ with
+$|{\rm val}(\gamma)| < N / (2 K_0)$ satisfies
+$$c_{\rm arch} \cdot \frac{N}{K_0} \cdot N^{\delta - 1} \le
+  \#\{\gamma \in F : |{\rm val}(\gamma)| < N / (2 K_0)\}$$
+with $c_{\rm arch} = \frac{1}{2} C_{\rm main} (5 C_{\rm val})^{-\delta} K_0^{1 - \delta}$. -/
+theorem archimedean_card_lower_of_h3BallCount
+    (F : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (val : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℝ)
+    (N K₀ C_val δ Θ₀ C_main C_err : ℝ)
+    (hN : 0 < N) (hK₀ : 0 < K₀) (hC_val : 0 < C_val)
+    (hval_le : ∀ γ ∈ F, |val γ| ≤ C_val * sl2NormSq γ)
+    (hN_large : 5 * K₀ * C_val ≤ N)
+    (hcount : ∀ r : ℝ, 0 ≤ r →
+      |((F.filter (fun γ ↦ h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (herr_dom : let R := Real.log (N / (5 * K₀ * C_val))
+      2 * C_err * Real.exp (Θ₀ * R) ≤ C_main * Real.exp (δ * R)) :
+    let c_arch : ℝ := (1 / 2) * C_main * (5 * C_val) ^ (-δ) * K₀ ^ (1 - δ)
+    c_arch * (N / K₀) * N ^ (δ - 1) ≤
+      ((F.filter (fun γ ↦ |val γ| < N / (2 * K₀))).card : ℝ) := by
+  intro c_arch
+  let R : ℝ := Real.log (N / (5 * K₀ * C_val))
+  have hden_pos : 0 < 5 * K₀ * C_val := by positivity
+  have hratio_ge1 : 1 ≤ N / (5 * K₀ * C_val) := (one_le_div hden_pos).mpr hN_large
+  have hR_nn : 0 ≤ R := Real.log_nonneg hratio_ge1
+  have hexpR : Real.exp R = N / (5 * K₀ * C_val) := Real.exp_log (div_pos hN hden_pos)
+  have hsub : F.filter (fun γ ↦ h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ R) ⊆
+      F.filter (fun γ ↦ |val γ| < N / (2 * K₀)) := by
+    intro γ hγ
+    rw [Finset.mem_filter] at hγ ⊢
+    refine ⟨hγ.1, ?_⟩
+    have hnorm := (exp_h3Dist_basepoint_bounds γ).1
+    have hexp_le : Real.exp (h3Dist (h3Act γ h3Basepoint) h3Basepoint) ≤ Real.exp R :=
+      Real.exp_le_exp.mpr hγ.2
+    have hsl2_le : sl2NormSq γ ≤ 2 * (N / (5 * K₀ * C_val)) := by
+      rw [← hexpR]
+      linarith
+    have hval := hval_le γ hγ.1
+    have hbound : C_val * sl2NormSq γ ≤ 2 * N / (5 * K₀) := by
+      calc C_val * sl2NormSq γ
+          ≤ C_val * (2 * (N / (5 * K₀ * C_val))) := mul_le_mul_of_nonneg_left hsl2_le hC_val.le
+        _ = 2 * N / (5 * K₀) := by field_simp [hC_val.ne', hK₀.ne']
+    have hlt : 2 * N / (5 * K₀) < N / (2 * K₀) := by
+      have hdiff : N / (2 * K₀) - 2 * N / (5 * K₀) = N / (10 * K₀) := by
+        field_simp [hK₀.ne']; ring
+      have hpos : 0 < N / (10 * K₀) := by positivity
+      linarith
+    linarith
+  have hcard_le :
+      ((F.filter (fun γ ↦ h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ R)).card : ℝ) ≤
+        ((F.filter (fun γ ↦ |val γ| < N / (2 * K₀))).card : ℝ) := by
+    exact_mod_cast Finset.card_le_card hsub
+  have hc_lb := (abs_le.mp (hcount R hR_nn)).1
+  have herr_le : 2 * C_err * Real.exp (Θ₀ * R) ≤ C_main * Real.exp (δ * R) := herr_dom
+  have hhalf_lb : (1 / 2 : ℝ) * C_main * Real.exp (δ * R) ≤
+      ((F.filter (fun γ ↦ h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ R)).card : ℝ) := by
+    linarith
+  have hexp_δ : Real.exp (δ * R) = (5 * C_val) ^ (-δ) * K₀ ^ (-δ) * N ^ δ := by
+    rw [mul_comm δ R, Real.exp_mul, hexpR]
+    have h5C_pos : 0 < 5 * C_val := by positivity
+    rw [Real.div_rpow hN.le hden_pos.le, show 5 * K₀ * C_val = (5 * C_val) * K₀ by ring,
+      Real.mul_rpow h5C_pos.le hK₀.le, Real.rpow_neg h5C_pos.le, Real.rpow_neg hK₀.le]
+    ring
+  have hN_pow : K₀ ^ (-δ) * N ^ δ = K₀ ^ (1 - δ) * (N / K₀) * N ^ (δ - 1) := by
+    have hN1 : N ^ δ = N * N ^ (δ - 1) := by
+      conv_lhs => rw [show δ = 1 + (δ - 1) by ring]
+      rw [Real.rpow_add hN, Real.rpow_one]
+    have hK1 : K₀ ^ (-δ) = K₀ ^ (1 - δ) / K₀ := by
+      conv_rhs => rw [show (1 - δ : ℝ) = 1 + (-δ) by ring, Real.rpow_add hK₀, Real.rpow_one]
+      field_simp [hK₀.ne']
+    rw [hN1, hK1]
+    ring
+  have heq_main : c_arch * (N / K₀) * N ^ (δ - 1) = (1 / 2 : ℝ) * C_main * Real.exp (δ * R) := by
+    rw [hexp_δ, mul_assoc ((5 * C_val) ^ (-δ)), hN_pow]
+    dsimp only [c_arch]
+    ring
+  linarith
 
 end Papers.arxiv_1205_4416
