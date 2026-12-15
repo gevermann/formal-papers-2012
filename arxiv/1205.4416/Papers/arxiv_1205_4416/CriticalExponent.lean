@@ -344,4 +344,236 @@ theorem apollonianCriticalExponent_bounds :
     linarith
   exact ⟨hpos, hge, hle⟩
 
+theorem apollonianPoincareBounded_mono {s₁ s₂ : ℝ} (h12 : s₁ ≤ s₂)
+    (h1 : apollonianPoincareBounded s₁) : apollonianPoincareBounded s₂ := by
+  obtain ⟨C, hC⟩ := h1
+  exact ⟨C, fun R hR ↦
+    (poincarePartial_antitone ((apollonianSpinBall R).image sl2GaussianToComplex) h12).trans
+      (hC R hR)⟩
+
+theorem apollonianPoincareBounded_of_gt {s : ℝ} (hs : apollonianCriticalExponent < s) :
+    apollonianPoincareBounded s := by
+  have hne : {t : ℝ | apollonianPoincareBounded t}.Nonempty :=
+    ⟨5, apollonianPoincareBounded_of_four_lt (by norm_num)⟩
+  obtain ⟨t, ht_mem, ht_lt⟩ := exists_lt_of_csInf_lt hne hs
+  exact apollonianPoincareBounded_mono ht_lt.le ht_mem
+
+theorem not_apollonianPoincareBounded_of_lt_crit {s : ℝ}
+    (hs : s < apollonianCriticalExponent) : ¬ apollonianPoincareBounded s := by
+  intro hmem
+  have hbdd : BddBelow {t : ℝ | apollonianPoincareBounded t} := by
+    refine ⟨Real.log 2 / Real.log 18, fun t ht ↦ ?_⟩
+    by_contra hlt
+    exact not_apollonianPoincareBounded_of_lt (lt_of_not_ge hlt) ht
+  have hle : apollonianCriticalExponent ≤ s := csInf_le hbdd hmem
+  linarith
+
+/-- For every `s > apollonianCriticalExponent`, there exists `C ≥ 0` such that
+`#(apollonianSpinBall R) ≤ C * Real.exp (s * R)` for all `R ≥ 0`. -/
+theorem apollonianSpinBall_card_le_of_gt_crit {s : ℝ}
+    (hs : apollonianCriticalExponent < s) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ R : ℝ, 0 ≤ R →
+      ((apollonianSpinBall R).card : ℝ) ≤ C * Real.exp (s * R) := by
+  obtain ⟨C, hC⟩ := apollonianPoincareBounded_of_gt hs
+  have hδ_pos : 0 < apollonianCriticalExponent :=
+    lt_of_lt_of_le apollonianCriticalExponent_bounds.1 apollonianCriticalExponent_bounds.2.1
+  have hs_pos : 0 < s := hδ_pos.trans hs
+  have hC_nn : 0 ≤ C :=
+    (poincarePartial_nonneg ((apollonianSpinBall 0).image sl2GaussianToComplex) s).trans
+      (hC 0 le_rfl)
+  refine ⟨C, hC_nn, fun R hR ↦ ?_⟩
+  let F := (apollonianSpinBall R).image sl2GaussianToComplex
+  have hfilt : F.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ R) = F := by
+    refine Finset.filter_eq_self.mpr fun g hg ↦ ?_
+    obtain ⟨g₀, hg₀, rfl⟩ := Finset.mem_image.mp hg
+    exact (mem_apollonianSpinBall R g₀).mp hg₀ |>.1
+  have hcheb := h3BallCard_le_exp_mul_poincarePartial F hs_pos.le R
+  rw [hfilt] at hcheb
+  have hcard : (F.card : ℝ) = ((apollonianSpinBall R).card : ℝ) := by
+    exact_mod_cast Finset.card_image_of_injective _ sl2GaussianToComplex_injective
+  calc ((apollonianSpinBall R).card : ℝ)
+      = (F.card : ℝ) := hcard.symm
+    _ ≤ Real.exp (s * R) * poincarePartial F s := hcheb
+    _ ≤ Real.exp (s * R) * C := mul_le_mul_of_nonneg_left (hC R hR) (Real.exp_pos _).le
+    _ = C * Real.exp (s * R) := mul_comm _ _
+
+/-- **General Poincaré-Series Convergence from Exponential Ball Upper Bound**:
+if `#(apollonianSpinBall r) ≤ C_ub * Real.exp (α * r)` for all `r ≥ 0` (`α ≥ 0`, `C_ub ≥ 0`),
+then `apollonianPoincareBounded s` holds for every `s > α`. -/
+theorem apollonianPoincareBounded_of_card_le {α s C_ub : ℝ}
+    (hα0 : 0 ≤ α) (hαs : α < s) (hC_ub : 0 ≤ C_ub)
+    (hcard : ∀ r : ℝ, 0 ≤ r → ((apollonianSpinBall r).card : ℝ) ≤ C_ub * Real.exp (α * r)) :
+    apollonianPoincareBounded s := by
+  have hs0 : 0 ≤ s := hα0.trans hαs.le
+  have hratio_lt1 : Real.exp (-(s - α)) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
+  have hdenom_pos : 0 < 1 - Real.exp (-(s - α)) := sub_pos.mpr hratio_lt1
+  let C₀ : ℝ := C_ub * Real.exp α
+  refine ⟨C₀ / (1 - Real.exp (-(s - α))), fun R hR ↦ ?_⟩
+  let N : ℕ := Nat.ceil R + 1
+  let F := (apollonianSpinBall R).image sl2GaussianToComplex
+  let d : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℝ :=
+    fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint
+  have hcover : F ⊆ (Finset.range N).biUnion
+      (fun k ↦ F.filter (fun g ↦ (k : ℝ) ≤ d g ∧ d g < (k : ℝ) + 1)) := by
+    intro g hg
+    obtain ⟨g₀, hg₀, rfl⟩ := Finset.mem_image.mp hg
+    have hd_le : d (sl2GaussianToComplex g₀) ≤ R := (mem_apollonianSpinBall R g₀).mp hg₀ |>.1
+    have hd_nn : 0 ≤ d (sl2GaussianToComplex g₀) := h3Dist_nonneg _ _
+    let k : ℕ := Nat.floor (d (sl2GaussianToComplex g₀))
+    refine Finset.mem_biUnion.mpr ⟨k, ?_, ?_⟩
+    · rw [Finset.mem_range]
+      have hk_le : (k : ℝ) ≤ d (sl2GaussianToComplex g₀) := Nat.floor_le hd_nn
+      have hk_le_ceil : (k : ℝ) ≤ (Nat.ceil R : ℝ) := hk_le.trans (hd_le.trans (Nat.le_ceil R))
+      have hk_nat : k ≤ Nat.ceil R := by exact_mod_cast hk_le_ceil
+      omega
+    · simp only [Finset.mem_filter]
+      exact ⟨hg, Nat.floor_le hd_nn, Nat.lt_floor_add_one _⟩
+  have hpoinc_le : poincarePartial F s ≤
+      ∑ k ∈ Finset.range N,
+        ∑ g ∈ F.filter (fun g ↦ (k : ℝ) ≤ d g ∧ d g < (k : ℝ) + 1), Real.exp (-s * d g) := by
+    calc poincarePartial F s
+        = ∑ g ∈ F, Real.exp (-s * d g) := rfl
+      _ ≤ ∑ g ∈ (Finset.range N).biUnion
+            (fun k ↦ F.filter (fun g ↦ (k : ℝ) ≤ d g ∧ d g < (k : ℝ) + 1)),
+            Real.exp (-s * d g) :=
+          Finset.sum_le_sum_of_subset_of_nonneg hcover (fun _ _ _ ↦ (Real.exp_pos _).le)
+      _ = ∑ k ∈ Finset.range N,
+            ∑ g ∈ F.filter (fun g ↦ (k : ℝ) ≤ d g ∧ d g < (k : ℝ) + 1), Real.exp (-s * d g) := by
+          refine Finset.sum_biUnion fun k₁ _ k₂ _ hne ↦
+            Finset.disjoint_filter.mpr fun g _ h1 h2 ↦ ?_
+          have hlt1 : k₁ < k₂ + 1 := by exact_mod_cast h1.1.trans_lt h2.2
+          have hlt2 : k₂ < k₁ + 1 := by exact_mod_cast h2.1.trans_lt h1.2
+          omega
+  have hshell : ∀ k ∈ Finset.range N,
+      ∑ g ∈ F.filter (fun g ↦ (k : ℝ) ≤ d g ∧ d g < (k : ℝ) + 1), Real.exp (-s * d g) ≤
+        C₀ * (Real.exp (-(s - α))) ^ k := by
+    intro k _
+    have hterm : ∀ g ∈ F.filter (fun g ↦ (k : ℝ) ≤ d g ∧ d g < (k : ℝ) + 1),
+        Real.exp (-s * d g) ≤ Real.exp (-s * (k : ℝ)) := by
+      intro g hg
+      have hkg : (k : ℝ) ≤ d g := (Finset.mem_filter.mp hg).2.1
+      exact Real.exp_le_exp.mpr (by nlinarith)
+    have hcard_shell : ((F.filter (fun g ↦ (k : ℝ) ≤ d g ∧ d g < (k : ℝ) + 1)).card : ℝ) ≤
+        C_ub * Real.exp (α * ((k : ℝ) + 1)) := by
+      have hsub_k : F.filter (fun g ↦ (k : ℝ) ≤ d g ∧ d g < (k : ℝ) + 1) ⊆
+          (apollonianSpinBall ((k : ℝ) + 1)).image sl2GaussianToComplex := by
+        intro g hg
+        simp only [Finset.mem_filter, F, Finset.mem_image] at hg ⊢
+        obtain ⟨⟨g₀, hg₀, rfl⟩, _, hlt⟩ := hg
+        refine ⟨g₀, ?_, rfl⟩
+        rw [mem_apollonianSpinBall] at hg₀ ⊢
+        exact ⟨hlt.le, hg₀.2⟩
+      have hc1 : (F.filter (fun g ↦ (k : ℝ) ≤ d g ∧ d g < (k : ℝ) + 1)).card ≤
+          (apollonianSpinBall ((k : ℝ) + 1)).card := by
+        calc (F.filter _).card
+            ≤ ((apollonianSpinBall ((k : ℝ) + 1)).image sl2GaussianToComplex).card :=
+              Finset.card_le_card hsub_k
+          _ ≤ (apollonianSpinBall ((k : ℝ) + 1)).card := Finset.card_image_le
+      exact (Nat.cast_le.mpr hc1).trans (hcard ((k : ℝ) + 1) (by positivity))
+    calc ∑ g ∈ F.filter (fun g ↦ (k : ℝ) ≤ d g ∧ d g < (k : ℝ) + 1), Real.exp (-s * d g)
+        ≤ ∑ _g ∈ F.filter (fun g ↦ (k : ℝ) ≤ d g ∧ d g < (k : ℝ) + 1),
+            Real.exp (-s * (k : ℝ)) := Finset.sum_le_sum hterm
+      _ = ((F.filter (fun g ↦ (k : ℝ) ≤ d g ∧ d g < (k : ℝ) + 1)).card : ℝ) *
+            Real.exp (-s * (k : ℝ)) := by simp [Finset.sum_const]
+      _ ≤ (C_ub * Real.exp (α * ((k : ℝ) + 1))) * Real.exp (-s * (k : ℝ)) :=
+          mul_le_mul_of_nonneg_right hcard_shell (Real.exp_pos _).le
+      _ = C₀ * (Real.exp (-(s - α))) ^ k := by
+          dsimp only [C₀]
+          rw [← Real.exp_nat_mul]
+          have hexp : Real.exp (α * ((k : ℝ) + 1)) * Real.exp (-s * (k : ℝ)) =
+              Real.exp α * Real.exp ((k : ℝ) * -(s - α)) := by
+            rw [← Real.exp_add, ← Real.exp_add]
+            congr 1
+            ring
+          calc C_ub * Real.exp (α * ((k : ℝ) + 1)) * Real.exp (-s * (k : ℝ))
+              = C_ub * (Real.exp (α * ((k : ℝ) + 1)) * Real.exp (-s * (k : ℝ))) := by ring
+            _ = C_ub * (Real.exp α * Real.exp ((k : ℝ) * -(s - α))) := by rw [hexp]
+            _ = C_ub * Real.exp α * Real.exp ((k : ℝ) * -(s - α)) := by ring
+  have hgeom : ∑ k ∈ Finset.range N, C₀ * (Real.exp (-(s - α))) ^ k ≤
+      C₀ / (1 - Real.exp (-(s - α))) := by
+    rw [← Finset.mul_sum, geom_sum_eq hratio_lt1.ne]
+    have hnum : (Real.exp (-(s - α)) ^ N - 1) / (Real.exp (-(s - α)) - 1) =
+        (1 - Real.exp (-(s - α)) ^ N) / (1 - Real.exp (-(s - α))) := by
+      rw [← neg_div_neg_eq]
+      congr 1 <;> ring
+    rw [hnum, mul_div_assoc']
+    have hpow_nn : 0 ≤ Real.exp (-(s - α)) ^ N := pow_nonneg (Real.exp_pos _).le N
+    have hC₀_nn : 0 ≤ C₀ := by dsimp only [C₀]; positivity
+    exact div_le_div_of_nonneg_right (by nlinarith) hdenom_pos.le
+  exact hpoinc_le.trans ((Finset.sum_le_sum hshell).trans hgeom)
+
+/-- **Identification of `apollonianCriticalExponent` from Effective Ball Counting**:
+if the Apollonian spin balls `apollonianSpinBall r` satisfy effective hyperbolic-ball counting
+`|#(apollonianSpinBall r) - C_main * exp (δ * r)| ≤ C_err * exp (Θ₀ * r)` for all `r ≥ 0`
+with `0 ≤ Θ₀ < δ`, `0 < C_main`, `0 ≤ C_err`, then `δ = apollonianCriticalExponent`. -/
+theorem apollonianCriticalExponent_eq_of_hcount
+    {δ Θ₀ C_main C_err : ℝ}
+    (hΘ0 : 0 ≤ Θ₀) (hΘδ : Θ₀ < δ) (hC_main : 0 < C_main) (hC_err : 0 ≤ C_err)
+    (hcount : ∀ r : ℝ, 0 ≤ r →
+      |((apollonianSpinBall r).card : ℝ) - C_main * Real.exp (δ * r)| ≤
+        C_err * Real.exp (Θ₀ * r)) :
+    δ = apollonianCriticalExponent := by
+  have hδ0 : 0 ≤ δ := hΘ0.trans hΘδ.le
+  have hle : apollonianCriticalExponent ≤ δ := by
+    by_contra hgt
+    push Not at hgt
+    let s := (δ + apollonianCriticalExponent) / 2
+    have hδs : δ < s := by dsimp only [s]; linarith
+    have hs_lt : s < apollonianCriticalExponent := by dsimp only [s]; linarith
+    refine not_apollonianPoincareBounded_of_lt_crit hs_lt ?_
+    refine apollonianPoincareBounded_of_card_le hδ0 hδs (by positivity : 0 ≤ C_main + C_err) ?_
+    intro r hr
+    have h1 : ((apollonianSpinBall r).card : ℝ) ≤
+        C_main * Real.exp (δ * r) + C_err * Real.exp (Θ₀ * r) := by
+      linarith [(abs_sub_le_iff.mp (hcount r hr)).1]
+    have h2 : Real.exp (Θ₀ * r) ≤ Real.exp (δ * r) :=
+      Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right hΘδ.le hr)
+    nlinarith
+  have hge : δ ≤ apollonianCriticalExponent := by
+    by_contra hlt
+    push Not at hlt
+    let s := (apollonianCriticalExponent + δ) / 2
+    have hs_gt : apollonianCriticalExponent < s := by dsimp only [s]; linarith
+    have hs_lt : s < δ := by dsimp only [s]; linarith
+    obtain ⟨C, hC_nn, hC_bd⟩ := apollonianSpinBall_card_le_of_gt_crit hs_gt
+    let α := max s Θ₀
+    have hα_lt : α < δ := max_lt hs_lt hΘδ
+    have hgap : 0 < δ - α := sub_pos.mpr hα_lt
+    let M := (C + C_err + 1) / C_main
+    have hM_pos : 0 < M := by dsimp only [M]; positivity
+    let r := max 0 ((Real.log M + 1) / (δ - α))
+    have hr0 : 0 ≤ r := le_max_left _ _
+    have h1 := (abs_sub_le_iff.mp (hcount r hr0)).2
+    have h2 := hC_bd r hr0
+    have h3 : C_main * Real.exp (δ * r) ≤ C * Real.exp (s * r) + C_err * Real.exp (Θ₀ * r) := by
+      linarith
+    have hsr : Real.exp (s * r) ≤ Real.exp (α * r) :=
+      Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (le_max_left _ _) hr0)
+    have hΘr : Real.exp (Θ₀ * r) ≤ Real.exp (α * r) :=
+      Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (le_max_right _ _) hr0)
+    have h4 : C_main * Real.exp (δ * r) ≤ (C + C_err) * Real.exp (α * r) := by nlinarith
+    have hr_ge : (Real.log M + 1) / (δ - α) ≤ r := le_max_right _ _
+    have hmul : Real.log M + 1 ≤ (δ - α) * r := by linarith [(div_le_iff₀ hgap).mp hr_ge]
+    have hexp_gt : M < Real.exp ((δ - α) * r) := by
+      calc M = Real.exp (Real.log M) := (Real.exp_log hM_pos).symm
+        _ < Real.exp (Real.log M + 1) := Real.exp_lt_exp.mpr (by linarith)
+        _ ≤ Real.exp ((δ - α) * r) := Real.exp_le_exp.mpr hmul
+    have h5 : (C + C_err + 1) * Real.exp (α * r) < C_main * Real.exp (δ * r) := by
+      have hM_mul : C + C_err + 1 < C_main * Real.exp ((δ - α) * r) := by
+        have := (div_lt_iff₀ hC_main).mp hexp_gt
+        linarith
+      have hexp_eq : Real.exp ((δ - α) * r) * Real.exp (α * r) = Real.exp (δ * r) := by
+        rw [← Real.exp_add]
+        congr 1
+        ring
+      calc (C + C_err + 1) * Real.exp (α * r)
+          < (C_main * Real.exp ((δ - α) * r)) * Real.exp (α * r) :=
+            mul_lt_mul_of_pos_right hM_mul (Real.exp_pos _)
+        _ = C_main * (Real.exp ((δ - α) * r) * Real.exp (α * r)) := by ring
+        _ = C_main * Real.exp (δ * r) := by rw [hexp_eq]
+    have h6 : (C + C_err) * Real.exp (α * r) < (C + C_err + 1) * Real.exp (α * r) := by
+      nlinarith [Real.exp_pos (α * r)]
+    linarith
+  exact le_antisymm hge hle
+
 end Papers.arxiv_1205_4416
