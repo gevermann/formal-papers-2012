@@ -730,4 +730,154 @@ theorem poincarePartial_upper_of_hcount
             2 * C_err * Real.exp Θ₀ / (1 - Real.exp (-(s - Θ₀))) := by ring
   linarith
 
+/-- **Poincaré series divergence at the critical exponent $s = \delta$**:
+given $\mathbb{H}^3$-ball asymptotics `|card(B_r) - C_main * exp (δ * r)| ≤ C_err * exp (Θ₀ * r)`
+with `0 ≤ Θ₀ < δ` and `0 < C_main`, `poincarePartial F δ` grows at least linearly in `K`:
+$$P_F(\delta) \ge K \cdot C_{\mathrm{main}} (1 - e^{-\delta})
+  - \frac{C_{\mathrm{err}} (e^{\Theta_0} + 1) e^{-\delta}}{1 - e^{-(\delta - \Theta_0)}}.$$ -/
+theorem poincarePartial_lower_at_delta_of_hcount
+    (F : Finset (SpecialLinearGroup (Fin 2) ℂ)) (K : ℕ)
+    {δ Θ₀ C_main C_err : ℝ}
+    (hΘ0 : 0 ≤ Θ₀) (hΘδ : Θ₀ < δ) (_hC_main : 0 ≤ C_main)
+    (hcount : ∀ r : ℝ, 0 ≤ r →
+      |((F.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r)) :
+    (K : ℝ) * C_main * (1 - Real.exp (-δ)) -
+      C_err * (Real.exp Θ₀ + 1) * Real.exp (-δ) / (1 - Real.exp (-(δ - Θ₀))) ≤
+      poincarePartial F δ := by
+  have hδ : 0 < δ := lt_of_le_of_lt hΘ0 hΘδ
+  have hC_err : 0 ≤ C_err := by
+    have h0 := (abs_nonneg _).trans (hcount 0 le_rfl)
+    simpa using h0
+  let A : ℕ → Finset (SpecialLinearGroup (Fin 2) ℂ) := fun k ↦
+    F.filter (fun g ↦
+      (k : ℝ) < h3Dist (h3Act g h3Basepoint) h3Basepoint ∧
+      h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ ((k + 1 : ℕ) : ℝ))
+  have hsub : (Finset.range K).biUnion A ⊆ F := by
+    intro g hg
+    obtain ⟨k, _, hk⟩ := Finset.mem_biUnion.mp hg
+    exact (Finset.mem_filter.mp hk).1
+  have hdisj : Set.PairwiseDisjoint (Finset.range K : Set ℕ) A := by
+    intro k₁ _ k₂ _ hne
+    dsimp only [Function.onFun]
+    rw [Finset.disjoint_left]
+    intro g hg₁ hg₂
+    have h1 := (Finset.mem_filter.mp hg₁).2
+    have h2 := (Finset.mem_filter.mp hg₂).2
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · have hk : ((k₁ + 1 : ℕ) : ℝ) ≤ (k₂ : ℝ) := by exact_mod_cast hlt
+      linarith
+    · have hk : ((k₂ + 1 : ℕ) : ℝ) ≤ (k₁ : ℝ) := by exact_mod_cast hgt
+      linarith
+  have hpoinc_ge :
+      ∑ k ∈ Finset.range K,
+        ∑ γ ∈ A k, Real.exp (-δ * h3Dist (h3Act γ h3Basepoint) h3Basepoint) ≤
+      poincarePartial F δ := by
+    unfold poincarePartial
+    rw [← Finset.sum_biUnion hdisj]
+    exact Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ ↦ (Real.exp_pos _).le)
+  have hAk_ge : ∀ k ∈ Finset.range K,
+      C_main * (1 - Real.exp (-δ)) -
+        C_err * (Real.exp Θ₀ + 1) * Real.exp (-δ) * Real.exp (-(δ - Θ₀) * (k : ℝ)) ≤
+      ∑ γ ∈ A k, Real.exp (-δ * h3Dist (h3Act γ h3Basepoint) h3Basepoint) := by
+    intro k _
+    have h1 : ((A k).card : ℝ) * Real.exp (-δ * ((k + 1 : ℕ) : ℝ)) ≤
+        ∑ γ ∈ A k, Real.exp (-δ * h3Dist (h3Act γ h3Basepoint) h3Basepoint) := by
+      rw [← nsmul_eq_mul, ← Finset.sum_const]
+      refine Finset.sum_le_sum fun γ hγ ↦ Real.exp_le_exp.mpr ?_
+      have hle := (Finset.mem_filter.mp hγ).2.2
+      nlinarith
+    let B₂ := F.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ ((k + 1 : ℕ) : ℝ))
+    let B₁ := F.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ (k : ℝ))
+    have hB12 : B₁ ⊆ B₂ := fun g hg ↦ by
+      obtain ⟨hgF, hle⟩ := Finset.mem_filter.mp hg
+      exact Finset.mem_filter.mpr ⟨hgF, hle.trans (by exact_mod_cast Nat.le_succ k)⟩
+    have hA_eq : A k = B₂ \ B₁ := by
+      ext g
+      simp only [A, B₂, B₁, Finset.mem_filter, Finset.mem_sdiff]
+      constructor
+      · rintro ⟨hgF, hlt, hle⟩
+        exact ⟨⟨hgF, hle⟩, fun h ↦ not_le.mpr hlt h.2⟩
+      · rintro ⟨⟨hgF, hle⟩, hn⟩
+        refine ⟨hgF, ?_, hle⟩
+        by_contra hle1
+        push Not at hle1
+        exact hn ⟨hgF, hle1⟩
+    have hcard_eq : ((A k).card : ℝ) = (B₂.card : ℝ) - (B₁.card : ℝ) := by
+      rw [hA_eq, Finset.card_sdiff_of_subset hB12, Nat.cast_sub (Finset.card_le_card hB12)]
+    have hc2 := (abs_le.mp (hcount ((k + 1 : ℕ) : ℝ) (Nat.cast_nonneg _))).1
+    have hc1 := (abs_le.mp (hcount (k : ℝ) (Nat.cast_nonneg k))).2
+    have hcard_lb :
+        C_main * (Real.exp (δ * ((k + 1 : ℕ) : ℝ)) - Real.exp (δ * (k : ℝ))) -
+          C_err * (Real.exp (Θ₀ * ((k + 1 : ℕ) : ℝ)) + Real.exp (Θ₀ * (k : ℝ))) ≤
+        ((A k).card : ℝ) := by
+      linarith
+    have hmul_lb := mul_le_mul_of_nonneg_right hcard_lb
+      (Real.exp_pos (-δ * ((k + 1 : ℕ) : ℝ))).le
+    have hk1 : ((k + 1 : ℕ) : ℝ) = (k : ℝ) + 1 := by push_cast; ring
+    have hmain_eq :
+        (C_main * (Real.exp (δ * ((k + 1 : ℕ) : ℝ)) - Real.exp (δ * (k : ℝ))) -
+          C_err * (Real.exp (Θ₀ * ((k + 1 : ℕ) : ℝ)) + Real.exp (Θ₀ * (k : ℝ)))) *
+          Real.exp (-δ * ((k + 1 : ℕ) : ℝ)) =
+        C_main * (1 - Real.exp (-δ)) -
+          C_err * (Real.exp Θ₀ + 1) * Real.exp (-δ) * Real.exp (-(δ - Θ₀) * (k : ℝ)) := by
+      rw [hk1, sub_mul]
+      congr 1
+      · rw [mul_assoc, sub_mul, ← Real.exp_add, ← Real.exp_add]
+        congr 2
+        · ring_nf; rw [Real.exp_zero]
+        · congr 1; ring
+      · have h1e : Real.exp (Θ₀ * ((k : ℝ) + 1)) = Real.exp Θ₀ * Real.exp (Θ₀ * (k : ℝ)) := by
+          rw [mul_add, mul_one, Real.exp_add, mul_comm]
+        have h2e : Real.exp (-δ * ((k : ℝ) + 1)) = Real.exp (-δ) * Real.exp (-δ * (k : ℝ)) := by
+          rw [mul_add, mul_one, Real.exp_add, mul_comm]
+        rw [h1e, h2e, mul_assoc, add_mul]
+        have h3e : Real.exp (Θ₀ * (k : ℝ)) * (Real.exp (-δ) * Real.exp (-δ * (k : ℝ))) =
+            Real.exp (-δ) * Real.exp (-(δ - Θ₀) * (k : ℝ)) := by
+          rw [mul_left_comm, ← Real.exp_add]
+          congr 2; ring
+        calc C_err * (Real.exp Θ₀ * Real.exp (Θ₀ * (k : ℝ)) *
+                (Real.exp (-δ) * Real.exp (-δ * (k : ℝ))) +
+              Real.exp (Θ₀ * (k : ℝ)) * (Real.exp (-δ) * Real.exp (-δ * (k : ℝ))))
+            = C_err * (Real.exp Θ₀ *
+                  (Real.exp (Θ₀ * (k : ℝ)) * (Real.exp (-δ) * Real.exp (-δ * (k : ℝ)))) +
+                Real.exp (Θ₀ * (k : ℝ)) * (Real.exp (-δ) * Real.exp (-δ * (k : ℝ)))) := by ring
+          _ = C_err * (Real.exp Θ₀ * (Real.exp (-δ) * Real.exp (-(δ - Θ₀) * (k : ℝ))) +
+                Real.exp (-δ) * Real.exp (-(δ - Θ₀) * (k : ℝ))) := by rw [h3e]
+          _ = C_err * (Real.exp Θ₀ + 1) * Real.exp (-δ) * Real.exp (-(δ - Θ₀) * (k : ℝ)) := by ring
+    exact (hmul_lb.trans h1).trans_eq' hmain_eq
+  have hsum_lb :
+      (K : ℝ) * C_main * (1 - Real.exp (-δ)) -
+        C_err * (Real.exp Θ₀ + 1) * Real.exp (-δ) / (1 - Real.exp (-(δ - Θ₀))) ≤
+      ∑ k ∈ Finset.range K,
+        ∑ γ ∈ A k, Real.exp (-δ * h3Dist (h3Act γ h3Basepoint) h3Basepoint) := by
+    have h1 :
+        ∑ k ∈ Finset.range K, (C_main * (1 - Real.exp (-δ)) -
+          C_err * (Real.exp Θ₀ + 1) * Real.exp (-δ) * Real.exp (-(δ - Θ₀) * (k : ℝ))) ≤
+        ∑ k ∈ Finset.range K,
+          ∑ γ ∈ A k, Real.exp (-δ * h3Dist (h3Act γ h3Basepoint) h3Basepoint) :=
+      Finset.sum_le_sum hAk_ge
+    have h2 :
+        ∑ k ∈ Finset.range K, (C_main * (1 - Real.exp (-δ)) -
+          C_err * (Real.exp Θ₀ + 1) * Real.exp (-δ) * Real.exp (-(δ - Θ₀) * (k : ℝ))) =
+        (K : ℝ) * C_main * (1 - Real.exp (-δ)) -
+          C_err * (Real.exp Θ₀ + 1) * Real.exp (-δ) *
+            ∑ k ∈ Finset.range K, Real.exp (-(δ - Θ₀) * (k : ℝ)) := by
+      rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
+        ← Finset.mul_sum]
+      ring
+    have hgeom := geom_sum_exp_neg_le (sub_pos.mpr hΘδ) K
+    have hpre_nn : 0 ≤ C_err * (Real.exp Θ₀ + 1) * Real.exp (-δ) := by positivity
+    have h3 :
+        C_err * (Real.exp Θ₀ + 1) * Real.exp (-δ) *
+          ∑ k ∈ Finset.range K, Real.exp (-(δ - Θ₀) * (k : ℝ)) ≤
+        C_err * (Real.exp Θ₀ + 1) * Real.exp (-δ) / (1 - Real.exp (-(δ - Θ₀))) := by
+      calc C_err * (Real.exp Θ₀ + 1) * Real.exp (-δ) *
+            ∑ k ∈ Finset.range K, Real.exp (-(δ - Θ₀) * (k : ℝ))
+          ≤ C_err * (Real.exp Θ₀ + 1) * Real.exp (-δ) * (1 / (1 - Real.exp (-(δ - Θ₀)))) :=
+            mul_le_mul_of_nonneg_left hgeom hpre_nn
+        _ = C_err * (Real.exp Θ₀ + 1) * Real.exp (-δ) / (1 - Real.exp (-(δ - Θ₀))) := by ring
+    linarith
+  exact hsum_lb.trans hpoinc_ge
+
 end Papers.arxiv_1205_4416
