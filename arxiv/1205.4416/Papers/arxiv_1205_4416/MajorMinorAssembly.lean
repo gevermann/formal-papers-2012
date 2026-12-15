@@ -429,4 +429,114 @@ theorem prop_7_2_quadratic_oscillatory_squarefree
     hrepr hC_box (fun _ _ ↦ hcJ_bd) hcS_bd
   simpa using h72
 
+/-- **Section 9 Integrated Dyadic Incomplete-Sum Dispersion Bound on Boxes**:
+Specializes `thm_9_1_incomplete_dyadic_integral_bound` to rectangular boxes
+$S(q_0, u_0, f, u) = [a_1, b_1) \times [a_2, b_2)$, discharging `hΛ` via
+`addCharMod_box_incomplete_bound` from the $L^\infty$ bound on $w_f$ and the
+2D total variation bound `TV` of $W$. -/
+theorem thm_9_1_incomplete_dyadic_box_integral_bound {ι ν : Type*}
+    (Q_pairs : Finset (ℕ × ℕ)) (U_set : ℕ → ℕ → Finset ν) (F : Finset ι)
+    (A B_f C_f a : ι → ℤ)
+    (a₁ b₁ a₂ b₂ : ℕ → ℕ → ι → ν → ℤ)
+    (W : ℕ → ℕ → ι → ν → ℝ → ℤ × ℤ → ℂ)
+    (w_f : ℕ → ℕ → ι → ν → ℝ → ℂ)
+    (B W_max TV_max L₁_max L₂_max : ℕ → ℕ → ℝ) (L M_a : ℕ)
+    (hQ : ∀ p ∈ Q_pairs, 1 ≤ p.1 ∧ 1 ≤ p.2 ∧ Nat.Coprime p.1 p.2)
+    (hB : ∀ p ∈ Q_pairs, 0 ≤ B p.1 p.2)
+    (hW_max : ∀ p ∈ Q_pairs, 0 ≤ W_max p.1 p.2)
+    (hTV_nn : ∀ p ∈ Q_pairs, 0 ≤ TV_max p.1 p.2)
+    (hL₁_nn : ∀ p ∈ Q_pairs, 0 ≤ L₁_max p.1 p.2)
+    (hL₂_nn : ∀ p ∈ Q_pairs, 0 ≤ L₂_max p.1 p.2)
+    (hbox : ∀ p ∈ Q_pairs, ∀ u ∈ U_set p.1 p.2, ∀ f ∈ F,
+      a₁ p.1 p.2 f u < b₁ p.1 p.2 f u ∧ a₂ p.1 p.2 f u < b₂ p.1 p.2 f u ∧
+      (((b₁ p.1 p.2 f u - a₁ p.1 p.2 f u).toNat : ℕ) : ℝ) ≤ L₁_max p.1 p.2 ∧
+      (((b₂ p.1 p.2 f u - a₂ p.1 p.2 f u).toNat : ℕ) : ℝ) ≤ L₂_max p.1 p.2)
+    (hw_bd : ∀ p ∈ Q_pairs, ∀ β ∈ Set.Icc (-B p.1 p.2) (B p.1 p.2),
+      ∀ u ∈ U_set p.1 p.2, ∀ f ∈ F, ‖w_f p.1 p.2 f u β‖ ≤ W_max p.1 p.2)
+    (hTV_bd : ∀ p ∈ Q_pairs, ∀ β ∈ Set.Icc (-B p.1 p.2) (B p.1 p.2),
+      ∀ u ∈ U_set p.1 p.2, ∀ f ∈ F,
+      let lo₁ := a₁ p.1 p.2 f u
+      let hi₁ := b₁ p.1 p.2 f u
+      let lo₂ := a₂ p.1 p.2 f u
+      let hi₂ := b₂ p.1 p.2 f u
+      (‖W p.1 p.2 f u β (hi₁ - 1, hi₂ - 1)‖ +
+          ∑ k₁ ∈ Finset.Ico lo₁ (hi₁ - 1),
+            ‖W p.1 p.2 f u β (k₁ + 1, hi₂ - 1) - W p.1 p.2 f u β (k₁, hi₂ - 1)‖) +
+        ∑ k₂ ∈ Finset.Ico lo₂ (hi₂ - 1),
+          (‖W p.1 p.2 f u β (hi₁ - 1, k₂ + 1) - W p.1 p.2 f u β (hi₁ - 1, k₂)‖ +
+            ∑ k₁ ∈ Finset.Ico lo₁ (hi₁ - 1),
+              ‖(W p.1 p.2 f u β (k₁ + 1, k₂ + 1) - W p.1 p.2 f u β (k₁ + 1, k₂)) -
+                (W p.1 p.2 f u β (k₁, k₂ + 1) - W p.1 p.2 f u β (k₁, k₂))‖) ≤
+        TV_max p.1 p.2)
+    (hdiff : ∀ f ∈ F, ∀ f' ∈ F, (a f' - a f).natAbs ≤ L)
+    (hmult : ∀ a₀ : ℤ, (F.filter (fun f ↦ a f = a₀)).card ≤ M_a)
+    (hint : ∀ p ∈ Q_pairs,
+      IntervalIntegrable
+        (fun β ↦ ∑ r ∈ (Finset.range (p.1 * p.2)).filter (fun r ↦ Nat.Coprime r (p.1 * p.2)),
+          ‖∑ u ∈ U_set p.1 p.2, ∑ f ∈ F,
+            w_f p.1 p.2 f u β * addCharMod (p.1 * p.2) (-(r : ℤ) * a f) *
+              ∑ xy ∈ Finset.Ico (a₁ p.1 p.2 f u) (b₁ p.1 p.2 f u) ×ˢ
+                  Finset.Ico (a₂ p.1 p.2 f u) (b₂ p.1 p.2 f u),
+                W p.1 p.2 f u β xy *
+                  addCharMod p.1 ((r : ℤ) * (p.2 : ℤ) *
+                    (A f * xy.1 ^ 2 + 2 * B_f f * xy.1 * xy.2 + C_f f * xy.2 ^ 2))‖ ^ 2)
+        MeasureTheory.volume (-B p.1 p.2) (B p.1 p.2)) :
+    let S := fun q₀ u₀ f u ↦
+      Finset.Ico (a₁ q₀ u₀ f u) (b₁ q₀ u₀ f u) ×ˢ Finset.Ico (a₂ q₀ u₀ f u) (b₂ q₀ u₀ f u)
+    let Λ_max := fun q₀ u₀ ↦ W_max q₀ u₀ * TV_max q₀ u₀ * (L₁_max q₀ u₀ * L₂_max q₀ u₀)
+    ∑ p ∈ Q_pairs,
+      ∫ β in (-B p.1 p.2)..(B p.1 p.2),
+        ∑ r ∈ (Finset.range (p.1 * p.2)).filter (fun r ↦ Nat.Coprime r (p.1 * p.2)),
+          ‖∑ u ∈ U_set p.1 p.2, ∑ f ∈ F,
+            w_f p.1 p.2 f u β * addCharMod (p.1 * p.2) (-(r : ℤ) * a f) *
+              ∑ xy ∈ S p.1 p.2 f u, W p.1 p.2 f u β xy *
+                addCharMod p.1 ((r : ℤ) * (p.2 : ℤ) *
+                  (A f * xy.1 ^ 2 + 2 * B_f f * xy.1 * xy.2 + C_f f * xy.2 ^ 2))‖ ^ 2 ≤
+      ∑ p ∈ Q_pairs,
+        2 * B p.1 p.2 * ((U_set p.1 p.2).card : ℝ) ^ 2 * Λ_max p.1 p.2 ^ 2 *
+          (F.card : ℝ) * (M_a : ℝ) * (p.1 : ℝ) ^ 5 *
+          ((p.2 : ℝ) + 2 * (p.2.divisors.card : ℝ) * (L : ℝ)) := by
+  intro S Λ_max
+  refine thm_9_1_incomplete_dyadic_integral_bound Q_pairs U_set F A B_f C_f a S W w_f B Λ_max
+    L M_a hQ hB ?_ ?_ hdiff hmult hint
+  · intro p hp
+    dsimp only [Λ_max]
+    have := hW_max p hp
+    have := hTV_nn p hp
+    have := hL₁_nn p hp
+    have := hL₂_nn p hp
+    positivity
+  · intro p hp β hβ u hu f hf n m hn hm
+    rcases hQ p hp with ⟨hq₀, _, _⟩
+    rcases hbox p hp u hu f hf with ⟨ha₁, ha₂, hL₁, hL₂⟩
+    have hbox_bd := addCharMod_box_incomplete_bound hq₀ ha₁ ha₂ (W p.1 p.2 f u β) n m hn hm
+    have hB₁_le : (if n = 0 then (((b₁ p.1 p.2 f u - a₁ p.1 p.2 f u).toNat : ℕ) : ℝ)
+        else min (((b₁ p.1 p.2 f u - a₁ p.1 p.2 f u).toNat : ℕ) : ℝ) ((p.1 : ℝ) / 2)) ≤
+        L₁_max p.1 p.2 := by
+      split_ifs
+      · exact hL₁
+      · exact (min_le_left _ _).trans hL₁
+    have hB₂_le : (if m = 0 then (((b₂ p.1 p.2 f u - a₂ p.1 p.2 f u).toNat : ℕ) : ℝ)
+        else min (((b₂ p.1 p.2 f u - a₂ p.1 p.2 f u).toNat : ℕ) : ℝ) ((p.1 : ℝ) / 2)) ≤
+        L₂_max p.1 p.2 := by
+      split_ifs
+      · exact hL₂
+      · exact (min_le_left _ _).trans hL₂
+    have hB₁_nn : 0 ≤ (if n = 0 then (((b₁ p.1 p.2 f u - a₁ p.1 p.2 f u).toNat : ℕ) : ℝ)
+        else min (((b₁ p.1 p.2 f u - a₁ p.1 p.2 f u).toNat : ℕ) : ℝ) ((p.1 : ℝ) / 2)) := by
+      split_ifs <;> positivity
+    have hTV_le := hTV_bd p hp β hβ u hu f hf
+    have hsum_le : ‖∑ xy ∈ S p.1 p.2 f u, W p.1 p.2 f u β xy *
+          addCharMod p.1 (-((n : ℤ) * xy.1) - (m : ℤ) * xy.2)‖ ≤
+        TV_max p.1 p.2 * (L₁_max p.1 p.2 * L₂_max p.1 p.2) := by
+      refine hbox_bd.trans ?_
+      exact mul_le_mul hTV_le (mul_le_mul hB₁_le hB₂_le (by split_ifs <;> positivity)
+        (hL₁_nn p hp)) (by positivity) (hTV_nn p hp)
+    rw [norm_mul]
+    calc ‖w_f p.1 p.2 f u β‖ * ‖∑ xy ∈ S p.1 p.2 f u, W p.1 p.2 f u β xy *
+            addCharMod p.1 (-((n : ℤ) * xy.1) - (m : ℤ) * xy.2)‖
+        ≤ W_max p.1 p.2 * (TV_max p.1 p.2 * (L₁_max p.1 p.2 * L₂_max p.1 p.2)) :=
+          mul_le_mul (hw_bd p hp β hβ u hu f hf) hsum_le (norm_nonneg _) (hW_max p hp)
+      _ = Λ_max p.1 p.2 := by dsimp only [Λ_max]; ring
+
 end Papers.arxiv_1205_4416
