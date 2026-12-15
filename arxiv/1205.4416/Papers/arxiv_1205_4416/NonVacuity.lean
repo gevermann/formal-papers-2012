@@ -998,4 +998,38 @@ example :
       simp [hφ0])
     1 () ()⟩
 
+example :
+    pattersonMeasure ({1} : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+      (({1} : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)).filter
+        (fun γ ↦ h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ 1)) 2 ≥
+      1 - ((1 : ℝ) * Real.exp 1 / (1 * (1 - Real.exp (-(2 - 1))))) *
+        Real.exp (-(2 - 1) * 1) :=
+  pattersonMeasure_ball_ge_of_hcount ({1} : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    ⟨1, by simp⟩ 0 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by simp [poincarePartial, h3Act_one, h3Dist_self])
+    (fun γ hγ ↦ by
+      simp only [Finset.mem_singleton] at hγ
+      subst hγ
+      simp [h3Act_one, h3Dist_self])
+    (fun r hr ↦ by
+      have h1 : (({1} : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)).filter
+          (fun γ ↦ h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ r)).card ≤ 1 := by
+        exact (Finset.card_filter_le _ _).trans (by simp)
+      have h2 : (1 : ℝ) ≤ 1 * Real.exp (1 * r) := by simpa using Real.one_le_exp hr
+      exact (Nat.cast_le.mpr h1).trans (by simpa using h2))
+
+example :
+    fourierCoeffUnit
+        (fun θ ↦ ∑ γ ∈ ({1} : Finset ℕ),
+          Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * ((γ : ℤ) : ℂ))) 1 =
+      ((({1} : Finset ℕ).filter (fun γ : ℕ ↦ (γ : ℤ) = 1)).card : ℂ) :=
+  fourierCoeffUnit_expSum_eq_card ({1} : Finset ℕ) (fun γ ↦ (γ : ℤ)) 1
+
+example :
+    |((xiMat 1 0 0 1 *ᵥ ![1, 0, 0, 0]) 3 : ℝ)| ≤
+      (10 * ∑ i : Fin 4, |((![1, 0, 0, 0] : Fin 4 → ℤ) i : ℝ)|) *
+        sl2NormSq ⟨!![((1 : ℝ) : ℂ), ((2 * (0 : ℤ) : ℝ) : ℂ);
+          ((0 : ℝ) : ℂ), ((1 : ℝ) : ℂ)], by simp⟩ := by
+  simpa using xiMat_curvature_le_sl2NormSq 1 0 0 1 (by norm_num) ![1, 0, 0, 0]
+
 end Papers.arxiv_1205_4416

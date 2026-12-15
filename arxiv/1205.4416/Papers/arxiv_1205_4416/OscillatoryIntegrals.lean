@@ -1026,7 +1026,7 @@ theorem linear_expSum_Ico_min_bound {a b : ℤ} (hab : a ≤ b) {θ : ℝ}
       field_simp [h2I]
       rw [Complex.I_sq]
       push_cast
-      ring
+      ring_nf
     rw [h1]
     nth_rw 1 [h2]
     rw [← mul_sub, hsin]
