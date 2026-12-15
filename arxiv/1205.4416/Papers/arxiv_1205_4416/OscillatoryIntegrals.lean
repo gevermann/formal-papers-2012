@@ -9,6 +9,7 @@ module
 
 public import Papers.arxiv_1205_4416.FourierCircleMethod
 import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Tactic.FieldSimp
@@ -958,5 +959,109 @@ theorem linear_expSum_Ico_bound {a b : ℤ} (hab : a ≤ b) {θ : ℝ}
       _ = 2 := by rw [hz_norm, one_pow]; norm_num
   rw [hsum_eq, hgeom, norm_mul, hza_norm, one_mul, norm_div]
   exact div_le_div_of_nonneg_right hnum_le (norm_nonneg _)
+
+/-- **Textbook linear exponential sum bound** $\min(N, \frac{1}{2 \|\theta\|_{\mathbb{Z}}})$:
+for $a \le b$ in $\mathbb{Z}$ and $\theta \notin \mathbb{Z}$,
+$$\left\|\sum_{x \in [a, b)} e(\theta x)\right\| \le
+  \min\left((b - a)_{\ge 0}, \frac{1}{2 |\theta - \mathrm{round}(\theta)|}\right).$$ -/
+theorem linear_expSum_Ico_min_bound {a b : ℤ} (hab : a ≤ b) {θ : ℝ}
+    (hθ_nonint : θ - (round θ : ℝ) ≠ 0) :
+    ‖∑ x ∈ Finset.Ico a b, Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * (x : ℂ))‖ ≤
+      min (((b - a).toNat : ℕ) : ℝ) (1 / (2 * |θ - (round θ : ℝ)|)) := by
+  let t : ℝ := θ - (round θ : ℝ)
+  have ht_ne : t ≠ 0 := hθ_nonint
+  have ht_abs_pos : 0 < |t| := abs_pos.mpr ht_ne
+  have ht_le : |t| ≤ 1 / 2 := abs_sub_round θ
+  have hpi_t_nn : 0 ≤ Real.pi * |t| := mul_nonneg Real.pi_pos.le (abs_nonneg _)
+  have hpi_t_le : Real.pi * |t| ≤ Real.pi / 2 := by
+    calc Real.pi * |t| ≤ Real.pi * (1 / 2) := mul_le_mul_of_nonneg_left ht_le Real.pi_pos.le
+      _ = Real.pi / 2 := by ring
+  have hsin_lb : 2 * |t| ≤ |Real.sin (Real.pi * t)| := by
+    have hjordan := Real.mul_le_sin hpi_t_nn hpi_t_le
+    have h2 : 2 / Real.pi * (Real.pi * |t|) = 2 * |t| := by
+      field_simp [Real.pi_ne_zero]
+    rw [h2] at hjordan
+    have hsin_abs : Real.sin (Real.pi * |t|) = |Real.sin (Real.pi * t)| := by
+      rcases le_or_gt 0 t with ht0 | ht0
+      · have hpos : 0 ≤ Real.sin (Real.pi * t) := by
+          rw [abs_of_nonneg ht0] at hjordan
+          linarith
+        rw [abs_of_nonneg ht0, abs_of_nonneg hpos]
+      · have hneg : Real.sin (Real.pi * t) ≤ 0 := by
+          rw [abs_of_neg ht0, mul_neg Real.pi, Real.sin_neg] at hjordan
+          linarith
+        rw [abs_of_neg ht0, mul_neg Real.pi, Real.sin_neg, abs_of_nonpos hneg]
+    linarith
+  have hexp_shift :
+      Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ)) =
+        Complex.exp (2 * Real.pi * Complex.I * (t : ℂ)) := by
+    have harg : 2 * Real.pi * Complex.I * (θ : ℂ) =
+        2 * Real.pi * Complex.I * (t : ℂ) + (round θ : ℂ) * (2 * Real.pi * Complex.I) := by
+      dsimp only [t]
+      push_cast
+      ring
+    rw [harg, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+  have hexp_diff :
+      Complex.exp (2 * Real.pi * Complex.I * (t : ℂ)) - 1 =
+        Complex.exp (Real.pi * Complex.I * (t : ℂ)) *
+          ((2 : ℂ) * Complex.I * (Real.sin (Real.pi * t) : ℂ)) := by
+    have h1 : Complex.exp (2 * Real.pi * Complex.I * (t : ℂ)) =
+        Complex.exp (Real.pi * Complex.I * (t : ℂ)) *
+          Complex.exp (Real.pi * Complex.I * (t : ℂ)) := by
+      rw [← Complex.exp_add]
+      congr 1; ring
+    have h2 : (1 : ℂ) =
+        Complex.exp (Real.pi * Complex.I * (t : ℂ)) *
+          Complex.exp (-(Real.pi * Complex.I * (t : ℂ))) := by
+      rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
+    have hsin : (Real.sin (Real.pi * t) : ℂ) =
+        (Complex.exp (Real.pi * Complex.I * (t : ℂ)) -
+          Complex.exp (-(Real.pi * Complex.I * (t : ℂ)))) / (2 * Complex.I) := by
+      rw [Complex.ofReal_sin, Complex.sin]
+      have harg : ((Real.pi * t : ℝ) : ℂ) * Complex.I = Real.pi * Complex.I * (t : ℂ) := by
+        push_cast; ring
+      rw [harg]
+      have h2I : (2 : ℂ) * Complex.I ≠ 0 := by simp [Complex.I_ne_zero]
+      field_simp [h2I]
+      rw [Complex.I_sq]
+      push_cast
+      ring
+    rw [h1]
+    nth_rw 1 [h2]
+    rw [← mul_sub, hsin]
+    have h2I : (2 : ℂ) * Complex.I ≠ 0 := by simp [Complex.I_ne_zero]
+    field_simp [h2I]
+  have hnorm_diff :
+      4 * |t| ≤ ‖Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ)) - 1‖ := by
+    rw [hexp_shift, hexp_diff, norm_mul]
+    have he1 : ‖Complex.exp (Real.pi * Complex.I * (t : ℂ))‖ = 1 := by
+      have hre : (Real.pi * Complex.I * (t : ℂ)).re = 0 := by simp [Complex.mul_re]
+      rw [Complex.norm_exp, hre, Real.exp_zero]
+    have he2 : ‖(2 : ℂ) * Complex.I * (Real.sin (Real.pi * t) : ℂ)‖ =
+        2 * |Real.sin (Real.pi * t)| := by
+      rw [norm_mul, norm_mul, Complex.norm_ofNat, Complex.norm_I, mul_one, Complex.norm_real,
+        Real.norm_eq_abs]
+    rw [he1, one_mul, he2]
+    linarith
+  have hθ_ne : Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ)) ≠ 1 := by
+    intro heq
+    rw [heq, sub_self, norm_zero] at hnorm_diff
+    linarith
+  refine le_min ?_ ?_
+  · calc ‖∑ x ∈ Finset.Ico a b, Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * (x : ℂ))‖
+        ≤ ∑ x ∈ Finset.Ico a b,
+            ‖Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * (x : ℂ))‖ := norm_sum_le _ _
+      _ = ∑ _x ∈ Finset.Ico a b, (1 : ℝ) := by
+          refine Finset.sum_congr rfl fun x _ ↦ ?_
+          have hre : (2 * Real.pi * Complex.I * (θ : ℂ) * (x : ℂ)).re = 0 := by
+            simp [Complex.mul_re]
+          rw [Complex.norm_exp, hre, Real.exp_zero]
+      _ = ((Finset.Ico a b).card : ℝ) := by simp
+      _ = (((b - a).toNat : ℕ) : ℝ) := by rw [Int.card_Ico]
+  · calc ‖∑ x ∈ Finset.Ico a b, Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ) * (x : ℂ))‖
+        ≤ 2 / ‖Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ)) - 1‖ :=
+          linear_expSum_Ico_bound hab hθ_ne
+      _ ≤ 2 / (4 * |t|) := div_le_div_of_nonneg_left (by norm_num) (by positivity) hnorm_diff
+      _ = 1 / (2 * |t|) := by ring
 
 end Papers.arxiv_1205_4416
