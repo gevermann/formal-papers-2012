@@ -1200,4 +1200,132 @@ theorem pattersonMeasure_leftMul_harnack
             ((∑ γ ∈ A, pattersonWeight s γ) / poincarePartial F s) := by
           rw [mul_div_assoc', Finset.mul_sum]
 
+/-- **Quantitative Patterson–Sullivan Tail Decay**:
+if `s > δ ≥ 0`, `poincarePartial F s ≥ c_P > 0`, and `F` satisfies the upper ball-growth
+bound `#(F ∩ B_r) ≤ C_up * e^{δ r}` for all `r ≥ 0`, then for any `R ≥ 0` and `K : ℕ`,
+the Patterson–Sullivan measure of the annulus `{γ ∈ F | R < d(γ·j, j) ≤ R + K}` is at most
+$$\frac{C_{\mathrm{up}} \, e^\delta}{c_P \, (1 - e^{-(s - \delta)})} \, e^{-(s - \delta) R}.$$ -/
+theorem pattersonMeasure_annulus_le
+    (F : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    {s δ C_up c_P R : ℝ} (K : ℕ)
+    (hδ0 : 0 ≤ δ) (hδs : δ < s) (hC_up : 0 ≤ C_up) (hc_P : 0 < c_P) (hR : 0 ≤ R)
+    (hP_lb : c_P ≤ poincarePartial F s)
+    (hball_ub : ∀ r : ℝ, 0 ≤ r →
+      ((F.filter (fun γ ↦ h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ r)).card : ℝ) ≤
+        C_up * Real.exp (δ * r)) :
+    pattersonMeasure F
+        (F.filter (fun γ ↦ R < h3Dist (h3Act γ h3Basepoint) h3Basepoint ∧
+          h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ R + (K : ℝ))) s ≤
+      (C_up * Real.exp δ / (c_P * (1 - Real.exp (-(s - δ))))) *
+        Real.exp (-(s - δ) * R) := by
+  let d : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℝ :=
+    fun γ ↦ h3Dist (h3Act γ h3Basepoint) h3Basepoint
+  let shell : ℕ → Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ) :=
+    fun k ↦ F.filter (fun γ ↦ R + (k : ℝ) ≤ d γ ∧ d γ ≤ R + ((k + 1 : ℕ) : ℝ))
+  let A := F.filter (fun γ ↦ R < d γ ∧ d γ ≤ R + (K : ℝ))
+  have hsub : A ⊆ (Finset.range (K + 1)).biUnion shell := by
+    intro γ hγ
+    simp only [A, Finset.mem_filter] at hγ
+    have hdiff_nn : 0 ≤ d γ - R := sub_nonneg.mpr hγ.2.1.le
+    let k : ℕ := Nat.floor (d γ - R)
+    have hk_le_K : k ≤ K := Nat.floor_le_of_le (by linarith [hγ.2.2])
+    have hk_lo : (k : ℝ) ≤ d γ - R := Nat.floor_le hdiff_nn
+    have hk_hi : d γ - R < ((k + 1 : ℕ) : ℝ) := by
+      push_cast
+      exact Nat.lt_floor_add_one (d γ - R)
+    refine Finset.mem_biUnion.mpr ⟨k, Finset.mem_range.mpr (by omega), ?_⟩
+    simp only [shell, Finset.mem_filter]
+    exact ⟨hγ.1, by linarith, by linarith⟩
+  have hs0 : 0 ≤ s := hδ0.trans hδs.le
+  have hsum_A_le : ∑ γ ∈ A, pattersonWeight s γ ≤
+      ∑ k ∈ Finset.range (K + 1), ∑ γ ∈ shell k, pattersonWeight s γ := by
+    calc ∑ γ ∈ A, pattersonWeight s γ
+        ≤ ∑ γ ∈ (Finset.range (K + 1)).biUnion shell, pattersonWeight s γ :=
+          Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ ↦ (Real.exp_pos _).le)
+      _ ≤ ∑ k ∈ Finset.range (K + 1), ∑ γ ∈ shell k, pattersonWeight s γ := by
+          have hbi : ∀ T : Finset ℕ,
+              ∑ γ ∈ T.biUnion shell, pattersonWeight s γ ≤
+                ∑ k ∈ T, ∑ γ ∈ shell k, pattersonWeight s γ := by
+            intro T
+            induction T using Finset.induction_on with
+            | empty => simp
+            | @insert k T hk ih =>
+              rw [Finset.biUnion_insert, Finset.sum_insert hk]
+              have hui := Finset.sum_union_inter (s₁ := shell k) (s₂ := T.biUnion shell)
+                (f := pattersonWeight s)
+              have hinter_nn : 0 ≤ ∑ γ ∈ shell k ∩ T.biUnion shell, pattersonWeight s γ :=
+                Finset.sum_nonneg fun _ _ ↦ (Real.exp_pos _).le
+              linarith
+          exact hbi (Finset.range (K + 1))
+  have hshell_le : ∀ k : ℕ, ∑ γ ∈ shell k, pattersonWeight s γ ≤
+      C_up * Real.exp δ * Real.exp (-(s - δ) * R) * (Real.exp (-(s - δ))) ^ k := by
+    intro k
+    have hpt : ∀ γ ∈ shell k, pattersonWeight s γ ≤ Real.exp (-s * (R + (k : ℝ))) := by
+      intro γ hγ
+      simp only [shell, Finset.mem_filter] at hγ
+      dsimp only [pattersonWeight]
+      exact Real.exp_le_exp.mpr (by nlinarith [hγ.2.1])
+    have hcard_le : ((shell k).card : ℝ) ≤ C_up * Real.exp (δ * (R + ((k + 1 : ℕ) : ℝ))) := by
+      have hsub_k : shell k ⊆ F.filter (fun γ ↦ d γ ≤ R + ((k + 1 : ℕ) : ℝ)) := by
+        intro γ hγ
+        simp only [shell, Finset.mem_filter] at hγ ⊢
+        exact ⟨hγ.1, hγ.2.2⟩
+      have hle1 : ((shell k).card : ℝ) ≤
+          ((F.filter (fun γ ↦ d γ ≤ R + ((k + 1 : ℕ) : ℝ))).card : ℝ) := by
+        exact_mod_cast Finset.card_le_card hsub_k
+      exact hle1.trans (hball_ub (R + ((k + 1 : ℕ) : ℝ)) (by positivity))
+    calc ∑ γ ∈ shell k, pattersonWeight s γ
+        ≤ ∑ _γ ∈ shell k, Real.exp (-s * (R + (k : ℝ))) := Finset.sum_le_sum hpt
+      _ = ((shell k).card : ℝ) * Real.exp (-s * (R + (k : ℝ))) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ (C_up * Real.exp (δ * (R + ((k + 1 : ℕ) : ℝ)))) * Real.exp (-s * (R + (k : ℝ))) :=
+          mul_le_mul_of_nonneg_right hcard_le (Real.exp_pos _).le
+      _ = C_up * Real.exp δ * Real.exp (-(s - δ) * R) * (Real.exp (-(s - δ))) ^ k := by
+          have hk1 : (R + ((k + 1 : ℕ) : ℝ)) = R + (k : ℝ) + 1 := by push_cast; ring
+          rw [hk1, ← Real.exp_nat_mul]
+          have hmul : C_up * Real.exp (δ * (R + (k : ℝ) + 1)) * Real.exp (-s * (R + (k : ℝ))) =
+              C_up * (Real.exp (δ * (R + (k : ℝ) + 1)) * Real.exp (-s * (R + (k : ℝ)))) := by
+            ring
+          rw [hmul, ← Real.exp_add]
+          have hmul2 : C_up * Real.exp δ * Real.exp (-(s - δ) * R) *
+              Real.exp ((k : ℝ) * -(s - δ)) =
+              C_up * (Real.exp δ * Real.exp (-(s - δ) * R) *
+                Real.exp ((k : ℝ) * -(s - δ))) := by ring
+          rw [hmul2, ← Real.exp_add, ← Real.exp_add]
+          congr 2
+          ring
+  let q : ℝ := Real.exp (-(s - δ))
+  have hq_nn : 0 ≤ q := (Real.exp_pos _).le
+  have hq_lt1 : q < 1 := Real.exp_lt_one_iff.mpr (by linarith)
+  have h1q_pos : 0 < 1 - q := sub_pos.mpr hq_lt1
+  have hgeom : ∑ k ∈ Finset.range (K + 1), q ^ k ≤ 1 / (1 - q) := by
+    have hmul : (1 - q) * ∑ k ∈ Finset.range (K + 1), q ^ k = 1 - q ^ (K + 1) := by
+      have h := geom_sum_mul q (K + 1)
+      linarith
+    have hle1 : (1 - q) * ∑ k ∈ Finset.range (K + 1), q ^ k ≤ 1 := by
+      rw [hmul]
+      linarith [pow_nonneg hq_nn (K + 1)]
+    exact (le_div_iff₀' h1q_pos).mpr hle1
+  have hnum_le : ∑ γ ∈ A, pattersonWeight s γ ≤
+      (C_up * Real.exp δ / (1 - q)) * Real.exp (-(s - δ) * R) := by
+    calc ∑ γ ∈ A, pattersonWeight s γ
+        ≤ ∑ k ∈ Finset.range (K + 1), ∑ γ ∈ shell k, pattersonWeight s γ := hsum_A_le
+      _ ≤ ∑ k ∈ Finset.range (K + 1),
+            C_up * Real.exp δ * Real.exp (-(s - δ) * R) * q ^ k :=
+          Finset.sum_le_sum fun k _ ↦ hshell_le k
+      _ = C_up * Real.exp δ * Real.exp (-(s - δ) * R) * ∑ k ∈ Finset.range (K + 1), q ^ k := by
+          rw [← Finset.mul_sum]
+      _ ≤ C_up * Real.exp δ * Real.exp (-(s - δ) * R) * (1 / (1 - q)) :=
+          mul_le_mul_of_nonneg_left hgeom (by positivity)
+      _ = (C_up * Real.exp δ / (1 - q)) * Real.exp (-(s - δ) * R) := by ring
+  dsimp only [pattersonMeasure]
+  calc (∑ γ ∈ A, pattersonWeight s γ) / poincarePartial F s
+      ≤ (∑ γ ∈ A, pattersonWeight s γ) / c_P :=
+        div_le_div_of_nonneg_left (Finset.sum_nonneg fun _ _ ↦ (Real.exp_pos _).le) hc_P hP_lb
+    _ ≤ ((C_up * Real.exp δ / (1 - q)) * Real.exp (-(s - δ) * R)) / c_P :=
+        div_le_div_of_nonneg_right hnum_le hc_P.le
+    _ = (C_up * Real.exp δ / (c_P * (1 - Real.exp (-(s - δ))))) * Real.exp (-(s - δ) * R) := by
+        dsimp only [q]
+        field_simp [hc_P.ne', h1q_pos.ne']
+
 end Papers.arxiv_1205_4416
