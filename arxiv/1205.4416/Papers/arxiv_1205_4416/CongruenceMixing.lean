@@ -520,4 +520,172 @@ theorem walk_image_coset_h3Ball_equidist_power_saving
     hR hδ0 hδ2 hΘ0 hΘδ hC_main hC_err hC_base hcount_1 hF_base_le
     K hK hρ_pow hKη_le hKη_pow γ₀ t ht1 htR
 
+/-- **Walk Hyperbolic-Ball Counting Transfer**:
+if `F_base` satisfies effective $\mathbb{H}^3$-ball counting with exponent `δ` and error `Θ₀`,
+and `∀ s ∈ S, d(s·j, j) ≤ η_step` with `K * η_step ≤ 1`, then the `K`-step convolved walk
+`F_walk = W_K ×ˢ F_base` satisfies effective $\mathbb{H}^3$-ball counting for all `r ≥ 1`
+with main term `|S|^K * C_main * exp (δ * r)` and boundary/error term
+`|S|^K * (C_main * Real.exp 2 * δ * (K * η_step) * exp (δ * r) +`
+`C_err * Real.exp 2 * exp (Θ₀ * r))`. -/
+theorem walk_h3BallCount_of_hcount
+    (F_base S : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (η_step : ℝ) (hη_nn : 0 ≤ η_step)
+    (hη_step : ∀ s ∈ S, h3Dist (h3Act s h3Basepoint) h3Basepoint ≤ η_step)
+    (δ Θ₀ C_main C_err : ℝ)
+    (hδ0 : 0 ≤ δ) (hδ2 : δ ≤ 2) (hΘ0 : 0 ≤ Θ₀) (hΘδ : Θ₀ ≤ δ)
+    (hC_main : 0 ≤ C_main) (hC_err : 0 ≤ C_err)
+    (hcount_1 : ∀ r : ℝ, 0 ≤ r →
+      |((F_base.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (K : ℕ) (hKη_le : (K : ℝ) * η_step ≤ 1) (r : ℝ) (hr : 1 ≤ r) :
+    let W_K := Fintype.piFinset (fun _ : Fin K ↦ S)
+    let F_walk := W_K ×ˢ F_base
+    let d : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℝ :=
+      fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint
+    |((F_walk.filter (fun x ↦ d (finProd x.1 * x.2) ≤ r)).card : ℝ) -
+        (S.card : ℝ) ^ K * C_main * Real.exp (δ * r)| ≤
+      (S.card : ℝ) ^ K *
+        (C_main * Real.exp 2 * δ * ((K : ℝ) * η_step) * Real.exp (δ * r) +
+          C_err * Real.exp 2 * Real.exp (Θ₀ * r)) := by
+  classical
+  intro W_K F_walk d
+  let η : ℝ := (K : ℝ) * η_step
+  have hη_nn' : 0 ≤ η := mul_nonneg (Nat.cast_nonneg K) hη_nn
+  have hr_sub_nn : 0 ≤ r - η := by linarith
+  have hr_add_nn : 0 ≤ r + η := by linarith
+  have hW_card : (W_K.card : ℝ) = (S.card : ℝ) ^ K := by
+    simp [W_K, Fintype.card_piFinset]
+  have hsub_in : W_K ×ˢ (F_base.filter (fun g ↦ d g ≤ r - η)) ⊆
+      F_walk.filter (fun x ↦ d (finProd x.1 * x.2) ≤ r) := by
+    intro x hx
+    simp only [Finset.mem_product, Finset.mem_filter, F_walk] at hx ⊢
+    refine ⟨⟨hx.1, hx.2.1⟩, ?_⟩
+    have hw := h3Dist_basepoint_finProd_le S η_step hη_step x.1 (Fintype.mem_piFinset.mp hx.1)
+    have htri := h3Dist_basepoint_mul_le (finProd x.1) x.2
+    have hdx2 : d x.2 ≤ r - η := hx.2.2
+    dsimp only [d, η] at hdx2 htri ⊢
+    linarith
+  have hsub_out : F_walk.filter (fun x ↦ d (finProd x.1 * x.2) ≤ r) ⊆
+      W_K ×ˢ (F_base.filter (fun g ↦ d g ≤ r + η)) := by
+    intro x hx
+    simp only [Finset.mem_product, Finset.mem_filter, F_walk] at hx ⊢
+    refine ⟨hx.1.1, hx.1.2, ?_⟩
+    have hw := h3Dist_basepoint_finProd_le S η_step hη_step x.1 (Fintype.mem_piFinset.mp hx.1.1)
+    have hrev := abs_h3Dist_basepoint_mul_sub_le (finProd x.1) x.2
+    have hrev' : d x.2 - d (finProd x.1 * x.2) ≤ d (finProd x.1) := (abs_sub_le_iff.mp hrev).2
+    have hdx12 : d (finProd x.1 * x.2) ≤ r := hx.2
+    dsimp only [d, η] at hdx12 hrev' ⊢
+    linarith
+  have hcard_lb : (S.card : ℝ) ^ K * ((F_base.filter (fun g ↦ d g ≤ r - η)).card : ℝ) ≤
+      ((F_walk.filter (fun x ↦ d (finProd x.1 * x.2) ≤ r)).card : ℝ) := by
+    have h1 : (W_K ×ˢ (F_base.filter (fun g ↦ d g ≤ r - η))).card ≤
+        (F_walk.filter (fun x ↦ d (finProd x.1 * x.2) ≤ r)).card :=
+      Finset.card_le_card hsub_in
+    have h1' : ((W_K ×ˢ (F_base.filter (fun g ↦ d g ≤ r - η))).card : ℝ) ≤
+        ((F_walk.filter (fun x ↦ d (finProd x.1 * x.2) ≤ r)).card : ℝ) := by
+      exact_mod_cast h1
+    simpa [Finset.card_product, hW_card] using h1'
+  have hcard_ub : ((F_walk.filter (fun x ↦ d (finProd x.1 * x.2) ≤ r)).card : ℝ) ≤
+      (S.card : ℝ) ^ K * ((F_base.filter (fun g ↦ d g ≤ r + η)).card : ℝ) := by
+    have h1 : (F_walk.filter (fun x ↦ d (finProd x.1 * x.2) ≤ r)).card ≤
+        (W_K ×ˢ (F_base.filter (fun g ↦ d g ≤ r + η))).card :=
+      Finset.card_le_card hsub_out
+    have h1' : ((F_walk.filter (fun x ↦ d (finProd x.1 * x.2) ≤ r)).card : ℝ) ≤
+        ((W_K ×ˢ (F_base.filter (fun g ↦ d g ≤ r + η))).card : ℝ) := by
+      exact_mod_cast h1
+    simpa [Finset.card_product, hW_card] using h1'
+  have hc_sub := (abs_sub_le_iff.mp (hcount_1 (r - η) hr_sub_nn)).2
+  have hc_add := (abs_sub_le_iff.mp (hcount_1 (r + η) hr_add_nn)).1
+  have hδη_le2 : δ * η ≤ 2 := by
+    calc δ * η ≤ 2 * 1 := mul_le_mul hδ2 hKη_le hη_nn' zero_le_two
+      _ = 2 := by ring
+  have hΘη_le2 : Θ₀ * η ≤ 2 := by
+    calc Θ₀ * η ≤ δ * η := mul_le_mul_of_nonneg_right hΘδ hη_nn'
+      _ ≤ 2 := hδη_le2
+  have hexp_add_diff : Real.exp (δ * (r + η)) - Real.exp (δ * r) ≤
+      Real.exp 2 * δ * η * Real.exp (δ * r) := by
+    have h1 : 1 - Real.exp (-(δ * η)) ≤ δ * η := by
+      linarith [Real.add_one_le_exp (-(δ * η))]
+    have h2 : Real.exp (δ * η) - 1 = Real.exp (δ * η) * (1 - Real.exp (-(δ * η))) := by
+      rw [mul_sub, mul_one, ← Real.exp_add, add_neg_cancel, Real.exp_zero]
+    have h3 : Real.exp (δ * η) - 1 ≤ Real.exp 2 * (δ * η) := by
+      have h0 : 0 ≤ 1 - Real.exp (-(δ * η)) :=
+        sub_nonneg.mpr (Real.exp_le_one_iff.mpr (neg_nonpos.mpr (mul_nonneg hδ0 hη_nn')))
+      rw [h2]
+      exact mul_le_mul (Real.exp_le_exp.mpr hδη_le2) h1 h0 (Real.exp_pos 2).le
+    calc Real.exp (δ * (r + η)) - Real.exp (δ * r)
+        = (Real.exp (δ * η) - 1) * Real.exp (δ * r) := by
+          rw [mul_add, Real.exp_add]; ring
+      _ ≤ (Real.exp 2 * (δ * η)) * Real.exp (δ * r) := by gcongr
+      _ = Real.exp 2 * δ * η * Real.exp (δ * r) := by ring
+  have hexp_sub_diff : Real.exp (δ * r) - Real.exp (δ * (r - η)) ≤
+      Real.exp 2 * δ * η * Real.exp (δ * r) := by
+    have h1 : 1 - Real.exp (-(δ * η)) ≤ δ * η := by
+      linarith [Real.add_one_le_exp (-(δ * η))]
+    have h2 : δ * η ≤ Real.exp 2 * (δ * η) := by
+      have h1_le_e2 : (1 : ℝ) ≤ Real.exp 2 := Real.one_le_exp (by norm_num)
+      nlinarith [mul_nonneg hδ0 hη_nn']
+    calc Real.exp (δ * r) - Real.exp (δ * (r - η))
+        = (1 - Real.exp (-(δ * η))) * Real.exp (δ * r) := by
+          rw [mul_sub, Real.exp_sub, Real.exp_neg, div_eq_mul_inv]; ring
+      _ ≤ (Real.exp 2 * (δ * η)) * Real.exp (δ * r) := by gcongr; linarith
+      _ = Real.exp 2 * δ * η * Real.exp (δ * r) := by ring
+  have hΘ_add : Real.exp (Θ₀ * (r + η)) ≤ Real.exp 2 * Real.exp (Θ₀ * r) := by
+    calc Real.exp (Θ₀ * (r + η)) = Real.exp (Θ₀ * η) * Real.exp (Θ₀ * r) := by
+          rw [mul_add, Real.exp_add]; ring
+      _ ≤ Real.exp 2 * Real.exp (Θ₀ * r) := by gcongr
+  have hΘ_sub : Real.exp (Θ₀ * (r - η)) ≤ Real.exp 2 * Real.exp (Θ₀ * r) := by
+    have hle : Θ₀ * (r - η) ≤ Θ₀ * r + 2 := by nlinarith
+    calc Real.exp (Θ₀ * (r - η)) ≤ Real.exp (Θ₀ * r + 2) := Real.exp_le_exp.mpr hle
+      _ = Real.exp 2 * Real.exp (Θ₀ * r) := by rw [Real.exp_add, mul_comm]
+  have hS_pow_nn : 0 ≤ (S.card : ℝ) ^ K := pow_nonneg (Nat.cast_nonneg _) K
+  have hub : ((F_walk.filter (fun x ↦ d (finProd x.1 * x.2) ≤ r)).card : ℝ) -
+      (S.card : ℝ) ^ K * C_main * Real.exp (δ * r) ≤
+      (S.card : ℝ) ^ K *
+        (C_main * Real.exp 2 * δ * η * Real.exp (δ * r) +
+          C_err * Real.exp 2 * Real.exp (Θ₀ * r)) := by
+    have hF_ub : ((F_base.filter (fun g ↦ d g ≤ r + η)).card : ℝ) - C_main * Real.exp (δ * r) ≤
+        C_main * Real.exp 2 * δ * η * Real.exp (δ * r) +
+          C_err * Real.exp 2 * Real.exp (Θ₀ * r) := by
+      have h1 : ((F_base.filter (fun g ↦ d g ≤ r + η)).card : ℝ) ≤
+          C_main * Real.exp (δ * (r + η)) + C_err * Real.exp (Θ₀ * (r + η)) := by linarith
+      nlinarith [mul_le_mul_of_nonneg_left hexp_add_diff hC_main,
+        mul_le_mul_of_nonneg_left hΘ_add hC_err]
+    calc ((F_walk.filter (fun x ↦ d (finProd x.1 * x.2) ≤ r)).card : ℝ) -
+          (S.card : ℝ) ^ K * C_main * Real.exp (δ * r)
+        ≤ (S.card : ℝ) ^ K * ((F_base.filter (fun g ↦ d g ≤ r + η)).card : ℝ) -
+            (S.card : ℝ) ^ K * C_main * Real.exp (δ * r) := by linarith
+      _ = (S.card : ℝ) ^ K *
+            (((F_base.filter (fun g ↦ d g ≤ r + η)).card : ℝ) - C_main * Real.exp (δ * r)) := by
+          ring
+      _ ≤ (S.card : ℝ) ^ K *
+            (C_main * Real.exp 2 * δ * η * Real.exp (δ * r) +
+              C_err * Real.exp 2 * Real.exp (Θ₀ * r)) :=
+          mul_le_mul_of_nonneg_left hF_ub hS_pow_nn
+  have hlb : (S.card : ℝ) ^ K * C_main * Real.exp (δ * r) -
+      ((F_walk.filter (fun x ↦ d (finProd x.1 * x.2) ≤ r)).card : ℝ) ≤
+      (S.card : ℝ) ^ K *
+        (C_main * Real.exp 2 * δ * η * Real.exp (δ * r) +
+          C_err * Real.exp 2 * Real.exp (Θ₀ * r)) := by
+    have hF_lb : C_main * Real.exp (δ * r) - ((F_base.filter (fun g ↦ d g ≤ r - η)).card : ℝ) ≤
+        C_main * Real.exp 2 * δ * η * Real.exp (δ * r) +
+          C_err * Real.exp 2 * Real.exp (Θ₀ * r) := by
+      have h1 : C_main * Real.exp (δ * (r - η)) -
+          ((F_base.filter (fun g ↦ d g ≤ r - η)).card : ℝ) ≤
+          C_err * Real.exp (Θ₀ * (r - η)) := by linarith
+      nlinarith [mul_le_mul_of_nonneg_left hexp_sub_diff hC_main,
+        mul_le_mul_of_nonneg_left hΘ_sub hC_err]
+    calc (S.card : ℝ) ^ K * C_main * Real.exp (δ * r) -
+          ((F_walk.filter (fun x ↦ d (finProd x.1 * x.2) ≤ r)).card : ℝ)
+        ≤ (S.card : ℝ) ^ K * C_main * Real.exp (δ * r) -
+            (S.card : ℝ) ^ K * ((F_base.filter (fun g ↦ d g ≤ r - η)).card : ℝ) := by linarith
+      _ = (S.card : ℝ) ^ K *
+            (C_main * Real.exp (δ * r) - ((F_base.filter (fun g ↦ d g ≤ r - η)).card : ℝ)) := by
+          ring
+      _ ≤ (S.card : ℝ) ^ K *
+            (C_main * Real.exp 2 * δ * η * Real.exp (δ * r) +
+              C_err * Real.exp 2 * Real.exp (Θ₀ * r)) :=
+          mul_le_mul_of_nonneg_left hF_lb hS_pow_nn
+  exact abs_sub_le_iff.mpr ⟨hub, hlb⟩
+
 end Papers.arxiv_1205_4416
