@@ -726,4 +726,136 @@ theorem walk_image_h3BallCount_of_hcount
   exact walk_h3BallCount_of_hcount F_base S η_step hη_nn hη_step δ Θ₀ C_main C_err
     hδ0 hδ2 hΘ0 hΘδ hC_main hC_err hcount_1 K hKη_le r hr
 
+/-- **Full-Range `[0, R]` Image-Set Power-Saving Walk Equidistribution**:
+extends `walk_image_coset_h3Ball_equidist_power_saving` to all `0 ≤ t ≤ R` (including
+`0 ≤ t < 1` via `walk_image_h3BallCount_of_hcount` at `r = 1`), matching the exact
+`hequidist` signature required by `hatFuncFT_shell_mix_of_ball_equidist` and
+`majorArc_lower_with_fareySpike_of_equidist`. -/
+theorem walk_image_coset_h3Ball_equidist_full
+    (F_base S : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    {G : Type*} [Fintype G] [Group G] [DecidableEq G]
+    (coset : Matrix.SpecialLinearGroup (Fin 2) ℂ →* G)
+    (hS_ne : S.Nonempty) (hInj : Set.InjOn coset S)
+    {ρ : ℝ}
+    (hgap : ∀ φ : G → ℝ, (∑ g : G, φ g = 0) →
+      ∑ g : G, (cayleyAvg (S.image coset) φ g) ^ 2 ≤ ρ ^ 2 * ∑ g : G, φ g ^ 2)
+    (η_step : ℝ) (hη_pos : 0 < η_step)
+    (hη_step : ∀ s ∈ S, h3Dist (h3Act s h3Basepoint) h3Basepoint ≤ η_step)
+    (R δ Θ₀ C_main C_err C_base ε_gap ε_η : ℝ)
+    (hR : 0 ≤ R) (hδ0 : 0 ≤ δ) (hδ2 : δ ≤ 2) (hΘ0 : 0 ≤ Θ₀) (hΘδ : Θ₀ ≤ δ)
+    (hC_main : 0 ≤ C_main) (hC_err : 0 ≤ C_err) (hC_base : 0 ≤ C_base)
+    (hcount_1 : ∀ r : ℝ, 0 ≤ r →
+      |((F_base.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (hF_base_le : (F_base.card : ℝ) ≤ C_base * (Real.exp R) ^ δ)
+    (K : ℕ) (hK : 1 ≤ K)
+    (hρ_pow : |ρ| ^ K ≤ (Real.exp R) ^ (-ε_gap))
+    (hKη_le : (K : ℝ) * η_step ≤ 1)
+    (hKη_pow : (K : ℝ) * η_step ≤ (Real.exp R) ^ (-ε_η))
+    (hProd_inj : Set.InjOn
+      (fun p : (Fin K → Matrix.SpecialLinearGroup (Fin 2) ℂ) ×
+          Matrix.SpecialLinearGroup (Fin 2) ℂ ↦ finProd p.1 * p.2)
+      ↑(Fintype.piFinset (fun _ : Fin K ↦ S) ×ˢ F_base))
+    (γ₀ : G) (t : ℝ) (_ht0 : 0 ≤ t) (htR : t ≤ R) :
+    let W_K := Fintype.piFinset (fun _ : Fin K ↦ S)
+    let F := (W_K ×ˢ F_base).image (fun p ↦ finProd p.1 * p.2)
+    let d : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℝ :=
+      fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint
+    let Θ₁ : ℝ := max (δ - ε_gap) (max (δ - ε_η) Θ₀)
+    let C_mix_0 : ℝ :=
+      max (C_base + C_main * (Real.exp 2 + 1) * δ + 2 * C_err * Real.exp 2)
+        (C_main * Real.exp 2 + 2 * C_main * Real.exp 4 + C_err * Real.exp 4)
+    |(((F.filter (fun γ ↦ coset γ = γ₀)).filter (fun g ↦ d g ≤ t)).card : ℝ) -
+        (1 / (Fintype.card G : ℝ)) * ((F.filter (fun g ↦ d g ≤ t)).card : ℝ)| ≤
+      (S.card : ℝ) ^ K * C_mix_0 * (Real.exp R) ^ Θ₁ := by
+  classical
+  intro W_K F d Θ₁ C_mix_0
+  have hS_pow_nn : 0 ≤ (S.card : ℝ) ^ K := pow_nonneg (Nat.cast_nonneg _) K
+  have hY_ge1 : (1 : ℝ) ≤ Real.exp R := Real.one_le_exp hR
+  have hΘ₁_nn : 0 ≤ Θ₁ := le_trans hΘ0 ((le_max_right _ _).trans (le_max_right _ _))
+  have hYΘ₁_ge1 : (1 : ℝ) ≤ (Real.exp R) ^ Θ₁ := Real.one_le_rpow hY_ge1 hΘ₁_nn
+  by_cases ht1 : 1 ≤ t
+  · have hmain := walk_image_coset_h3Ball_equidist_power_saving F_base S coset hS_ne hInj hgap
+      η_step hη_pos hη_step R δ Θ₀ C_main C_err C_base ε_gap ε_η
+      hR hδ0 hδ2 hΘ0 hΘδ hC_main hC_err hC_base hcount_1 hF_base_le
+      K hK hρ_pow hKη_le hKη_pow hProd_inj γ₀ t ht1 htR
+    refine hmain.trans ?_
+    have hC_le : C_base + C_main * (Real.exp 2 + 1) * δ + 2 * C_err * Real.exp 2 ≤ C_mix_0 :=
+      le_max_left _ _
+    gcongr
+  · have ht_lt1 : t < 1 := lt_of_not_ge ht1
+    have hball1 := walk_image_h3BallCount_of_hcount F_base S η_step hη_pos.le hη_step
+      δ Θ₀ C_main C_err hδ0 hδ2 hΘ0 hΘδ hC_main hC_err hcount_1 K hKη_le hProd_inj 1 le_rfl
+    have hball1_ub : ((F.filter (fun g ↦ d g ≤ 1)).card : ℝ) ≤
+        (S.card : ℝ) ^ K * (C_main * Real.exp 2 + 2 * C_main * Real.exp 4 +
+          C_err * Real.exp 4) := by
+      have h1 : ((F.filter (fun g ↦ d g ≤ 1)).card : ℝ) ≤
+          (S.card : ℝ) ^ K * C_main * Real.exp (δ * 1) +
+            (S.card : ℝ) ^ K *
+              (C_main * Real.exp 2 * δ * ((K : ℝ) * η_step) * Real.exp (δ * 1) +
+                C_err * Real.exp 2 * Real.exp (Θ₀ * 1)) := by
+        linarith [(abs_sub_le_iff.mp hball1).1]
+      have hexpδ : Real.exp (δ * 1) ≤ Real.exp 2 := Real.exp_le_exp.mpr (by linarith)
+      have hexpΘ : Real.exp (Θ₀ * 1) ≤ Real.exp 2 :=
+        Real.exp_le_exp.mpr (by linarith [hΘδ])
+      have hexp4 : Real.exp 2 * Real.exp 2 = Real.exp 4 := by
+        rw [← Real.exp_add]; norm_num
+      have hterm_a : C_main * Real.exp (δ * 1) ≤ C_main * Real.exp 2 := by gcongr
+      have hterm_b : C_main * Real.exp 2 * δ * ((K : ℝ) * η_step) * Real.exp (δ * 1) ≤
+          2 * C_main * Real.exp 4 := by
+        have hKη_nn : 0 ≤ (K : ℝ) * η_step := mul_nonneg (Nat.cast_nonneg K) hη_pos.le
+        calc C_main * Real.exp 2 * δ * ((K : ℝ) * η_step) * Real.exp (δ * 1)
+            ≤ C_main * Real.exp 2 * 2 * 1 * Real.exp 2 := by gcongr
+          _ = 2 * C_main * (Real.exp 2 * Real.exp 2) := by ring
+          _ = 2 * C_main * Real.exp 4 := by rw [hexp4]
+      have hterm_c : C_err * Real.exp 2 * Real.exp (Θ₀ * 1) ≤ C_err * Real.exp 4 := by
+        calc C_err * Real.exp 2 * Real.exp (Θ₀ * 1)
+            ≤ C_err * Real.exp 2 * Real.exp 2 := by gcongr
+          _ = C_err * Real.exp 4 := by rw [mul_assoc, hexp4]
+      calc ((F.filter (fun g ↦ d g ≤ 1)).card : ℝ)
+          ≤ (S.card : ℝ) ^ K * (C_main * Real.exp (δ * 1) +
+              (C_main * Real.exp 2 * δ * ((K : ℝ) * η_step) * Real.exp (δ * 1) +
+                C_err * Real.exp 2 * Real.exp (Θ₀ * 1))) := by linarith
+        _ ≤ (S.card : ℝ) ^ K * (C_main * Real.exp 2 +
+              (2 * C_main * Real.exp 4 + C_err * Real.exp 4)) := by gcongr
+        _ = (S.card : ℝ) ^ K * (C_main * Real.exp 2 + 2 * C_main * Real.exp 4 +
+              C_err * Real.exp 4) := by ring
+    set a : ℝ := (((F.filter (fun γ ↦ coset γ = γ₀)).filter (fun g ↦ d g ≤ t)).card : ℝ)
+    set b : ℝ := (1 / (Fintype.card G : ℝ)) * ((F.filter (fun g ↦ d g ≤ t)).card : ℝ)
+    have hFt_le_F1 : ((F.filter (fun g ↦ d g ≤ t)).card : ℝ) ≤
+        ((F.filter (fun g ↦ d g ≤ 1)).card : ℝ) := by
+      refine Nat.cast_le.mpr (Finset.card_le_card fun g hg ↦ ?_)
+      simp only [Finset.mem_filter] at hg ⊢
+      exact ⟨hg.1, hg.2.trans ht_lt1.le⟩
+    have ha0 : 0 ≤ a := Nat.cast_nonneg _
+    have ha_le : a ≤ ((F.filter (fun g ↦ d g ≤ 1)).card : ℝ) := by
+      have h1 : ((F.filter (fun γ ↦ coset γ = γ₀)).filter (fun g ↦ d g ≤ t)).card ≤
+          (F.filter (fun g ↦ d g ≤ t)).card := by
+        refine Finset.card_le_card ?_
+        intro g hg
+        simp only [Finset.mem_filter] at hg ⊢
+        exact ⟨hg.1.1, hg.2⟩
+      exact (Nat.cast_le.mpr h1).trans hFt_le_F1
+    have hb0 : 0 ≤ b := by positivity
+    have hG_ge1 : (1 : ℝ) ≤ (Fintype.card G : ℝ) := by
+      exact_mod_cast Fintype.card_pos_iff.mpr ⟨γ₀⟩
+    have hinv_le : 1 / (Fintype.card G : ℝ) ≤ 1 := div_le_one_of_le₀ hG_ge1 (by positivity)
+    have hb_le : b ≤ ((F.filter (fun g ↦ d g ≤ 1)).card : ℝ) := by
+      calc b = (1 / (Fintype.card G : ℝ)) * ((F.filter (fun g ↦ d g ≤ t)).card : ℝ) := rfl
+        _ ≤ 1 * ((F.filter (fun g ↦ d g ≤ 1)).card : ℝ) :=
+          mul_le_mul hinv_le hFt_le_F1 (Nat.cast_nonneg _) zero_le_one
+        _ = ((F.filter (fun g ↦ d g ≤ 1)).card : ℝ) := one_mul _
+    have hab : |a - b| ≤ ((F.filter (fun g ↦ d g ≤ 1)).card : ℝ) :=
+      abs_sub_le_iff.mpr ⟨by linarith, by linarith⟩
+    have hC_le : C_main * Real.exp 2 + 2 * C_main * Real.exp 4 + C_err * Real.exp 4 ≤ C_mix_0 :=
+      le_max_right _ _
+    have hC_nn : 0 ≤ C_mix_0 := le_trans (by positivity) hC_le
+    calc |a - b|
+        ≤ ((F.filter (fun g ↦ d g ≤ 1)).card : ℝ) := hab
+      _ ≤ (S.card : ℝ) ^ K * (C_main * Real.exp 2 + 2 * C_main * Real.exp 4 +
+            C_err * Real.exp 4) := hball1_ub
+      _ ≤ (S.card : ℝ) ^ K * C_mix_0 := by gcongr
+      _ = (S.card : ℝ) ^ K * C_mix_0 * 1 := (mul_one _).symm
+      _ ≤ (S.card : ℝ) ^ K * C_mix_0 * (Real.exp R) ^ Θ₁ := by gcongr
+
 end Papers.arxiv_1205_4416
