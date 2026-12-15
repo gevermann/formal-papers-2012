@@ -1422,4 +1422,56 @@ theorem pattersonMeasure_sandwich_harnack
       _ = Real.exp (s * D) * ((∑ γ ∈ A, pattersonWeight s γ) / poincarePartial F s) := by
           rw [mul_div_assoc', Finset.mul_sum]
 
+private lemma not_lt_of_poincare_hcount
+    (F : ℕ → Finset (SpecialLinearGroup (Fin 2) ℂ))
+    {δ₁ Θ₁ C_main₁ C_err₁ δ₂ Θ₂ C_main₂ C_err₂ : ℝ}
+    (hΘ₁ : 0 ≤ Θ₁) (hΘδ₁ : Θ₁ < δ₁) (hC₁ : 0 ≤ C_main₁)
+    (hΘ₂ : 0 ≤ Θ₂) (hΘδ₂ : Θ₂ < δ₂) (hC₂ : 0 < C_main₂)
+    (hsupp : ∀ K : ℕ, ∀ γ ∈ F K, h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ (K : ℝ))
+    (hcount₁ : ∀ K : ℕ, ∀ r : ℝ, 0 ≤ r →
+      |(((F K).filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main₁ * Real.exp (δ₁ * r)| ≤ C_err₁ * Real.exp (Θ₁ * r))
+    (hcount₂ : ∀ K : ℕ, ∀ r : ℝ, 0 ≤ r →
+      |(((F K).filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main₂ * Real.exp (δ₂ * r)| ≤ C_err₂ * Real.exp (Θ₂ * r))
+    (h12 : δ₁ < δ₂) : False := by
+  let U : ℝ := (C_main₁ + C_err₁) +
+    C_main₁ * Real.exp δ₁ / (1 - Real.exp (-(δ₂ - δ₁))) +
+    2 * C_err₁ * Real.exp Θ₁ / (1 - Real.exp (-(δ₂ - Θ₁)))
+  let E : ℝ := C_err₂ * (Real.exp Θ₂ + 1) * Real.exp (-δ₂) / (1 - Real.exp (-(δ₂ - Θ₂)))
+  have hδ₂_pos : 0 < δ₂ := lt_of_le_of_lt hΘ₂ hΘδ₂
+  have hslope_pos : 0 < C_main₂ * (1 - Real.exp (-δ₂)) := by
+    have h1 : Real.exp (-δ₂) < 1 := Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hδ₂_pos)
+    exact mul_pos hC₂ (sub_pos.mpr h1)
+  obtain ⟨K, hK⟩ := exists_nat_gt ((U + E) / (C_main₂ * (1 - Real.exp (-δ₂))))
+  have hup := poincarePartial_upper_of_hcount (F K) K hΘ₁ hΘδ₁ h12 hC₁ (hsupp K) (hcount₁ K)
+  have hlo := poincarePartial_lower_at_delta_of_hcount (F K) K hΘ₂ hΘδ₂ hC₂.le (hcount₂ K)
+  have hmul : U + E < (K : ℝ) * (C_main₂ * (1 - Real.exp (-δ₂))) :=
+    (div_lt_iff₀ hslope_pos).mp hK
+  linarith
+
+/-- **Uniqueness of the Critical Exponent from $\mathbb{H}^3$ Ball Counting**:
+if a growing ball family `F K ⊆ B_K(o)` satisfies effective ball counting for two tuples
+`(δ₁, Θ₁, C_main₁, C_err₁)` and `(δ₂, Θ₂, C_main₂, C_err₂)` with `0 ≤ Θᵢ < δᵢ` and
+`0 < C_mainᵢ`, then `δ₁ = δ₂`. -/
+theorem critical_exponent_unique_of_hcount
+    (F : ℕ → Finset (SpecialLinearGroup (Fin 2) ℂ))
+    {δ₁ Θ₁ C_main₁ C_err₁ δ₂ Θ₂ C_main₂ C_err₂ : ℝ}
+    (hΘ₁ : 0 ≤ Θ₁) (hΘδ₁ : Θ₁ < δ₁) (hC₁ : 0 < C_main₁)
+    (hΘ₂ : 0 ≤ Θ₂) (hΘδ₂ : Θ₂ < δ₂) (hC₂ : 0 < C_main₂)
+    (hsupp : ∀ K : ℕ, ∀ γ ∈ F K, h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ (K : ℝ))
+    (hcount₁ : ∀ K : ℕ, ∀ r : ℝ, 0 ≤ r →
+      |(((F K).filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main₁ * Real.exp (δ₁ * r)| ≤ C_err₁ * Real.exp (Θ₁ * r))
+    (hcount₂ : ∀ K : ℕ, ∀ r : ℝ, 0 ≤ r →
+      |(((F K).filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main₂ * Real.exp (δ₂ * r)| ≤ C_err₂ * Real.exp (Θ₂ * r)) :
+    δ₁ = δ₂ := by
+  rcases lt_trichotomy δ₁ δ₂ with h | h | h
+  · exact False.elim (not_lt_of_poincare_hcount F hΘ₁ hΘδ₁ hC₁.le hΘ₂ hΘδ₂ hC₂
+      hsupp hcount₁ hcount₂ h)
+  · exact h
+  · exact False.elim (not_lt_of_poincare_hcount F hΘ₂ hΘδ₂ hC₂.le hΘ₁ hΘδ₁ hC₁
+      hsupp hcount₂ hcount₁ h)
+
 end Papers.arxiv_1205_4416
