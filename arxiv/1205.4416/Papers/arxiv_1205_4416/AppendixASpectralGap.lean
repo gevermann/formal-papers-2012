@@ -649,6 +649,52 @@ private lemma isGamma1_mem_varjuGamma1_of_odd {q : ℕ} [NeZero q] (hq_odd : Odd
   rw [hg_eq]
   exact hle hmem_zmod
 
+/-- For every odd modulus $q \ge 1$, every element of $A_K(q)$ (`inVarjuAk q K g`) belongs to
+`varjuGammaBar q`. -/
+theorem inVarjuAk_mem_varjuGammaBar_of_odd {q : ℕ} [NeZero q] (hq_odd : Odd q) :
+    ∀ (K : ℕ) (g : SpecialLinearGroup (Fin 2) (ZiMod q)),
+      inVarjuAk q K g → g ∈ varjuGammaBar q := by
+  intro K
+  induction K with
+  | zero =>
+    intro g hg
+    rw [hg]
+    exact (varjuGammaBar q).one_mem
+  | succ k ih =>
+    intro g hg
+    rcases hg with ⟨g₀, m, rest, hg₀_g1, hrest_ak, rfl⟩
+    have hg₀_cl := isGamma1_mem_varjuGamma1_of_odd hq_odd hg₀_g1
+    have hcl_le : Subgroup.closure ({varjuG1 q, varjuG2 q} :
+        Set (SpecialLinearGroup (Fin 2) (ZiMod q))) ≤ varjuGammaBar q := by
+      rw [Subgroup.closure_le]
+      intro x hx
+      rcases hx with rfl | rfl
+      · exact Subgroup.subset_closure (Or.inl rfl)
+      · exact Subgroup.subset_closure (Or.inr (Or.inl rfl))
+    have hg3_mem : varjuG3 q ∈ varjuGammaBar q :=
+      Subgroup.subset_closure (Or.inr (Or.inr rfl))
+    exact (varjuGammaBar q).mul_mem
+      ((varjuGammaBar q).mul_mem (hcl_le hg₀_cl) ((varjuGammaBar q).zpow_mem hg3_mem m))
+      (ih rest hrest_ak)
+
+/-- **Strong Approximation at Primes $p \ge 5$**: for every prime $p \ge 5$, the congruence
+image `varjuGammaBar p` is the entire group $\mathrm{SL}_2(\mathbb{Z}[i]/p\mathbb{Z}[i])$. -/
+theorem varjuGammaBar_eq_top_of_prime_ge_five {p : ℕ} (hp : Nat.Prime p) (hp5 : 5 ≤ p) :
+    varjuGammaBar p = ⊤ := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  have hp_odd : Odd p := hp.odd_of_ne_two (by omega)
+  have hcop6 : Nat.Coprime p 6 := by
+    refine (hp.coprime_iff_not_dvd).mpr fun hdvd ↦ ?_
+    have hle : p ≤ 6 := Nat.le_of_dvd (by norm_num) hdvd
+    have : p = 5 ∨ p = 6 := by omega
+    rcases this with rfl | rfl
+    · norm_num at hdvd
+    · exact absurd hp (by decide)
+  rw [eq_top_iff]
+  intro g _
+  exact inVarjuAk_mem_varjuGammaBar_of_odd hp_odd 72 g
+    (lemma_A_4_coprime_six p (by omega) hcop6 g)
+
 /-- For every odd modulus $q \ge 1$, every $g \in \bar\Gamma / \bar\Gamma(q)$ belonging to
 $A_K(q)$ (`inVarjuAk q K g.1`) admits a $K$-step alternating factorization in
 `varjuGamma1Sub q` and `varjuGamma2Sub q` (`inVarjuGamma12Prod q K g`). -/
