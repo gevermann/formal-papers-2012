@@ -1328,4 +1328,48 @@ theorem pattersonMeasure_annulus_le
         dsimp only [q]
         field_simp [hc_P.ne', h1q_pos.ne']
 
+/-- **Patterson–Sullivan Ball Concentration**:
+under the hypotheses of `pattersonMeasure_annulus_le`, if `F` is nonempty and contained in
+the ball of radius `R + K`, then
+$$1 - \frac{C_{\mathrm{up}} \, e^\delta}{c_P \, (1 - e^{-(s - \delta)})} \, e^{-(s - \delta) R}
+  \le \mu_{F, s}(F \cap B_R(j)).$$ -/
+theorem pattersonMeasure_ball_ge_of_hcount
+    (F : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (hF : F.Nonempty)
+    {s δ C_up c_P R : ℝ} (K : ℕ)
+    (hδ0 : 0 ≤ δ) (hδs : δ < s) (hC_up : 0 ≤ C_up) (hc_P : 0 < c_P) (hR : 0 ≤ R)
+    (hP_lb : c_P ≤ poincarePartial F s)
+    (hF_rad : ∀ γ ∈ F, h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ R + (K : ℝ))
+    (hball_ub : ∀ r : ℝ, 0 ≤ r →
+      ((F.filter (fun γ ↦ h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ r)).card : ℝ) ≤
+        C_up * Real.exp (δ * r)) :
+    1 - (C_up * Real.exp δ / (c_P * (1 - Real.exp (-(s - δ))))) *
+        Real.exp (-(s - δ) * R) ≤
+      pattersonMeasure F
+        (F.filter (fun γ ↦ h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ R)) s := by
+  let B := F.filter (fun γ ↦ h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ R)
+  let A := F.filter (fun γ ↦ R < h3Dist (h3Act γ h3Basepoint) h3Basepoint ∧
+    h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ R + (K : ℝ))
+  have hunion : F = B ∪ A := by
+    ext γ
+    simp only [B, A, Finset.mem_union, Finset.mem_filter]
+    constructor
+    · intro hγ
+      by_cases hle : h3Dist (h3Act γ h3Basepoint) h3Basepoint ≤ R
+      · exact Or.inl ⟨hγ, hle⟩
+      · exact Or.inr ⟨hγ, lt_of_not_ge hle, hF_rad γ hγ⟩
+    · rintro (⟨hγ, _⟩ | ⟨hγ, _⟩) <;> exact hγ
+  have hdisj : Disjoint B A := by
+    rw [Finset.disjoint_left]
+    intro γ hB hA
+    simp only [B, A, Finset.mem_filter] at hB hA
+    linarith [hB.2, hA.2.1]
+  have hadd : pattersonMeasure F F s = pattersonMeasure F B s + pattersonMeasure F A s := by
+    dsimp only [pattersonMeasure]
+    conv_lhs => rw [hunion, Finset.sum_union hdisj]
+    rw [← hunion, add_div]
+  have hself : pattersonMeasure F F s = 1 := pattersonMeasure_self F s hF
+  have hann := pattersonMeasure_annulus_le F K hδ0 hδs hC_up hc_P hR hP_lb hball_ub
+  linarith
+
 end Papers.arxiv_1205_4416
