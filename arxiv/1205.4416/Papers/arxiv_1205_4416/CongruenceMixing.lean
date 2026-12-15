@@ -688,4 +688,42 @@ theorem walk_h3BallCount_of_hcount
           mul_le_mul_of_nonneg_left hF_lb hS_pow_nn
   exact abs_sub_le_iff.mpr ⟨hub, hlb⟩
 
+/-- **Image-Set Walk Hyperbolic-Ball Counting Transfer**:
+lifts `walk_h3BallCount_of_hcount` to `F := (W_K ×ˢ F_base).image (fun p ↦ finProd p.1 * p.2)`
+when the multiplication map is injective on `W_K ×ˢ F_base`. -/
+theorem walk_image_h3BallCount_of_hcount
+    (F_base S : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (η_step : ℝ) (hη_nn : 0 ≤ η_step)
+    (hη_step : ∀ s ∈ S, h3Dist (h3Act s h3Basepoint) h3Basepoint ≤ η_step)
+    (δ Θ₀ C_main C_err : ℝ)
+    (hδ0 : 0 ≤ δ) (hδ2 : δ ≤ 2) (hΘ0 : 0 ≤ Θ₀) (hΘδ : Θ₀ ≤ δ)
+    (hC_main : 0 ≤ C_main) (hC_err : 0 ≤ C_err)
+    (hcount_1 : ∀ r : ℝ, 0 ≤ r →
+      |((F_base.filter (fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint ≤ r)).card : ℝ) -
+        C_main * Real.exp (δ * r)| ≤ C_err * Real.exp (Θ₀ * r))
+    (K : ℕ) (hKη_le : (K : ℝ) * η_step ≤ 1)
+    (hProd_inj : Set.InjOn
+      (fun p : (Fin K → Matrix.SpecialLinearGroup (Fin 2) ℂ) ×
+          Matrix.SpecialLinearGroup (Fin 2) ℂ ↦ finProd p.1 * p.2)
+      ↑(Fintype.piFinset (fun _ : Fin K ↦ S) ×ˢ F_base))
+    (r : ℝ) (hr : 1 ≤ r) :
+    let W_K := Fintype.piFinset (fun _ : Fin K ↦ S)
+    let F := (W_K ×ˢ F_base).image (fun p ↦ finProd p.1 * p.2)
+    let d : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℝ :=
+      fun g ↦ h3Dist (h3Act g h3Basepoint) h3Basepoint
+    |((F.filter (fun g ↦ d g ≤ r)).card : ℝ) -
+        (S.card : ℝ) ^ K * C_main * Real.exp (δ * r)| ≤
+      (S.card : ℝ) ^ K *
+        (C_main * Real.exp 2 * δ * ((K : ℝ) * η_step) * Real.exp (δ * r) +
+          C_err * Real.exp 2 * Real.exp (Θ₀ * r)) := by
+  classical
+  intro W_K F d
+  have heq : (F.filter (fun g ↦ d g ≤ r)).card =
+      ((W_K ×ˢ F_base).filter (fun p ↦ d (finProd p.1 * p.2) ≤ r)).card :=
+    card_image_filter_eq (W_K ×ˢ F_base) (fun p ↦ finProd p.1 * p.2) hProd_inj
+      (fun g ↦ d g ≤ r)
+  rw [heq]
+  exact walk_h3BallCount_of_hcount F_base S η_step hη_nn hη_step δ Θ₀ C_main C_err
+    hδ0 hδ2 hΘ0 hΘδ hC_main hC_err hcount_1 K hKη_le r hr
+
 end Papers.arxiv_1205_4416
