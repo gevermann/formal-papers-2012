@@ -1106,4 +1106,98 @@ theorem h3Dist_h3Act_h3Diag (t : ℝ) :
   dsimp only [h3Dist]
   rw [hcosh, Real.arcosh_cosh (abs_nonneg t)]
 
+/-- Patterson–Sullivan Poincaré weight $e^{-s \, d_{\mathbb{H}^3}(\gamma \cdot j, j)}$. -/
+@[expose] noncomputable def pattersonWeight (s : ℝ)
+    (γ : Matrix.SpecialLinearGroup (Fin 2) ℂ) : ℝ :=
+  Real.exp (-s * h3Dist (h3Act γ h3Basepoint) h3Basepoint)
+
+/-- Finite-orbit Patterson–Sullivan probability measure $\mu_{F, s}(A)$ on subsets
+$A \subseteq F$:
+$$\mu_{F, s}(A) = \frac{\sum_{\gamma \in A} e^{-s \, d_{\mathbb{H}^3}(\gamma \cdot j, j)}}
+  {\sum_{\gamma \in F} e^{-s \, d_{\mathbb{H}^3}(\gamma \cdot j, j)}}.$$ -/
+@[expose] noncomputable def pattersonMeasure
+    (F A : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)) (s : ℝ) : ℝ :=
+  (∑ γ ∈ A, pattersonWeight s γ) / poincarePartial F s
+
+theorem pattersonMeasure_nonneg
+    (F A : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)) (s : ℝ) :
+    0 ≤ pattersonMeasure F A s := by
+  dsimp only [pattersonMeasure, pattersonWeight]
+  exact div_nonneg (Finset.sum_nonneg fun _ _ ↦ (Real.exp_pos _).le)
+    (poincarePartial_nonneg F s)
+
+theorem pattersonMeasure_le_one
+    (F A : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)) (s : ℝ)
+    (hAF : A ⊆ F) :
+    pattersonMeasure F A s ≤ 1 := by
+  dsimp only [pattersonMeasure]
+  by_cases hP : poincarePartial F s = 0
+  · simp [hP]
+  · have hP_pos : 0 < poincarePartial F s :=
+      lt_of_le_of_ne (poincarePartial_nonneg F s) (Ne.symm hP)
+    rw [div_le_one hP_pos]
+    exact Finset.sum_le_sum_of_subset_of_nonneg hAF
+      (fun _ _ _ ↦ (Real.exp_pos _).le)
+
+theorem pattersonMeasure_self
+    (F : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ)) (s : ℝ)
+    (hF : F.Nonempty) :
+    pattersonMeasure F F s = 1 := by
+  dsimp only [pattersonMeasure, pattersonWeight, poincarePartial]
+  have hP_pos : 0 < ∑ γ ∈ F, Real.exp (-s * h3Dist (h3Act γ h3Basepoint) h3Basepoint) :=
+    Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) hF
+  exact div_self hP_pos.ne'
+
+/-- **Quasi-conformal $\mathrm{SL}_2(\mathbb{C})$ Harnack inequality for `pattersonMeasure`**:
+for $s \ge 0$ and any $g \in \mathrm{SL}_2(\mathbb{C})$, left multiplication by $g$ distorts
+the Patterson–Sullivan mass of $A$ by at most $e^{\pm s \, d_{\mathbb{H}^3}(g \cdot j, j)}$. -/
+theorem pattersonMeasure_leftMul_harnack
+    (F A : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (g : Matrix.SpecialLinearGroup (Fin 2) ℂ) {s : ℝ} (hs : 0 ≤ s) :
+    Real.exp (-s * h3Dist (h3Act g h3Basepoint) h3Basepoint) * pattersonMeasure F A s ≤
+        (∑ γ ∈ A, pattersonWeight s (g * γ)) / poincarePartial F s ∧
+      (∑ γ ∈ A, pattersonWeight s (g * γ)) / poincarePartial F s ≤
+        Real.exp (s * h3Dist (h3Act g h3Basepoint) h3Basepoint) * pattersonMeasure F A s := by
+  have hwt_bounds : ∀ γ ∈ A,
+      Real.exp (-s * h3Dist (h3Act g h3Basepoint) h3Basepoint) * pattersonWeight s γ ≤
+        pattersonWeight s (g * γ) ∧
+      pattersonWeight s (g * γ) ≤
+        Real.exp (s * h3Dist (h3Act g h3Basepoint) h3Basepoint) * pattersonWeight s γ := by
+    intro γ _
+    have htri := abs_le.mp (abs_h3Dist_basepoint_mul_sub_le g γ)
+    dsimp only [pattersonWeight]
+    constructor
+    · rw [← Real.exp_add]
+      refine Real.exp_le_exp.mpr ?_
+      have hup : h3Dist (h3Act (g * γ) h3Basepoint) h3Basepoint ≤
+          h3Dist (h3Act g h3Basepoint) h3Basepoint + h3Dist (h3Act γ h3Basepoint) h3Basepoint := by
+        linarith [htri.2]
+      nlinarith
+    · rw [← Real.exp_add]
+      refine Real.exp_le_exp.mpr ?_
+      have hlo : h3Dist (h3Act γ h3Basepoint) h3Basepoint -
+          h3Dist (h3Act g h3Basepoint) h3Basepoint ≤
+          h3Dist (h3Act (g * γ) h3Basepoint) h3Basepoint := by
+        linarith [htri.1]
+      nlinarith
+  have hP_nn : 0 ≤ poincarePartial F s := poincarePartial_nonneg F s
+  dsimp only [pattersonMeasure]
+  constructor
+  · calc Real.exp (-s * h3Dist (h3Act g h3Basepoint) h3Basepoint) *
+          ((∑ γ ∈ A, pattersonWeight s γ) / poincarePartial F s)
+        = (∑ γ ∈ A, Real.exp (-s * h3Dist (h3Act g h3Basepoint) h3Basepoint) *
+            pattersonWeight s γ) / poincarePartial F s := by
+          rw [mul_div_assoc', Finset.mul_sum]
+      _ ≤ (∑ γ ∈ A, pattersonWeight s (g * γ)) / poincarePartial F s :=
+          div_le_div_of_nonneg_right
+            (Finset.sum_le_sum fun γ hγ ↦ (hwt_bounds γ hγ).1) hP_nn
+  · calc (∑ γ ∈ A, pattersonWeight s (g * γ)) / poincarePartial F s
+        ≤ (∑ γ ∈ A, Real.exp (s * h3Dist (h3Act g h3Basepoint) h3Basepoint) *
+            pattersonWeight s γ) / poincarePartial F s :=
+          div_le_div_of_nonneg_right
+            (Finset.sum_le_sum fun γ hγ ↦ (hwt_bounds γ hγ).2) hP_nn
+      _ = Real.exp (s * h3Dist (h3Act g h3Basepoint) h3Basepoint) *
+            ((∑ γ ∈ A, pattersonWeight s γ) / poincarePartial F s) := by
+          rw [mul_div_assoc', Finset.mul_sum]
+
 end Papers.arxiv_1205_4416
