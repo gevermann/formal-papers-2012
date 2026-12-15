@@ -1372,4 +1372,54 @@ theorem pattersonMeasure_ball_ge_of_hcount
   have hann := pattersonMeasure_annulus_le F K hδ0 hδs hC_up hc_P hR hP_lb hball_ub
   linarith
 
+/-- **Two-Sided Quasi-Conformal $\mathrm{SL}_2(\mathbb{C})$ Harnack Inequality for
+`pattersonMeasure`**:
+for $s \ge 0$ and any $g_1, g_2 \in \mathrm{SL}_2(\mathbb{C})$, two-sided multiplication
+$g_1 \gamma g_2$ distorts the Patterson–Sullivan mass of $A$ by at most
+$e^{\pm s (d_{\mathbb{H}^3}(g_1 \cdot j, j) + d_{\mathbb{H}^3}(g_2 \cdot j, j))}$. -/
+theorem pattersonMeasure_sandwich_harnack
+    (F A : Finset (Matrix.SpecialLinearGroup (Fin 2) ℂ))
+    (g₁ g₂ : Matrix.SpecialLinearGroup (Fin 2) ℂ) {s : ℝ} (hs : 0 ≤ s) :
+    let D : ℝ := h3Dist (h3Act g₁ h3Basepoint) h3Basepoint +
+      h3Dist (h3Act g₂ h3Basepoint) h3Basepoint
+    Real.exp (-s * D) * pattersonMeasure F A s ≤
+        (∑ γ ∈ A, pattersonWeight s (g₁ * γ * g₂)) / poincarePartial F s ∧
+      (∑ γ ∈ A, pattersonWeight s (g₁ * γ * g₂)) / poincarePartial F s ≤
+        Real.exp (s * D) * pattersonMeasure F A s := by
+  intro D
+  have hwt_bounds : ∀ γ ∈ A,
+      Real.exp (-s * D) * pattersonWeight s γ ≤ pattersonWeight s (g₁ * γ * g₂) ∧
+      pattersonWeight s (g₁ * γ * g₂) ≤ Real.exp (s * D) * pattersonWeight s γ := by
+    intro γ _
+    have htri := abs_le.mp (abs_h3Dist_sandwich_sub_le g₁ γ g₂)
+    dsimp only [pattersonWeight]
+    constructor
+    · rw [← Real.exp_add]
+      refine Real.exp_le_exp.mpr ?_
+      have hup : h3Dist (h3Act (g₁ * γ * g₂) h3Basepoint) h3Basepoint ≤
+          D + h3Dist (h3Act γ h3Basepoint) h3Basepoint := by
+        dsimp only [D]; linarith [htri.2]
+      nlinarith
+    · rw [← Real.exp_add]
+      refine Real.exp_le_exp.mpr ?_
+      have hlo : h3Dist (h3Act γ h3Basepoint) h3Basepoint - D ≤
+          h3Dist (h3Act (g₁ * γ * g₂) h3Basepoint) h3Basepoint := by
+        dsimp only [D]; linarith [htri.1]
+      nlinarith
+  have hP_nn : 0 ≤ poincarePartial F s := poincarePartial_nonneg F s
+  dsimp only [pattersonMeasure]
+  constructor
+  · calc Real.exp (-s * D) * ((∑ γ ∈ A, pattersonWeight s γ) / poincarePartial F s)
+        = (∑ γ ∈ A, Real.exp (-s * D) * pattersonWeight s γ) / poincarePartial F s := by
+          rw [mul_div_assoc', Finset.mul_sum]
+      _ ≤ (∑ γ ∈ A, pattersonWeight s (g₁ * γ * g₂)) / poincarePartial F s :=
+          div_le_div_of_nonneg_right
+            (Finset.sum_le_sum fun γ hγ ↦ (hwt_bounds γ hγ).1) hP_nn
+  · calc (∑ γ ∈ A, pattersonWeight s (g₁ * γ * g₂)) / poincarePartial F s
+        ≤ (∑ γ ∈ A, Real.exp (s * D) * pattersonWeight s γ) / poincarePartial F s :=
+          div_le_div_of_nonneg_right
+            (Finset.sum_le_sum fun γ hγ ↦ (hwt_bounds γ hγ).2) hP_nn
+      _ = Real.exp (s * D) * ((∑ γ ∈ A, pattersonWeight s γ) / poincarePartial F s) := by
+          rw [mul_div_assoc', Finset.mul_sum]
+
 end Papers.arxiv_1205_4416
