@@ -765,4 +765,26 @@ theorem apollonian_spin_orbit_curvature (v₀ : Fin 4 → ℤ)
   refine ⟨a, c, hdet, hmem_prod, ⟨xiMat a c x y * γ, hmem_prod, 3, rfl⟩, ?_⟩
   simpa only [Matrix.mulVec_mulVec] using xiMat_curvature_le_sl2NormSq a c x y hdet (γ *ᵥ v₀)
 
+/-- The 4th-coordinate curvature formula for `xiMat a c x y *ᵥ v` as a quadratic polynomial
+in `(b, d) = (2 * x, y)` alone (independent of `a` and `c`). -/
+@[expose] def xiMatRow3Val (b d : ℤ) (v : Fin 4 → ℤ) : ℤ :=
+  (b ^ 2 + b * d + d ^ 2 - 1) * v 0 + (b ^ 2 + b * d) * v 1 -
+    b * d * v 2 + (b * d + d ^ 2) * v 3
+
+theorem xiMat_mulVec_three_eq (a c x y : ℤ) (v : Fin 4 → ℤ) :
+    (xiMat a c x y *ᵥ v) 3 = xiMatRow3Val (2 * x) y v := by
+  simp [xiMat, xiMatRow3Val, Matrix.mulVec, dotProduct, Fin.sum_univ_four, Fin.isValue]
+  ring
+
+theorem xiMatRow3Val_modEq (q : ℕ) {b₁ b₂ d₁ d₂ : ℤ}
+    (hb : b₁ ≡ b₂ [ZMOD q]) (hd : d₁ ≡ d₂ [ZMOD q]) (v : Fin 4 → ℤ) :
+    xiMatRow3Val b₁ d₁ v ≡ xiMatRow3Val b₂ d₂ v [ZMOD q] := by
+  dsimp only [xiMatRow3Val]
+  have hb2 : b₁ ^ 2 ≡ b₂ ^ 2 [ZMOD q] := hb.pow 2
+  have hd2 : d₁ ^ 2 ≡ d₂ ^ 2 [ZMOD q] := hd.pow 2
+  have hbd : b₁ * d₁ ≡ b₂ * d₂ [ZMOD q] := hb.mul hd
+  exact (((((hb2.add hbd).add hd2).sub_right 1).mul_right (v 0)).add
+    ((hb2.add hbd).mul_right (v 1))).sub (hbd.mul_right (v 2)) |>.add
+    ((hbd.add hd2).mul_right (v 3))
+
 end Papers.arxiv_1205_4416
