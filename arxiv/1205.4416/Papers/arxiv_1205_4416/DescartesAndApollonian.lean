@@ -739,4 +739,30 @@ theorem xiMat_curvature_le_sl2NormSq (a c x y : ℤ) (hdet : a * y - 2 * x * c =
         linarith
     _ = (10 * ∑ i : Fin 4, |(v₀ i : ℝ)|) * sl2NormSq g := by ring
 
+/-- **Spin-Orbit Gasket Curvature Witness & $\mathrm{SL}_2(\mathbb{C})$ Norm Bound**:
+given any `γ ∈ apollonianMonoid` and coprime `(2 * x, y)`, there exist `a, c : ℤ` with
+`a * y - 2 * x * c = 1` such that `xiMat a c x y * γ ∈ apollonianMonoid`, its 4th
+coordinate `((xiMat a c x y * γ) *ᵥ v₀) 3` lies in `gasketCurvatures v₀`, and its
+absolute value is bounded by `(10 * ∑ i, |((γ *ᵥ v₀) i : ℝ)|) * sl2NormSq g`. -/
+theorem apollonian_spin_orbit_curvature (v₀ : Fin 4 → ℤ)
+    {γ : Matrix (Fin 4) (Fin 4) ℤ} (hγ : γ ∈ apollonianMonoid)
+    (x y : ℤ) (hcop : Int.gcd (2 * x) y = 1) :
+    ∃ a c : ℤ, ∃ hdet : a * y - 2 * x * c = 1,
+      xiMat a c x y * γ ∈ apollonianMonoid ∧
+      ((xiMat a c x y * γ) *ᵥ v₀) 3 ∈ gasketCurvatures v₀ ∧
+      let g : Matrix.SpecialLinearGroup (Fin 2) ℂ :=
+        ⟨!![((a : ℝ) : ℂ), ((2 * x : ℝ) : ℂ); ((c : ℝ) : ℂ), ((y : ℝ) : ℂ)], by
+          simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero,
+            Matrix.cons_val_one, Matrix.cons_val', Matrix.cons_val_fin_one]
+          exact_mod_cast hdet⟩
+      |(((xiMat a c x y * γ) *ᵥ v₀) 3 : ℝ)| ≤
+        (10 * ∑ i : Fin 4, |((γ *ᵥ v₀) i : ℝ)|) * sl2NormSq g := by
+  obtain ⟨a, c, hdet, hmem_so⟩ := xiMat_exists_mem_apollonianSO x y hcop
+  have hmem_xi : xiMat a c x y ∈ apollonianMonoid :=
+    apollonianSOMonoid_le_apollonianMonoid hmem_so
+  have hmem_prod : xiMat a c x y * γ ∈ apollonianMonoid :=
+    apollonianMonoid.mul_mem hmem_xi hγ
+  refine ⟨a, c, hdet, hmem_prod, ⟨xiMat a c x y * γ, hmem_prod, 3, rfl⟩, ?_⟩
+  simpa only [Matrix.mulVec_mulVec] using xiMat_curvature_le_sl2NormSq a c x y hdet (γ *ᵥ v₀)
+
 end Papers.arxiv_1205_4416
