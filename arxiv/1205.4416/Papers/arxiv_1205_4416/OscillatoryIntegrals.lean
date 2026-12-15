@@ -1064,4 +1064,140 @@ theorem linear_expSum_Ico_min_bound {a b : ℤ} (hab : a ≤ b) {θ : ℝ}
       _ ≤ 2 / (4 * |t|) := div_le_div_of_nonneg_left (by norm_num) (by positivity) hnorm_diff
       _ = 1 / (2 * |t|) := by ring
 
+/-- **Weyl differencing** on `Finset.Ico a b` ($a \le b$ in $\mathbb{Z}$, $N = (b - a)_{\ge 0}$):
+for any phase $\varphi : \mathbb{Z} \to \mathbb{R}$,
+$$\left\|\sum_{x \in [a, b)} e(\varphi(x))\right\|^2 \le N +
+  2 \sum_{h = 1}^{N - 1} \left\|\sum_{x \in [a, b - h)} e(\varphi(x + h) - \varphi(x))\right\|.$$ -/
+theorem weyl_differencing_Ico_bound {a b : ℤ} (hab : a ≤ b) (φ : ℤ → ℝ) :
+    let N : ℕ := (b - a).toNat
+    ‖∑ x ∈ Finset.Ico a b, Complex.exp (2 * Real.pi * Complex.I * (φ x : ℂ))‖ ^ 2 ≤
+      (N : ℝ) + 2 * ∑ h ∈ Finset.Ico 1 N,
+        ‖∑ x ∈ Finset.Ico a (b - (h : ℤ)),
+          Complex.exp (2 * Real.pi * Complex.I * ((φ (x + (h : ℤ)) - φ x : ℝ) : ℂ))‖ := by
+  intro N
+  let f : ℤ → ℂ := fun x ↦ Complex.exp (2 * Real.pi * Complex.I * (φ x : ℂ))
+  have hf_norm : ∀ x, ‖f x‖ = 1 := fun x ↦ by
+    dsimp only [f]
+    have hre : (2 * Real.pi * Complex.I * (φ x : ℂ)).re = 0 := by simp [Complex.mul_re]
+    rw [Complex.norm_exp, hre, Real.exp_zero]
+  have hconj : ∀ x y, f y * starRingEnd ℂ (f x) =
+      Complex.exp (2 * Real.pi * Complex.I * ((φ y - φ x : ℝ) : ℂ)) := fun x y ↦ by
+    dsimp only [f]
+    have hstar : starRingEnd ℂ (Complex.exp (2 * Real.pi * Complex.I * (φ x : ℂ))) =
+        Complex.exp (-(2 * Real.pi * Complex.I * (φ x : ℂ))) := by
+      rw [← Complex.exp_conj]
+      congr 1
+      simp only [map_mul, map_ofNat, Complex.conj_ofReal, Complex.conj_I]
+      ring
+    rw [hstar, ← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+  have hsq_eq : ‖∑ x ∈ Finset.Ico a b, f x‖ ^ 2 =
+      ((∑ x ∈ Finset.Ico a b, f x) * starRingEnd ℂ (∑ x ∈ Finset.Ico a b, f x)).re := by
+    rw [Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq]
+  let P := Finset.Ico a b ×ˢ Finset.Ico a b
+  let g : ℤ × ℤ → ℂ := fun p ↦ f p.2 * starRingEnd ℂ (f p.1)
+  have hsum_prod :
+      (∑ x ∈ Finset.Ico a b, f x) * starRingEnd ℂ (∑ x ∈ Finset.Ico a b, f x) =
+        ∑ p ∈ P, g p := by
+    rw [map_sum, Finset.sum_mul]
+    simp_rw [Finset.mul_sum]
+    dsimp only [P, g]
+    rw [Finset.sum_product, Finset.sum_comm]
+  have hsplit1 : ∑ p ∈ P, g p =
+      (∑ p ∈ P.filter (fun p ↦ p.1 = p.2), g p) +
+        (∑ p ∈ P.filter (fun p ↦ p.1 ≠ p.2), g p) :=
+    (Finset.sum_filter_add_sum_filter_not P (fun p ↦ p.1 = p.2) g).symm
+  have hsplit2 : ∑ p ∈ P.filter (fun p ↦ p.1 ≠ p.2), g p =
+      (∑ p ∈ P.filter (fun p ↦ p.1 < p.2), g p) +
+        (∑ p ∈ P.filter (fun p ↦ p.2 < p.1), g p) := by
+    have heq1 : (P.filter (fun p ↦ p.1 ≠ p.2)).filter (fun p ↦ p.1 < p.2) =
+        P.filter (fun p ↦ p.1 < p.2) := by
+      ext p; simp only [Finset.mem_filter]; constructor <;> rintro h <;> simp_all; omega
+    have heq2 : (P.filter (fun p ↦ p.1 ≠ p.2)).filter (fun p ↦ ¬ p.1 < p.2) =
+        P.filter (fun p ↦ p.2 < p.1) := by
+      ext p; simp only [Finset.mem_filter]; constructor <;> rintro h <;> simp_all <;> omega
+    rw [← Finset.sum_filter_add_sum_filter_not (P.filter (fun p ↦ p.1 ≠ p.2))
+      (fun p ↦ p.1 < p.2) g, heq1, heq2]
+  have hdiag : ∑ p ∈ P.filter (fun p ↦ p.1 = p.2), g p = (N : ℂ) := by
+    have hbij : ∑ p ∈ P.filter (fun p ↦ p.1 = p.2), g p = ∑ x ∈ Finset.Ico a b, (1 : ℂ) := by
+      refine Finset.sum_nbij (fun p ↦ p.1) ?_ ?_ ?_ ?_
+      · intro p hp
+        simp only [Finset.mem_filter, Finset.mem_product, P] at hp
+        exact hp.1.1
+      · intro p hp q hq hpq
+        simp only [Finset.mem_coe, Finset.mem_filter] at hp hq
+        ext <;> [exact hpq; exact hp.2.symm.trans (hpq.trans hq.2)]
+      · intro x hx
+        simp only [Finset.mem_coe] at hx
+        exact ⟨(x, x), Finset.mem_coe.mpr (Finset.mem_filter.mpr
+          ⟨Finset.mem_product.mpr ⟨hx, hx⟩, rfl⟩), rfl⟩
+      · intro p hp
+        simp only [Finset.mem_filter] at hp
+        dsimp only [g]
+        rw [hp.2, hconj, sub_self, Complex.ofReal_zero, mul_zero, Complex.exp_zero]
+    rw [hbij, Finset.sum_const, Int.card_Ico, nsmul_eq_mul, mul_one]
+  let D := (Finset.Ico 1 N).sigma (fun h ↦ Finset.Ico a (b - (h : ℤ)))
+  have hupper : ∑ p ∈ P.filter (fun p ↦ p.1 < p.2), g p =
+      ∑ q ∈ D, Complex.exp (2 * Real.pi * Complex.I *
+        ((φ (q.2 + (q.1 : ℤ)) - φ q.2 : ℝ) : ℂ)) := by
+    refine Finset.sum_nbij (fun p ↦ ⟨(p.2 - p.1).toNat, p.1⟩) ?_ ?_ ?_ ?_
+    · intro p hp
+      simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Ico,
+        Finset.mem_sigma, P, D] at hp ⊢
+      refine ⟨⟨by omega, by omega⟩, hp.1.1.1, by omega⟩
+    · intro p₁ hp₁ p₂ hp₂ hpeq
+      simp only [Finset.mem_coe, Finset.mem_filter] at hp₁ hp₂
+      have hf1 : (p₁.2 - p₁.1).toNat = (p₂.2 - p₂.1).toNat := congrArg Sigma.fst hpeq
+      have hf2 : p₁.1 = p₂.1 := by
+        have h := congrArg Sigma.snd hpeq
+        simpa using h
+      ext <;> [exact hf2; omega]
+    · intro q hq
+      simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_Ico, D] at hq
+      refine ⟨(q.2, q.2 + (q.1 : ℤ)), Finset.mem_coe.mpr (Finset.mem_filter.mpr
+        ⟨Finset.mem_product.mpr ⟨Finset.mem_Ico.mpr ⟨hq.2.1, by omega⟩,
+          Finset.mem_Ico.mpr ⟨by omega, by omega⟩⟩, by omega⟩), ?_⟩
+      ext <;> simp
+    · intro p hp
+      simp only [Finset.mem_filter] at hp
+      dsimp only [g]
+      rw [hconj]
+      congr 2
+      have hp2 : p.1 + (((p.2 - p.1).toNat : ℤ)) = p.2 := by omega
+      rw [hp2]
+  have hlower : ∑ p ∈ P.filter (fun p ↦ p.2 < p.1), g p =
+      starRingEnd ℂ (∑ p ∈ P.filter (fun p ↦ p.1 < p.2), g p) := by
+    rw [map_sum]
+    refine Finset.sum_nbij (fun p ↦ (p.2, p.1)) ?_ ?_ ?_ ?_
+    · intro p hp
+      simp only [Finset.mem_filter, Finset.mem_product, P] at hp ⊢
+      exact ⟨⟨hp.1.2, hp.1.1⟩, hp.2⟩
+    · intro p₁ _ p₂ _ h
+      ext <;> [exact (Prod.ext_iff.mp h).2; exact (Prod.ext_iff.mp h).1]
+    · intro p hp
+      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product, P] at hp
+      exact ⟨(p.2, p.1), Finset.mem_coe.mpr (Finset.mem_filter.mpr
+        ⟨Finset.mem_product.mpr ⟨hp.1.2, hp.1.1⟩, hp.2⟩), rfl⟩
+    · intro p _
+      dsimp only [g]
+      rw [map_mul, Complex.conj_conj, mul_comm]
+  have hre_total : ‖∑ x ∈ Finset.Ico a b, f x‖ ^ 2 =
+      (N : ℝ) + 2 * (∑ q ∈ D, Complex.exp (2 * Real.pi * Complex.I *
+        ((φ (q.2 + (q.1 : ℤ)) - φ q.2 : ℝ) : ℂ))).re := by
+    rw [hsq_eq, hsum_prod, hsplit1, hsplit2, hdiag, hlower, hupper]
+    simp only [Complex.add_re, Complex.natCast_re, Complex.conj_re]
+    ring
+  rw [hre_total]
+  have hsigma : ∑ q ∈ D, Complex.exp (2 * Real.pi * Complex.I *
+      ((φ (q.2 + (q.1 : ℤ)) - φ q.2 : ℝ) : ℂ)) =
+      ∑ h ∈ Finset.Ico 1 N, ∑ x ∈ Finset.Ico a (b - (h : ℤ)),
+        Complex.exp (2 * Real.pi * Complex.I * ((φ (x + (h : ℤ)) - φ x : ℝ) : ℂ)) := by
+    dsimp only [D]
+    rw [Finset.sum_sigma]
+  rw [hsigma, Complex.re_sum]
+  gcongr with h _
+  exact Complex.re_le_norm _
+
 end Papers.arxiv_1205_4416
