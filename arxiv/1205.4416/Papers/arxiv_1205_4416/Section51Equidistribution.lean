@@ -15,10 +15,9 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Section 5.1 Paper-Internal Proofs (`lem:spec0`, `lem:spec1`, `lem:spec2`) from External Theorems
+# Section 5.1 Deductions (`lem:spec0`/`lem:spec1` Optimization & `lem:spec2` Fibering)
 
-Formalizes the remaining paper-internal Section 5.1 deductions of Bourgain–Kontorovich
-(`arXiv:1205.4416v2`), connecting the four cited external peer-reviewed journal theorems to
+Connects the three cited external peer-reviewed spectral/counting interfaces to
 `KontorovichOhBisectorCounting` (and hence to `MainTheoremStatement v₀` in
 `BourgainKontorovichMain.lean`):
 
@@ -26,20 +25,21 @@ Formalizes the remaining paper-internal Section 5.1 deductions of Bourgain–Kon
    wires `BourgainVarjuSpectralGap` (Selberg 1965 + Brooks 1986/2007, or Bourgain–Varjú 2012)
    through our proved all-modulus `AppendixAAllModuli.th_sg_l2_gap_all` to produce a uniform
    combinatorial $L^2$ spectral gap on `varjuGammaBar q` for **all** $q \ge 1$ (odd and even).
-2. **Bourgain–Gamburd–Sarnak (2011) (`BgsGeometricSpectralGap`)**:
-   external peer-reviewed theorem (Acta Math. 207, Thms 1.2 & 2.1, cited as `thm:specGap`)
-   converting a uniform combinatorial $L^2$ spectral gap on `varjuGammaBar q` into a uniform
-   geometric spectral gap $\varepsilon_{\mathrm{spec}} > 0$ on $\Gamma(q) \backslash \mathbb{H}^3$.
-3. **Kontorovich–Oh (2011) Prop. 5.3 + Lax–Phillips (1982) (`KontorovichOhEffectiveMixing`)**:
-   external peer-reviewed smoothed matrix-coefficient decay ($\eta^{-10}$ Sobolev cost) and
-   boundary-annulus smoothing bound, from which we prove **`lem_spec0_spec1_of_mixing`**
-   (the Section 5.1 $\eta$-optimization `Apoll19.tex:1685-1816, 2093-2164`) yielding
-   `hcoset_equidist_lipschitz` with $\Theta_0 = \delta - \varepsilon_{\mathrm{spec}} / 11 < \delta$.
-4. **Vinogradov (2014) Thm. 2.2 (`VinogradovBisectorCounting`, `thm:Vin`)**:
-   external peer-reviewed level-1 single-ball bisector counting on `apollonianSpinBall R`, from
-   which we prove **`lem_spec2_of_vinogradov`** (the Section 5.1 two-scale fibering
-   `Apoll19.tex:2204-2258` using positive light-cone preservation of `apollonianMonoid`)
-   yielding `hsector_count`.
+2. **BGS (2011) + Kontorovich–Oh (2011) + Lax–Phillips (1982) (`BgsKontorovichOhMixing`)**:
+   given a uniform combinatorial $L^2$ spectral gap `HasUniformCombinatorialSpectralGap cGap`
+   on `varjuGammaBar q` for all $q \ge 1$, asserts the existence of a uniform geometric spectral gap
+   $\varepsilon \in (0, \delta - 1]$ (respecting the continuous spectrum at $s = 1$) and
+   $\eta$-smoothed coset averages $\mathcal{H}_q, \mathcal{H}_1$ with Sobolev cost $\eta^{-10}$
+   and boundary-annulus smoothing error (encapsulating BGS 2011 Thms 1.2 & 2.1, Kontorovich–Oh 2011
+   Prop. 5.3, Lax–Phillips 1982, and the Section 5.1 smoothing/automorphization bridge citing
+   `[BKS10, §4]`). From this we prove **`lem_spec0_spec1_of_mixing`** (the Section 5.1
+   $\eta$-optimization `Apoll19.tex:1812, 2163`).
+3. **Vinogradov (2014) Thm. 2.2 (`VinogradovBisectorCounting`, `thm:Vin`)**:
+   level-1 single-ball counting and its $\mathrm{SO}_F$-projected uniform single-ball non-cusp
+   sector-counting corollary on `apollonianSpinBall R`, from which we prove
+   **`lem_spec2_of_vinogradov`** (the Section 5.1 two-scale fibering `Apoll19.tex:2204-2258`
+   using positive light-cone preservation of `apollonianMonoid`) yielding the two-scale sector count
+   `hsector_count`.
 -/
 
 public section
@@ -75,44 +75,29 @@ theorem BourgainVarjuSpectralGap.hasUniformCombinatorialSpectralGap
       (fun φ h0 hne ↦ hBV.hgap₁ q φ h0 hne)
       (fun φ h0 hne ↦ hBV.hgap₂ q φ h0 hne) f hf0
 
-/-- Abstract witness for a uniform geometric spectral gap $\varepsilon_{\mathrm{spec}} > 0$
-on $\Gamma(q) \backslash \mathbb{H}^3$ independent of $q \ge 1$ (`thm:specGap`). -/
-structure UniformGeometricSpectralGap where
-  /-- Geometric spectral gap $\varepsilon_{\mathrm{spec}} \in (0, \delta]$. -/
-  epsSpec : ℝ
-  /-- Strict positivity of $\varepsilon_{\mathrm{spec}}$. -/
-  hepsPos : 0 < epsSpec
-  /-- Upper bound $\varepsilon_{\mathrm{spec}} \le \delta$. -/
-  hepsLe : epsSpec ≤ apollonianCriticalExponent
+/-! ### 2. BGS (2011) + Kontorovich–Oh (2011) + Lax–Phillips (1982) Smoothed Mixing -/
 
-/-- **Bourgain–Gamburd–Sarnak (2011) Combinatorial-to-Geometric Spectral Gap**
-(Acta Math. 207, 255–290, Thms 1.2 & 2.1; cited as `thm:specGap` in Section 4.1 of
-`arXiv:1205.4416v2`): a uniform combinatorial $L^2$ spectral gap on `varjuGammaBar q` across
-all moduli $q \ge 1$ implies a uniform geometric spectral gap $\varepsilon_{\mathrm{spec}} > 0$
-on $\Gamma(q) \backslash \mathbb{H}^3$. -/
-structure BgsGeometricSpectralGap where
-  /-- Transfer from a uniform combinatorial spectral gap to a uniform geometric spectral gap. -/
-  toGeometric : ∀ cGap : ℝ, HasUniformCombinatorialSpectralGap cGap →
-    UniformGeometricSpectralGap
-
-/-! ### 2. Kontorovich–Oh (2011) Prop. 5.3 + Lax–Phillips (1982) Smoothed Mixing -/
-
-/-- **Kontorovich–Oh (2011) Prop. 5.3 + Lax–Phillips (1982) Smoothed Effective Mixing**
-(J. Amer. Math. Soc. 24, 603–648, Prop. 5.3; J. Funct. Anal. 46, 1982; cited in Sections 4.1 & 5.1
-of `arXiv:1205.4416v2`): given a uniform geometric spectral gap $\varepsilon_{\mathrm{spec}} > 0$
-on $\Gamma(q) \backslash \mathbb{H}^3$, there exist constants
-$C_{\mathrm{mix}}, C_{\mathrm{sm}} \ge 0$ such that for every smoothing scale
-$\eta \in (0, 1/10]$, every $q \ge 1$,
-$\gamma_0 \in \mathrm{varjuGammaBar}\ q$, $R \ge 0$, $L \ge 0$, and every bounded $L$-Lipschitz
-observable $\varphi$ on `apollonianSpinBall R`, there exist $\eta$-smoothed averages
-$\mathcal{H}_q, \mathcal{H}_1 \in \mathbb{C}$ satisfying:
+/-- **BGS (2011) + Kontorovich–Oh (2011) Prop. 5.3 + Lax–Phillips (1982) Smoothed Effective Mixing**
+(Bourgain–Gamburd–Sarnak 2011, Acta Math. 207, Thms 1.2 & 2.1; Kontorovich–Oh 2011, JAMS 24,
+Prop. 5.3; Lax–Phillips 1982, JFA 46; together with the Section 5.1 smoothing/automorphization
+bridge citing `[BKS10, §4]`):
+given a genuine uniform combinatorial $L^2$ spectral gap `HasUniformCombinatorialSpectralGap cGap`
+on `varjuGammaBar q` across all moduli $q \ge 1$ (discharged by `BourgainVarjuSpectralGap` and
+our proved all-modulus Appendix A `th_sg_l2_gap_all`), there exist a uniform geometric spectral gap
+$\varepsilon \in (0, \delta - 1]$ (respecting the continuous spectrum starting at $s = 1$) and
+constants $C_{\mathrm{mix}}, C_{\mathrm{sm}} \ge 0$ such that for every smoothing scale
+$\eta \in (0, 1/10]$, every $q \ge 1$, $\gamma_0 \in \mathrm{varjuGammaBar}\ q$, $R \ge 0$,
+$L \ge 0$, and every bounded $L$-Lipschitz observable $\varphi$ on `apollonianSpinBall R`,
+there exist $\eta$-smoothed averages $\mathcal{H}_q, \mathcal{H}_1 \in \mathbb{C}$ satisfying:
 1. Matrix-coefficient decay with 6-dimensional Sobolev cost $\eta^{-10}$ (`Apoll19.tex:1800, 1809`),
 2. Boundary-annulus + Lipschitz interior smoothing error (`Apoll19.tex:1779, 2153`). -/
-structure KontorovichOhEffectiveMixing where
-  /-- Given a uniform geometric spectral gap, produces the $\eta$-smoothed mixing and
+structure BgsKontorovichOhMixing where
+  /-- Given a uniform combinatorial spectral gap across all $q \ge 1$, produces a uniform
+  geometric spectral gap $\varepsilon \in (0, \delta - 1]$ and the $\eta$-smoothed mixing and
   boundary-annulus error bounds. -/
-  smoothedMixing : ∀ (hGap : UniformGeometricSpectralGap),
-    ∃ cMixSm cSmooth : ℝ, 0 ≤ cMixSm ∧ 0 ≤ cSmooth ∧
+  smoothedMixing : ∀ (cGap : ℝ), HasUniformCombinatorialSpectralGap cGap →
+    ∃ ε cMixSm cSmooth : ℝ,
+      0 < ε ∧ ε ≤ apollonianCriticalExponent - 1 ∧ 0 ≤ cMixSm ∧ 0 ≤ cSmooth ∧
       ∀ (q : ℕ) [NeZero q] [Fintype (varjuGammaBar q)]
         (γ₀ : varjuGammaBar q) (R L η : ℝ),
         0 ≤ R → 0 ≤ L → 0 < η → η ≤ 1 / 10 →
@@ -126,27 +111,27 @@ structure KontorovichOhEffectiveMixing where
           ∃ Hq H1 : ℂ,
             ‖Hq - ((1 / (Fintype.card (varjuGammaBar q) : ℝ) : ℝ) : ℂ) * H1‖ ≤
               cMixSm * η ^ (-10 : ℝ) *
-                Real.exp ((apollonianCriticalExponent - hGap.epsSpec) * R) ∧
+                Real.exp ((apollonianCriticalExponent - ε) * R) ∧
             ‖(∑ γ ∈ (apollonianSpinBall R).attach.filter (fun γ ↦
                 apollonianSpinMod q ⟨γ.1, ((mem_apollonianSpinBall R γ.1).mp γ.2).2⟩ = γ₀),
                 φ (sl2GaussianToComplex γ.1)) - Hq‖ ≤
               cSmooth * (η * (1 + L) * Real.exp (apollonianCriticalExponent * R) +
-                Real.exp ((apollonianCriticalExponent - hGap.epsSpec) * R)) ∧
+                Real.exp ((apollonianCriticalExponent - ε) * R)) ∧
             ‖(∑ γ ∈ apollonianSpinBall R, φ (sl2GaussianToComplex γ)) - H1‖ ≤
               cSmooth * (η * (1 + L) * Real.exp (apollonianCriticalExponent * R) +
-                Real.exp ((apollonianCriticalExponent - hGap.epsSpec) * R))
+                Real.exp ((apollonianCriticalExponent - ε) * R))
 
 /-- **Section 5.1 Smoothing Optimization (`lem:spec0` / `lem:spec1`, `Apoll19.tex:1812, 2163`)**:
-optimizes the smoothing parameter $\eta \in (0, 1/10]$ in `KontorovichOhEffectiveMixing` to prove
-the uniform-in-$q$ Lipschitz congruence-coset equidistribution bound with spectral remainder
-exponent $\Theta_0 = \delta - \varepsilon_{\mathrm{spec}} / 11 < \delta$. -/
+optimizes the smoothing parameter $\eta \in (0, 1/10]$ in `BgsKontorovichOhMixing` (given a
+uniform combinatorial spectral gap `hComb`) to prove the uniform-in-$q$ Lipschitz congruence-coset
+equidistribution bound with exponent $\Theta_0 = \delta - \varepsilon / 11 < \delta$. -/
 theorem lem_spec0_spec1_of_mixing
-    (hGap : UniformGeometricSpectralGap)
-    (hKO : KontorovichOhEffectiveMixing)
+    (cGap : ℝ) (hComb : HasUniformCombinatorialSpectralGap cGap)
+    (hMix : BgsKontorovichOhMixing)
     (cBall : ℝ) (hcBall : 0 ≤ cBall)
     (hball_ub : ∀ R : ℝ, 0 ≤ R →
       ((apollonianSpinBall R).card : ℝ) ≤ cBall * Real.exp (apollonianCriticalExponent * R)) :
-    ∃ cMix : ℝ, 0 ≤ cMix ∧
+    ∃ ε cMix : ℝ, 0 < ε ∧ ε ≤ apollonianCriticalExponent - 1 ∧ 0 ≤ cMix ∧
       ∀ (q : ℕ) [NeZero q] [Fintype (varjuGammaBar q)]
         (γ₀ : varjuGammaBar q) (R L : ℝ), 0 ≤ R → 0 ≤ L →
         ∀ (φ : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℂ),
@@ -162,14 +147,13 @@ theorem lem_spec0_spec1_of_mixing
             ((1 / (Fintype.card (varjuGammaBar q) : ℝ) : ℝ) : ℂ) *
               (∑ γ ∈ apollonianSpinBall R, φ (sl2GaussianToComplex γ))‖ ≤
             cMix * (1 + L) *
-              Real.exp ((apollonianCriticalExponent - hGap.epsSpec / 11) * R) := by
-  obtain ⟨cMixSm, cSmooth, hcMixSm, hcSmooth, hsm⟩ := hKO.smoothedMixing hGap
+              Real.exp ((apollonianCriticalExponent - ε / 11) * R) := by
+  obtain ⟨ε, cMixSm, cSmooth, hε_pos, hε_le, hcMixSm, hcSmooth, hsm⟩ :=
+    hMix.smoothedMixing cGap hComb
   let cMix : ℝ := max (20 * cBall) (4 * cSmooth + cMixSm)
-  refine ⟨cMix, le_trans (by positivity) (le_max_left _ _), ?_⟩
+  refine ⟨ε, cMix, hε_pos, hε_le, le_trans (by positivity) (le_max_left _ _), ?_⟩
   intro q _ _ γ₀ R L hR hL φ hφ_ub hφ_lip
   set δ := apollonianCriticalExponent
-  set ε := hGap.epsSpec
-  have hε_pos : 0 < ε := hGap.hepsPos
   have h1L_ge : (1 : ℝ) ≤ 1 + L := by linarith
   have h1L_pos : (0 : ℝ) < 1 + L := by linarith
   have hcard_ge1 : (1 : ℝ) ≤ (Fintype.card (varjuGammaBar q) : ℝ) := by
@@ -593,26 +577,24 @@ theorem lem_spec2_of_vinogradov (hVin : VinogradovBisectorCounting)
         Finset.sum_le_sum hfiber
     _ ≤ (goodPairs.card : ℝ) := hsum_le
 
-/-! ### 4. Complete Assembly of `KontorovichOhBisectorCounting` from the 4 External Theorems -/
+/-! ### 4. Complete Assembly of `KontorovichOhBisectorCounting` from the 3 External Interfaces -/
 
-/-- **Complete Paper-Internal Assembly of `KontorovichOhBisectorCounting`**:
-constructs `KontorovichOhBisectorCounting` solely from the four cited external peer-reviewed
-journal theorems:
+/-- **Assembly of `KontorovichOhBisectorCounting` from the Three External Spectral Interfaces**:
+constructs `KontorovichOhBisectorCounting` from:
 1. `hBV : BourgainVarjuSpectralGap` (Selberg 1965 + Brooks 1986/2007, or Bourgain–Varjú 2012),
    fed through our proved all-modulus Appendix A (`th_sg_l2_gap_all`),
-2. `hBGS : BgsGeometricSpectralGap` (Bourgain–Gamburd–Sarnak 2011, Acta Math. 207, Thms 1.2 & 2.1),
-3. `hKO : KontorovichOhEffectiveMixing` (Kontorovich–Oh 2011 Prop. 5.3 + Lax–Phillips 1982),
-   fed through our proved Section 5.1 smoothing optimization (`lem_spec0_spec1_of_mixing`),
-4. `hVin : VinogradovBisectorCounting` (Vinogradov 2014, IMRN 2014, Thm. 2.2),
-   fed through our proved Section 5.1 two-scale fibering (`lem_spec2_of_vinogradov`). -/
+2. `hMix : BgsKontorovichOhMixing` (BGS 2011 Thms 1.2 & 2.1 + Kontorovich–Oh 2011 Prop. 5.3 +
+   Lax–Phillips 1982 + the Section 5.1 smoothing/automorphization bridge), fed through our proved
+   Section 5.1 $\eta$-optimization (`lem_spec0_spec1_of_mixing`), and
+3. `hVin : VinogradovBisectorCounting` (Vinogradov 2014 Thm. 2.2 level-1 single-ball counting and
+   its $\mathrm{SO}_F$-projected uniform non-cusp sector-counting corollary), fed through our
+   proved Section 5.1 two-scale fibering (`lem_spec2_of_vinogradov`). -/
 noncomputable def kontorovichOhBisectorCountingOfExternal
     (hBV : BourgainVarjuSpectralGap)
-    (hBGS : BgsGeometricSpectralGap)
-    (hKO : KontorovichOhEffectiveMixing)
+    (hMix : BgsKontorovichOhMixing)
     (hVin : VinogradovBisectorCounting) :
     KontorovichOhBisectorCounting := by
   let hComb := hBV.hasUniformCombinatorialSpectralGap
-  let hGap := hBGS.toGeometric _ hComb
   have hball_ub : ∀ R : ℝ, 0 ≤ R →
       ((apollonianSpinBall R).card : ℝ) ≤
         (hVin.cMain + hVin.cErr) * Real.exp (apollonianCriticalExponent * R) := by
@@ -624,15 +606,17 @@ noncomputable def kontorovichOhBisectorCountingOfExternal
         hVin.cErr * Real.exp (apollonianCriticalExponent * R) :=
       mul_le_mul_of_nonneg_left hexp hVin.hcErr
     linarith
-  have hspec := lem_spec0_spec1_of_mixing hGap hKO (hVin.cMain + hVin.cErr)
+  have hspec := lem_spec0_spec1_of_mixing _ hComb hMix (hVin.cMain + hVin.cErr)
     (add_nonneg hVin.hcMain.le hVin.hcErr) hball_ub
-  let cMix : ℝ := Classical.choose hspec
-  have hcMix_spec := Classical.choose_spec hspec
-  let Θ₀ : ℝ := max hVin.thetaV (apollonianCriticalExponent - hGap.epsSpec / 11)
+  let ε : ℝ := Classical.choose hspec
+  have hε_spec := Classical.choose_spec hspec
+  let cMix : ℝ := Classical.choose hε_spec
+  have hcMix_spec := Classical.choose_spec hε_spec
+  let Θ₀ : ℝ := max hVin.thetaV (apollonianCriticalExponent - ε / 11)
   have hΘ₀_nn : 0 ≤ Θ₀ := le_trans hVin.hΘ_nn (le_max_left _ _)
   have hΘ₀_lt : Θ₀ < apollonianCriticalExponent := by
     refine max_lt hVin.hΘ_lt ?_
-    linarith [hGap.hepsPos]
+    linarith [hcMix_spec.1]
   refine
     { Θ₀ := Θ₀
       cMain := hVin.cMain
@@ -642,16 +626,16 @@ noncomputable def kontorovichOhBisectorCountingOfExternal
       hΘ₀_lt := hΘ₀_lt
       hcMain := hVin.hcMain
       hcErr := hVin.hcErr
-      hcMix := hcMix_spec.1
+      hcMix := hcMix_spec.2.2.1
       hball_count := fun R hR ↦ by
         refine (hVin.hball_count R hR).trans ?_
         gcongr
         · exact hVin.hcErr
         · exact le_max_left _ _
       hcoset_equidist_lipschitz := fun q _ _ γ₀ R L hR hL φ hφ_ub hφ_lip ↦ by
-        refine (hcMix_spec.2 q γ₀ R L hR hL φ hφ_ub hφ_lip).trans ?_
+        refine (hcMix_spec.2.2.2 q γ₀ R L hR hL φ hφ_ub hφ_lip).trans ?_
         gcongr
-        · exact mul_nonneg hcMix_spec.1 (by linarith)
+        · exact mul_nonneg hcMix_spec.2.2.1 (by linarith)
         · exact le_max_right _ _
       hsector_count := fun v₀ hdesc _hprim hpos ↦
         lem_spec2_of_vinogradov hVin v₀ hdesc hpos }
