@@ -398,6 +398,21 @@ status:
     - declaration: "Papers.arxiv_1205_4416.section9_minorArc_I_QM_le"
       file: "Papers/arxiv_1205_4416/Section9Assembly.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.inVarjuGamma12Prod_all"
+      file: "Papers/arxiv_1205_4416/AppendixAAllModuli.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.th_sg_l2_gap_all"
+      file: "Papers/arxiv_1205_4416/AppendixAAllModuli.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.th_sg_varju_bound_all"
+      file: "Papers/arxiv_1205_4416/AppendixAAllModuli.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lem_spec0_spec1_of_mixing"
+      file: "Papers/arxiv_1205_4416/Section51Equidistribution.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.lem_spec2_of_vinogradov"
+      file: "Papers/arxiv_1205_4416/Section51Equidistribution.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.gaussian_circle_method_main_theorem"
       file: "Papers/arxiv_1205_4416/GaussianCircleMethodMain.lean"
       sorry_count: 0

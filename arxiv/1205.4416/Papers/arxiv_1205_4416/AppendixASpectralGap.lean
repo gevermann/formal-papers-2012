@@ -559,7 +559,7 @@ private def sl2OfZMod (q : ℕ) :
     SpecialLinearGroup (Fin 2) (ZMod q) →* SpecialLinearGroup (Fin 2) (ZiMod q) :=
   SpecialLinearGroup.map (ziModOfZModHom q)
 
-private lemma isGamma1_mem_varjuGamma1_of_odd {q : ℕ} [NeZero q] (hq_odd : Odd q)
+lemma isGamma1_mem_varjuGamma1_of_odd {q : ℕ} [NeZero q] (hq_odd : Odd q)
     {g : SpecialLinearGroup (Fin 2) (ZiMod q)} (hg : isGamma1 g) :
     g ∈ Subgroup.closure ({varjuG1 q, varjuG2 q} :
       Set (SpecialLinearGroup (Fin 2) (ZiMod q))) := by
