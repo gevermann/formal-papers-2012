@@ -498,7 +498,7 @@ private lemma prod_one_add_le_exp_sum_full {α : Type*} (s : Finset α) (f : α 
 /-- Rankin-trick bound on the difference of two coprime-to-6 truncated sums:
 for `1 ≤ Q₁ ≤ Q₂`,
 `‖S_6(Q₂) - S_6(Q₁)‖ ≤ C_half * Real.exp 4 * n ^ ε / √Q₁`. -/
-private lemma apollonian_coprime_six_diff_bound (ε : ℝ) (hε : 0 < ε) :
+theorem apollonian_coprime_six_diff_bound (ε : ℝ) (hε : 0 < ε) :
     ∃ K_6 : ℝ, 0 < K_6 ∧
       ∀ (n Q₁ Q₂ : ℕ) (v₀ : Fin 4 → ℤ) (i : Fin 4),
         1 ≤ n → 1 ≤ Q₁ → Q₁ ≤ Q₂ →
@@ -1031,5 +1031,339 @@ theorem apollonian_singularSeries_full_lower (ε : ℝ) (hε : 0 < ε) :
     _ ≤ (∑ a ∈ Finset.range 12, (f2 a).re) * (Sodd Qmin).re +
           ∑ a ∈ Finset.range 12, (f2 a * (Sodd (Qa a) - Sodd Qmin)).re :=
         add_le_add le_rfl herr_sum
+
+/-- **Unconditional Non-Negativity Up to Tail Error for Any Coordinate `i : Fin 4`**:
+even when `n` is *not* locally represented at coordinate `i`, the full truncated singular series
+satisfies `-(C_neg * n ^ ε / √Q₀) ≤ Re(∑_{1 ≤ q < Q₀} apollonianLocalDensityFull0 v₀ i n q)`
+once `C_Q * n ^ (4 * ε) ≤ Q₀`. -/
+theorem apollonian_singularSeries_full_nonneg_tail (ε : ℝ) (hε : 0 < ε) :
+    ∃ C_neg C_Q : ℝ, 0 < C_neg ∧ 0 < C_Q ∧
+      ∀ (n Q₀ : ℕ) (v₀ : Fin 4 → ℤ) (i : Fin 4),
+        1 ≤ n → 2 ^ 13 ≤ Q₀ →
+        C_Q * (n : ℝ) ^ (4 * ε) ≤ (Q₀ : ℝ) →
+        descartesForm v₀ = 0 →
+        (∀ p, Nat.Prime p → p < Q₀ → ∃ j : Fin 4, ¬ (p : ℤ) ∣ v₀ j) →
+        -(C_neg * (n : ℝ) ^ ε / Real.sqrt (Q₀ : ℝ)) ≤
+          (∑ q ∈ Finset.Ico 1 Q₀,
+            apollonianLocalDensityFull0 v₀ i (n : ℤ) q).re := by
+  obtain ⟨c_6, C_6, hc_6_pos, hC_6_pos, hlow_6⟩ :=
+    apollonian_singularSeries_coprime_six_lower ε hε
+  obtain ⟨K_6, hK_6_pos, hdiff6⟩ := apollonian_coprime_six_diff_bound ε hε
+  let K_tot : ℝ := 12 * (2 ^ 11 : ℝ) * (1 + 3 * Real.sqrt 3) * K_6
+  let C_neg : ℝ := (Real.sqrt (2 ^ 11 : ℝ)) *
+    (12 * (2 ^ 11 : ℝ) * (Real.sqrt 3 * K_6) + K_tot)
+  let C_Q : ℝ := 3 * 2 ^ 11 * C_6
+  refine ⟨C_neg, C_Q, by positivity, by positivity,
+    fun n Q₀ v₀ i hn hQ₀ hQ₀_ge hdesc hprim ↦ ?_⟩
+  have hprim2 : ∃ j : Fin 4, ¬ (2 : ℤ) ∣ v₀ j := hprim 2 Nat.prime_two (by omega)
+  rw [apollonian_singularSeries_full_decomp v₀ i (n : ℤ) hdesc hprim2]
+  let Qmin : ℕ := (Q₀ + 2 ^ 11 - 1) / 2 ^ 11
+  have hQmin_ge3 : 3 ≤ Qmin := by omega
+  have hQmin_ge_div : (Q₀ : ℝ) / (2 ^ 11 : ℝ) ≤ (Qmin : ℝ) := by
+    have h1 : Q₀ ≤ 2 ^ 11 * Qmin := by omega
+    have h1R : (Q₀ : ℝ) ≤ (2 ^ 11 : ℝ) * (Qmin : ℝ) := by exact_mod_cast h1
+    linarith
+  have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
+  let Sodd : ℕ → ℂ := fun M ↦
+    ∑ q' ∈ (Finset.Ico 1 M).filter Odd, apollonianLocalDensity0 v₀ i (n : ℤ) q'
+  let f2 : ℕ → ℂ := fun a ↦ apollonianLocalDensityFull0 v₀ i (n : ℤ) (2 ^ a)
+  let Qa : ℕ → ℕ := fun a ↦ (Q₀ + 2 ^ a - 1) / 2 ^ a
+  have hsplit : (∑ a ∈ Finset.range 12, f2 a * Sodd (Qa a)).re =
+      (∑ a ∈ Finset.range 12, (f2 a).re) * (Sodd Qmin).re +
+        ∑ a ∈ Finset.range 12, (f2 a * (Sodd (Qa a) - Sodd Qmin)).re := by
+    have h1 : ∑ a ∈ Finset.range 12, f2 a * Sodd (Qa a) =
+        (∑ a ∈ Finset.range 12, f2 a) * Sodd Qmin +
+          ∑ a ∈ Finset.range 12, f2 a * (Sodd (Qa a) - Sodd Qmin) := by
+      rw [Finset.sum_mul, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun a _ ↦ by ring
+    rw [h1, Complex.add_re, Complex.mul_re, Complex.re_sum, Complex.im_sum]
+    have him0 : ∑ a ∈ Finset.range 12, (f2 a).im = 0 := by
+      refine Finset.sum_eq_zero fun a _ ↦ ?_
+      dsimp only [f2]
+      have : NeZero (4 * 2 ^ a) := ⟨by positivity⟩
+      have : Finite (varjuGammaBar (4 * 2 ^ a)) := finite_varjuGammaBar_of_neZero _
+      let : Fintype (varjuGammaBar (4 * 2 ^ a)) := Fintype.ofFinite _
+      rw [apollonianLocalDensityFull0_eq v₀ i (n : ℤ) (pow_ne_zero a (by norm_num))]
+      exact apollonianLocalDensityFull_im_eq_zero v₀ i (n : ℤ) (2 ^ a)
+    rw [him0, zero_mul, sub_zero, Complex.re_sum, Complex.re_sum]
+  rw [hsplit]
+  -- 2-adic factor is always ≥ 0 and ≤ 12 * 2^11
+  have hf2_sum_nonneg : 0 ≤ ∑ a ∈ Finset.range 12, (f2 a).re := by
+    have : NeZero (4 * 2 ^ 11) := ⟨by norm_num⟩
+    have : Finite (varjuGammaBar (4 * 2 ^ 11)) := finite_varjuGammaBar_of_neZero _
+    let : Fintype (varjuGammaBar (4 * 2 ^ 11)) := Fintype.ofFinite _
+    have hcnt := sum_apollonianLocalDensityFull_pow_two_eq_count 11 v₀ i (n : ℤ)
+    rw [← Complex.re_sum]
+    dsimp only [f2]
+    rw [hcnt]
+    have hre :
+        (((2 ^ 11 : ℕ) : ℂ) *
+          (((Finset.univ : Finset (varjuGammaBar (4 * 2 ^ 11))).filter
+            (fun g ↦ ((2 ^ 11 : ℕ) : ℤ) ∣
+              apollonianSpinPhaseFull v₀ i (2 ^ 11) g - (n : ℤ))).card : ℂ) /
+          (Fintype.card (varjuGammaBar (4 * 2 ^ 11)) : ℂ)).re =
+        ((2 ^ 11 : ℕ) : ℝ) *
+          (((Finset.univ : Finset (varjuGammaBar (4 * 2 ^ 11))).filter
+            (fun g ↦ ((2 ^ 11 : ℕ) : ℤ) ∣
+              apollonianSpinPhaseFull v₀ i (2 ^ 11) g - (n : ℤ))).card : ℝ) /
+          (Fintype.card (varjuGammaBar (4 * 2 ^ 11)) : ℝ) := by
+      have hcast :
+          ((2 ^ 11 : ℕ) : ℂ) *
+            (((Finset.univ : Finset (varjuGammaBar (4 * 2 ^ 11))).filter
+              (fun g ↦ ((2 ^ 11 : ℕ) : ℤ) ∣
+                apollonianSpinPhaseFull v₀ i (2 ^ 11) g - (n : ℤ))).card : ℂ) /
+            (Fintype.card (varjuGammaBar (4 * 2 ^ 11)) : ℂ) =
+          ((((2 ^ 11 : ℕ) : ℝ) *
+            (((Finset.univ : Finset (varjuGammaBar (4 * 2 ^ 11))).filter
+              (fun g ↦ ((2 ^ 11 : ℕ) : ℤ) ∣
+                apollonianSpinPhaseFull v₀ i (2 ^ 11) g - (n : ℤ))).card : ℝ) /
+            (Fintype.card (varjuGammaBar (4 * 2 ^ 11)) : ℝ) : ℝ) : ℂ) := by push_cast; rfl
+      rw [hcast, Complex.ofReal_re]
+    rw [hre]
+    positivity
+  have hf2_le_all : ∀ a ∈ Finset.range 12, ‖f2 a‖ ≤ (2 ^ 11 : ℝ) := by
+    intro a ha
+    dsimp only [f2]
+    have : NeZero (4 * 2 ^ a) := ⟨by positivity⟩
+    have : Finite (varjuGammaBar (4 * 2 ^ a)) := finite_varjuGammaBar_of_neZero _
+    let : Fintype (varjuGammaBar (4 * 2 ^ a)) := Fintype.ofFinite _
+    rw [apollonianLocalDensityFull0_eq v₀ i (n : ℤ) (pow_ne_zero a (by norm_num))]
+    have h1 := apollonianLocalDensityFull_norm_le v₀ i (n : ℤ) (2 ^ a)
+    have ha11 : a ≤ 11 := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
+    have h2le : ((2 ^ a : ℕ) : ℝ) ≤ (2 ^ 11 : ℝ) := by
+      exact_mod_cast Nat.pow_le_pow_right (by norm_num : 1 ≤ 2) ha11
+    exact h1.trans h2le
+  have hf2_sum_le : ∑ a ∈ Finset.range 12, (f2 a).re ≤ 12 * (2 ^ 11 : ℝ) := by
+    calc ∑ a ∈ Finset.range 12, (f2 a).re
+        ≤ ∑ a ∈ Finset.range 12, ‖f2 a‖ :=
+          Finset.sum_le_sum fun a _ ↦ Complex.re_le_norm _
+      _ ≤ ∑ _a ∈ Finset.range 12, (2 ^ 11 : ℝ) :=
+          Finset.sum_le_sum fun a ha ↦ hf2_le_all a ha
+      _ = 12 * (2 ^ 11 : ℝ) := by simp
+  -- Bound (Sodd Qmin).re ≥ -(√3 * K_6 * n^ε / √Qmin)
+  have hSmin_ge : -(Real.sqrt 3 * K_6 * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ)) ≤ (Sodd Qmin).re := by
+    let Q3 : ℕ := (Qmin + 2) / 3
+    have hQ3_pos : 1 ≤ Q3 := by omega
+    have hQ3_le : Q3 ≤ Qmin := by omega
+    have hprim_min : ∀ p, Nat.Prime p → 3 ≤ p → p < Qmin → ∃ j : Fin 4, ¬ (p : ℤ) ∣ v₀ j :=
+      fun p hp _ hpQ ↦ hprim p hp (lt_of_lt_of_le hpQ (by omega))
+    have hdecomp_odd :=
+      apollonian_singularSeries_odd_decomp (Q₀ := Qmin) v₀ i (n : ℤ) hdesc hprim_min
+    let S6 : ℕ → ℂ := fun M ↦
+      ∑ q' ∈ (Finset.Ico 1 M).filter (fun q ↦ Nat.Coprime q 6),
+        apollonianLocalDensity0 v₀ i (n : ℤ) q'
+    have hSodd_eq : Sodd Qmin = (1 + apollonianLocalDensity0 v₀ i (n : ℤ) 3) * S6 Q3 +
+        (S6 Qmin - S6 Q3) := by
+      dsimp only [Sodd, S6, Q3]; rw [hdecomp_odd]; ring
+    rw [hSodd_eq, Complex.add_re, Complex.mul_re]
+    have : NeZero (3 : ℕ) := ⟨by norm_num⟩
+    have : Finite (varjuGammaBar 3) := finite_varjuGammaBar_of_neZero 3
+    let : Fintype (varjuGammaBar 3) := Fintype.ofFinite _
+    have hf3_eq : apollonianLocalDensity0 v₀ i (n : ℤ) 3 = apollonianLocalDensity v₀ i (n : ℤ) 3 :=
+      apollonianLocalDensity0_eq v₀ i (n : ℤ) (by norm_num)
+    have hf3_cnt := one_add_apollonianLocalDensity_prime_eq_count (p := 3) (by decide) v₀ i (n : ℤ)
+    have hf3_im : (1 + apollonianLocalDensity0 v₀ i (n : ℤ) 3).im = 0 := by
+      rw [hf3_eq, hf3_cnt]
+      have hcast :
+          (((3 : ℕ) : ℂ) / (Fintype.card (varjuGammaBar 3) : ℂ)) *
+            (((Finset.univ : Finset (varjuGammaBar 3)).filter
+              (fun g ↦ apollonianSpinPhase v₀ i 3 g ≡ (n : ℤ) [ZMOD ((3 : ℕ) : ℤ)])).card : ℂ) =
+          (((((3 : ℕ) : ℝ) / (Fintype.card (varjuGammaBar 3) : ℝ)) *
+            (((Finset.univ : Finset (varjuGammaBar 3)).filter
+              (fun g ↦ apollonianSpinPhase v₀ i 3 g ≡ (n : ℤ) [ZMOD ((3 : ℕ) : ℤ)])).card : ℝ)
+            : ℝ) : ℂ) := by push_cast; rfl
+      rw [hcast, Complex.ofReal_im]
+    have hf3_nonneg : 0 ≤ (1 + apollonianLocalDensity0 v₀ i (n : ℤ) 3).re := by
+      rw [hf3_eq, hf3_cnt]
+      have hcast :
+          (((3 : ℕ) : ℂ) / (Fintype.card (varjuGammaBar 3) : ℂ)) *
+            (((Finset.univ : Finset (varjuGammaBar 3)).filter
+              (fun g ↦ apollonianSpinPhase v₀ i 3 g ≡ (n : ℤ) [ZMOD ((3 : ℕ) : ℤ)])).card : ℂ) =
+          (((((3 : ℕ) : ℝ) / (Fintype.card (varjuGammaBar 3) : ℝ)) *
+            (((Finset.univ : Finset (varjuGammaBar 3)).filter
+              (fun g ↦ apollonianSpinPhase v₀ i 3 g ≡ (n : ℤ) [ZMOD ((3 : ℕ) : ℤ)])).card : ℝ)
+            : ℝ) : ℂ) := by push_cast; rfl
+      rw [hcast, Complex.ofReal_re]
+      positivity
+    rw [hf3_im, zero_mul, sub_zero]
+    have hQ3_ge : C_6 * (n : ℝ) ^ (4 * ε) ≤ (Q3 : ℝ) := by
+      have h1 : Qmin ≤ 3 * Q3 := by omega
+      have h1R : (Qmin : ℝ) ≤ 3 * (Q3 : ℝ) := by exact_mod_cast h1
+      dsimp only [C_Q] at hQ₀_ge
+      linarith
+    have hS6_pos : 0 ≤ (S6 Q3).re := by
+      have hlow := hlow_6 n Q3 v₀ i hn hQ3_pos hQ3_ge hdesc
+        (fun p hp _ hpQ ↦ hprim p hp (lt_of_lt_of_le hpQ (by omega)))
+      exact le_trans (by positivity) hlow
+    have hdiff_le : ‖S6 Qmin - S6 Q3‖ ≤ K_6 * (n : ℝ) ^ ε / Real.sqrt (Q3 : ℝ) :=
+      hdiff6 n Q3 Qmin v₀ i hn hQ3_pos hQ3_le hdesc
+        (fun p hp _ hpQ ↦ hprim p hp (lt_of_lt_of_le hpQ (by omega)))
+    have hsqrt_rel : Real.sqrt (Qmin : ℝ) / Real.sqrt 3 ≤ Real.sqrt (Q3 : ℝ) := by
+      rw [← Real.sqrt_div (by positivity : (0 : ℝ) ≤ (Qmin : ℝ))]
+      refine Real.sqrt_le_sqrt ?_
+      have h1 : Qmin ≤ 3 * Q3 := by omega
+      have h1R : (Qmin : ℝ) ≤ 3 * (Q3 : ℝ) := by exact_mod_cast h1
+      linarith
+    have hsqrt_Q3_pos : 0 < Real.sqrt (Q3 : ℝ) :=
+      Real.sqrt_pos.mpr (by exact_mod_cast (show 0 < Q3 by omega))
+    have hsqrt_Qmin_pos : 0 < Real.sqrt (Qmin : ℝ) :=
+      Real.sqrt_pos.mpr (by exact_mod_cast (show 0 < Qmin by omega))
+    have hdiff_le2 : ‖S6 Qmin - S6 Q3‖ ≤
+        Real.sqrt 3 * K_6 * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ) := by
+      calc ‖S6 Qmin - S6 Q3‖
+          ≤ K_6 * (n : ℝ) ^ ε / Real.sqrt (Q3 : ℝ) := hdiff_le
+        _ ≤ K_6 * (n : ℝ) ^ ε / (Real.sqrt (Qmin : ℝ) / Real.sqrt 3) :=
+            div_le_div_of_nonneg_left (by positivity) (by positivity) hsqrt_rel
+        _ = Real.sqrt 3 * K_6 * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ) := by
+            rw [div_div_eq_mul_div]; ring
+    have hre_ge : -(Real.sqrt 3 * K_6 * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ)) ≤
+        (S6 Qmin - S6 Q3).re :=
+      (abs_le.mp ((Complex.abs_re_le_norm _).trans hdiff_le2)).1
+    nlinarith [mul_nonneg hf3_nonneg hS6_pos]
+  -- Bound the shifted-tail error ∑ a < 12, (f2 a * (Sodd (Qa a) - Sodd Qmin)).re
+  have hdiff_odd : ∀ a ∈ Finset.range 12,
+      ‖Sodd (Qa a) - Sodd Qmin‖ ≤ (1 + 3 * Real.sqrt 3) * K_6 * (n : ℝ) ^ ε /
+        Real.sqrt (Qmin : ℝ) := by
+    intro a ha
+    have ha11 : a ≤ 11 := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
+    have hQa_le_Q₀ : Qa a ≤ Q₀ := by
+      dsimp only [Qa]
+      have h2a_pos : 1 ≤ 2 ^ a := Nat.one_le_pow a 2 (by norm_num)
+      refine Nat.div_le_of_le_mul ?_
+      have h1 : Q₀ + 2 ^ a - 1 ≤ Q₀ * 2 ^ a := by
+        zify [show 1 ≤ Q₀ + 2 ^ a by omega]
+        nlinarith
+      rw [mul_comm] at h1
+      exact h1
+    have hQmin_le_Qa : Qmin ≤ Qa a := by
+      dsimp only [Qmin, Qa]
+      have h2a_le : 2 ^ a ≤ 2 ^ 11 := Nat.pow_le_pow_right (by norm_num) ha11
+      have h2a_pos : 0 < 2 ^ a := by positivity
+      rw [Nat.le_div_iff_mul_le h2a_pos]
+      have hq_le : (Q₀ + 2 ^ 11 - 1) / 2 ^ 11 ≤ (Q₀ - 1) / 2 ^ 11 + 1 := by omega
+      have hmul1 : ((Q₀ - 1) / 2 ^ 11) * 2 ^ a ≤ Q₀ - 1 :=
+        (Nat.mul_le_mul_left _ h2a_le).trans (Nat.div_mul_le_self _ _)
+      calc ((Q₀ + 2 ^ 11 - 1) / 2 ^ 11) * 2 ^ a
+          ≤ ((Q₀ - 1) / 2 ^ 11 + 1) * 2 ^ a := Nat.mul_le_mul_right _ hq_le
+        _ = ((Q₀ - 1) / 2 ^ 11) * 2 ^ a + 2 ^ a := by ring
+        _ ≤ (Q₀ - 1) + 2 ^ a := Nat.add_le_add_right hmul1 _
+        _ = Q₀ + 2 ^ a - 1 := by omega
+    have hprim3 : ∀ p, Nat.Prime p → 3 ≤ p → p < Qa a → ∃ j : Fin 4, ¬ (p : ℤ) ∣ v₀ j :=
+      fun p hp _ hpQ ↦ hprim p hp (lt_of_lt_of_le hpQ hQa_le_Q₀)
+    have hprim3' : ∀ p, Nat.Prime p → 3 ≤ p → p < Qmin → ∃ j : Fin 4, ¬ (p : ℤ) ∣ v₀ j :=
+      fun p hp _ hpQ ↦ hprim p hp (lt_of_lt_of_le hpQ (hQmin_le_Qa.trans hQa_le_Q₀))
+    have hda := apollonian_singularSeries_odd_decomp (Q₀ := Qa a) v₀ i (n : ℤ) hdesc hprim3
+    have hdm := apollonian_singularSeries_odd_decomp (Q₀ := Qmin) v₀ i (n : ℤ) hdesc hprim3'
+    let S6 : ℕ → ℂ := fun M ↦
+      ∑ q' ∈ (Finset.Ico 1 M).filter (fun q ↦ Nat.Coprime q 6),
+        apollonianLocalDensity0 v₀ i (n : ℤ) q'
+    have hsub_eq : Sodd (Qa a) - Sodd Qmin =
+        (S6 (Qa a) - S6 Qmin) +
+          apollonianLocalDensity0 v₀ i (n : ℤ) 3 *
+            (S6 ((Qa a + 2) / 3) - S6 ((Qmin + 2) / 3)) := by
+      dsimp only [Sodd, S6]; rw [hda, hdm]; ring
+    rw [hsub_eq]
+    have h1 : ‖S6 (Qa a) - S6 Qmin‖ ≤ K_6 * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ) :=
+      hdiff6 n Qmin (Qa a) v₀ i hn (by omega) hQmin_le_Qa hdesc
+        (fun p hp _ hpQ ↦ hprim p hp (lt_of_lt_of_le hpQ hQa_le_Q₀))
+    have hQ3_le : (Qmin + 2) / 3 ≤ (Qa a + 2) / 3 := Nat.div_le_div_right (by omega)
+    have h2 : ‖S6 ((Qa a + 2) / 3) - S6 ((Qmin + 2) / 3)‖ ≤
+        K_6 * (n : ℝ) ^ ε / Real.sqrt (((Qmin + 2) / 3 : ℕ) : ℝ) :=
+      hdiff6 n ((Qmin + 2) / 3) ((Qa a + 2) / 3) v₀ i hn (by omega) hQ3_le hdesc
+        (fun p hp _ hpQ ↦ hprim p hp (lt_of_lt_of_le hpQ (by omega)))
+    have hf3_le : ‖apollonianLocalDensity0 v₀ i (n : ℤ) 3‖ ≤ (3 : ℝ) := by
+      have : NeZero (3 : ℕ) := ⟨by norm_num⟩
+      have : Finite (varjuGammaBar 3) := finite_varjuGammaBar_of_neZero 3
+      let : Fintype (varjuGammaBar 3) := Fintype.ofFinite _
+      rw [apollonianLocalDensity0_eq v₀ i (n : ℤ) (by norm_num)]
+      have hcard_pos : (0 : ℝ) < (Fintype.card (varjuGammaBar 3) : ℝ) := by
+        exact_mod_cast Fintype.card_pos (α := varjuGammaBar 3)
+      calc ‖apollonianLocalDensity v₀ i (n : ℤ) 3‖
+          = (1 / (Fintype.card (varjuGammaBar 3) : ℝ)) *
+              ‖∑ g : varjuGammaBar 3, ramanujanSum 3 (apollonianSpinPhase v₀ i 3 g - (n : ℤ))‖ := by
+            unfold apollonianLocalDensity localModularDensity
+            rw [Finset.card_univ, norm_mul, norm_div, norm_one, Complex.norm_natCast]
+        _ ≤ (1 / (Fintype.card (varjuGammaBar 3) : ℝ)) *
+              ∑ _g : varjuGammaBar 3, (3 : ℝ) := by
+            refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+            exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun g _ ↦
+              (ramanujanSum_norm_le 3 _).trans (by exact_mod_cast Nat.totient_le 3))
+        _ = (3 : ℝ) := by
+            rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+            field_simp
+    have hsqrt_rel : Real.sqrt (Qmin : ℝ) / Real.sqrt 3 ≤
+        Real.sqrt (((Qmin + 2) / 3 : ℕ) : ℝ) := by
+      rw [← Real.sqrt_div (by positivity : (0 : ℝ) ≤ (Qmin : ℝ))]
+      refine Real.sqrt_le_sqrt ?_
+      have h1 : Qmin ≤ 3 * ((Qmin + 2) / 3) := by omega
+      have h1R : (Qmin : ℝ) ≤ 3 * (((Qmin + 2) / 3 : ℕ) : ℝ) := by exact_mod_cast h1
+      linarith
+    have h2' : ‖S6 ((Qa a + 2) / 3) - S6 ((Qmin + 2) / 3)‖ ≤
+        Real.sqrt 3 * K_6 * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ) := by
+      calc ‖S6 ((Qa a + 2) / 3) - S6 ((Qmin + 2) / 3)‖
+          ≤ K_6 * (n : ℝ) ^ ε / Real.sqrt (((Qmin + 2) / 3 : ℕ) : ℝ) := h2
+        _ ≤ K_6 * (n : ℝ) ^ ε / (Real.sqrt (Qmin : ℝ) / Real.sqrt 3) :=
+            div_le_div_of_nonneg_left (by positivity) (by positivity) hsqrt_rel
+        _ = Real.sqrt 3 * K_6 * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ) := by
+            rw [div_div_eq_mul_div]; ring
+    calc ‖(S6 (Qa a) - S6 Qmin) +
+          apollonianLocalDensity0 v₀ i (n : ℤ) 3 *
+            (S6 ((Qa a + 2) / 3) - S6 ((Qmin + 2) / 3))‖
+        ≤ ‖S6 (Qa a) - S6 Qmin‖ +
+          ‖apollonianLocalDensity0 v₀ i (n : ℤ) 3‖ *
+            ‖S6 ((Qa a + 2) / 3) - S6 ((Qmin + 2) / 3)‖ :=
+          (norm_add_le _ _).trans (by rw [norm_mul])
+      _ ≤ K_6 * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ) +
+          3 * (Real.sqrt 3 * K_6 * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ)) :=
+          add_le_add h1 (mul_le_mul hf3_le h2' (norm_nonneg _) (by positivity))
+      _ = (1 + 3 * Real.sqrt 3) * K_6 * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ) := by ring
+  have herr_sum : -(K_tot * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ)) ≤
+      ∑ a ∈ Finset.range 12, (f2 a * (Sodd (Qa a) - Sodd Qmin)).re := by
+    have habs : |∑ a ∈ Finset.range 12, (f2 a * (Sodd (Qa a) - Sodd Qmin)).re| ≤
+        K_tot * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ) := by
+      calc |∑ a ∈ Finset.range 12, (f2 a * (Sodd (Qa a) - Sodd Qmin)).re|
+          ≤ ∑ a ∈ Finset.range 12, |(f2 a * (Sodd (Qa a) - Sodd Qmin)).re| :=
+            Finset.abs_sum_le_sum_abs _ _
+        _ ≤ ∑ a ∈ Finset.range 12, ‖f2 a * (Sodd (Qa a) - Sodd Qmin)‖ :=
+            Finset.sum_le_sum fun a _ ↦ Complex.abs_re_le_norm _
+        _ ≤ ∑ _a ∈ Finset.range 12,
+              (2 ^ 11 : ℝ) *
+                ((1 + 3 * Real.sqrt 3) * K_6 * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ)) :=
+            Finset.sum_le_sum fun a ha ↦ by
+              rw [norm_mul]
+              exact mul_le_mul (hf2_le_all a ha) (hdiff_odd a ha) (norm_nonneg _) (by positivity)
+        _ = K_tot * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ) := by
+            rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+            dsimp only [K_tot]; ring
+    exact (abs_le.mp habs).1
+  have hmain_ge : -(12 * (2 ^ 11 : ℝ) * (Real.sqrt 3 * K_6 * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ))) ≤
+      (∑ a ∈ Finset.range 12, (f2 a).re) * (Sodd Qmin).re := by
+    have h1 := mul_le_mul_of_nonneg_left hSmin_ge hf2_sum_nonneg
+    have h2 : -(12 * (2 ^ 11 : ℝ) * (Real.sqrt 3 * K_6 * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ))) ≤
+        (∑ a ∈ Finset.range 12, (f2 a).re) *
+          -(Real.sqrt 3 * K_6 * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ)) := by
+      have : (∑ a ∈ Finset.range 12, (f2 a).re) *
+          (Real.sqrt 3 * K_6 * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ)) ≤
+          12 * (2 ^ 11 : ℝ) * (Real.sqrt 3 * K_6 * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ)) :=
+        mul_le_mul_of_nonneg_right hf2_sum_le (by positivity)
+      linarith
+    exact h2.trans h1
+  have hsqrt_Qmin : Real.sqrt (Q₀ : ℝ) / Real.sqrt (2 ^ 11 : ℝ) ≤ Real.sqrt (Qmin : ℝ) := by
+    rw [← Real.sqrt_div (by positivity : (0 : ℝ) ≤ (Q₀ : ℝ))]
+    exact Real.sqrt_le_sqrt hQmin_ge_div
+  have hcomb : (12 * (2 ^ 11 : ℝ) * (Real.sqrt 3 * K_6) + K_tot) * (n : ℝ) ^ ε /
+        Real.sqrt (Qmin : ℝ) ≤ C_neg * (n : ℝ) ^ ε / Real.sqrt (Q₀ : ℝ) := by
+    calc (12 * (2 ^ 11 : ℝ) * (Real.sqrt 3 * K_6) + K_tot) * (n : ℝ) ^ ε /
+          Real.sqrt (Qmin : ℝ)
+        ≤ (12 * (2 ^ 11 : ℝ) * (Real.sqrt 3 * K_6) + K_tot) * (n : ℝ) ^ ε /
+          (Real.sqrt (Q₀ : ℝ) / Real.sqrt (2 ^ 11 : ℝ)) :=
+          div_le_div_of_nonneg_left (by positivity) (by positivity) hsqrt_Qmin
+      _ = C_neg * (n : ℝ) ^ ε / Real.sqrt (Q₀ : ℝ) := by
+          dsimp only [C_neg]; rw [div_div_eq_mul_div]; ring
+  have hsum_eq : 12 * (2 ^ 11 : ℝ) * (Real.sqrt 3 * K_6 * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ)) +
+      K_tot * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ) =
+      (12 * (2 ^ 11 : ℝ) * (Real.sqrt 3 * K_6) + K_tot) * (n : ℝ) ^ ε / Real.sqrt (Qmin : ℝ) := by
+    ring
+  linarith
 
 end Papers.arxiv_1205_4416

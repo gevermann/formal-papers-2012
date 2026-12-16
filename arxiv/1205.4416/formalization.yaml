@@ -383,6 +383,24 @@ status:
     - declaration: "Papers.arxiv_1205_4416.bilinearExpSumMain_minorArc_L2_of_three_regimes"
       file: "Papers/arxiv_1205_4416/ConcreteMinorArcs.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.section6_majorArc_cop_approx"
+      file: "Papers/arxiv_1205_4416/Section6MajorArcs.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.section6_majorArc_main_sub_cop_L1_le"
+      file: "Papers/arxiv_1205_4416/Section6Assembly.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.section7_minorArc_I_Q0_le"
+      file: "Papers/arxiv_1205_4416/Section7MinorArcs.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.section8_minorArc_I_QX_le"
+      file: "Papers/arxiv_1205_4416/Section8MinorArcs.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.section9_minorArc_I_QM_le"
+      file: "Papers/arxiv_1205_4416/Section9Assembly.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1205_4416.gaussian_circle_method_main_theorem"
+      file: "Papers/arxiv_1205_4416/GaussianCircleMethodMain.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.bourgain_kontorovich_thm_1_2"
       file: "Papers/arxiv_1205_4416/BourgainKontorovichMain.lean"
       sorry_count: 0

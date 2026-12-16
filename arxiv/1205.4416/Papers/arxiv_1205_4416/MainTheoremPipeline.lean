@@ -310,7 +310,7 @@ theorem mainTheorem_of_dyadic_circle_method (v₀ : Fin 4 → ℤ)
             (n : ℤ) ∈ admissibleCurvatures v₀ ∧ (n : ℤ) ∉ gasketCurvatures v₀)).card : ℝ) ≤
             C * (N : ℝ) ^ (1 - η)) :
     MainTheoremStatement v₀ := by
-  intro hdesc hprim
+  intro hdesc hprim _ _ _ _
   obtain ⟨η, C, hη0, hη1, hC, hdy⟩ := hMain hdesc hprim
   have hr_lt : (1 / 2 : ℝ) ^ (1 - η) < 1 :=
     Real.rpow_lt_one (by norm_num) (by norm_num) (sub_pos.mpr hη1)

@@ -795,7 +795,7 @@ private def sl2BasisInt : Fin 6 → Matrix (Fin 2) (Fin 2) GaussianInt
 
 /-- The 6 exact Lie-algebra derivative matrices
 $M_m = J \cdot D_{X_m} \cdot (4 J^{-1}) \in M_4(\mathbb{Z})$ for `spinIota4Int`. -/
-private def p2LieMat : Fin 6 → Matrix (Fin 4) (Fin 4) ℤ
+@[expose] def p2LieMat : Fin 6 → Matrix (Fin 4) (Fin 4) ℤ
   | 0 => !![4, 4, -4, 4; 4, 4, -4, 4; 0, 0, -8, -8; 0, 0, 0, 0]
   | 1 => !![-4, 4, 0, -8; -4, 4, 0, 8; -4, 4, 0, 0; 4, -4, 0, 0]
   | 2 => !![0, 0, 2, -2; 0, 0, 2, -2; 0, 0, 2, 2; 0, 0, -2, -2]
@@ -817,7 +817,7 @@ private lemma odd_sq_mod_eight (x : ℤ) (hx : x % 2 = 1) : x ^ 2 % 8 = 1 := by
   rcases heven with ⟨q, hq⟩
   omega
 
-private lemma descartes_p2_lie_deriv_not_dvd_16 (v : Fin 4 → ℤ)
+theorem descartes_p2_lie_deriv_not_dvd_16 (v : Fin 4 → ℤ)
     (hdesc : descartesForm v = 0) (hprim : ∃ j : Fin 4, ¬ (2 : ℤ) ∣ v j) (i : Fin 4) :
     ∃ m : Fin 6, ¬ (16 : ℤ) ∣ (p2LieMat m *ᵥ v) i := by
   by_contra hall

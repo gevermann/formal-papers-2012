@@ -174,13 +174,62 @@ structure KontorovichOhBisectorCounting where
     |((apollonianSpinBall R).card : ℝ) -
         cMain * Real.exp (apollonianCriticalExponent * R)| ≤
       cErr * Real.exp (Θ₀ * R)
-  /-- Effective congruence-coset equidistribution (`lem:spec0`) on `apollonianSpinBall R`. -/
-  hcoset_equidist : ∀ (q : ℕ) [NeZero q] [Fintype (varjuGammaBar q)]
-    (γ₀ : varjuGammaBar q) (R : ℝ), 0 ≤ R →
+  /-- Effective congruence-coset equidistribution (`lem:spec0` / `lem:spec1`,
+  Kontorovich–Oh 2011 Prop. 5.3 & Vinogradov 2014) on `apollonianSpinBall R` for any bounded
+  observable $\phi : \mathrm{SL}_2(\mathbb{C}) \to \mathbb{C}$ with normalized Lipschitz constant
+  $L \ge 0$ on `apollonianSpinBall R`. -/
+  hcoset_equidist_lipschitz : ∀ (q : ℕ) [NeZero q] [Fintype (varjuGammaBar q)]
+    (γ₀ : varjuGammaBar q) (R L : ℝ), 0 ≤ R → 0 ≤ L →
+    ∀ (φ : Matrix.SpecialLinearGroup (Fin 2) ℂ → ℂ),
+      (∀ γ ∈ apollonianSpinBall R, ‖φ (sl2GaussianToComplex γ)‖ ≤ 1) →
+      (∀ γ₁ ∈ apollonianSpinBall R, ∀ γ₂ ∈ apollonianSpinBall R,
+        ‖φ (sl2GaussianToComplex γ₁) - φ (sl2GaussianToComplex γ₂)‖ ≤
+          L * Real.exp (-R / 2) *
+            ∑ i : Fin 2, ∑ j : Fin 2,
+              ‖(sl2GaussianToComplex γ₁).1 i j - (sl2GaussianToComplex γ₂).1 i j‖) →
+      ‖(∑ γ ∈ (apollonianSpinBall R).attach.filter (fun γ ↦
+          apollonianSpinMod q ⟨γ.1, ((mem_apollonianSpinBall R γ.1).mp γ.2).2⟩ = γ₀),
+          φ (sl2GaussianToComplex γ.1)) -
+        ((1 / (Fintype.card (varjuGammaBar q) : ℝ) : ℝ) : ℂ) *
+          (∑ γ ∈ apollonianSpinBall R, φ (sl2GaussianToComplex γ))‖ ≤
+        cMix * (1 + L) * Real.exp (Θ₀ * R)
+  /-- Effective non-cusp bisector product counting lower bound (Vinogradov 2014, Thm. 2.2 /
+  `thm:Vin` applied to the two-scale product ensemble `eq:fFdef`): for every primitive positive-cone
+  integral Descartes quadruple $v_0$ ($v_0(0) + v_0(1) + v_0(2) + v_0(3) > 0$), there exist
+  $c_{\mathrm{sec}} > 0$, $c_{\mathrm{curv}} > 0$, and $R_0 \ge 0$ such that for all
+  $R_1, R_2 \ge R_0$, at least $c_{\mathrm{sec}} e^{\delta (R_1 + R_2)}$ pairs
+  $(\gamma_1, \gamma_2) \in \mathrm{apollonianSpinBall}\ R_1 \times
+  \mathrm{apollonianSpinBall}\ R_2$
+  satisfy $c_{\mathrm{curv}} e^{R_1 + R_2} \le
+  (\mathrm{apollonianSpinToSO}(\gamma_1 \gamma_2) *ᵥ v_0)_0$. -/
+  hsector_count : ∀ v₀ : Fin 4 → ℤ,
+    descartesForm v₀ = 0 →
+    Int.gcd (v₀ 0) (Int.gcd (v₀ 1) (Int.gcd (v₀ 2) (v₀ 3))) = 1 →
+    0 < v₀ 0 + v₀ 1 + v₀ 2 + v₀ 3 →
+    ∃ cSec cCurv R₀ : ℝ, 0 < cSec ∧ 0 < cCurv ∧ 0 ≤ R₀ ∧
+      ∀ R₁ R₂ : ℝ, R₀ ≤ R₁ → R₀ ≤ R₂ →
+        cSec * Real.exp (apollonianCriticalExponent * (R₁ + R₂)) ≤
+          ((((apollonianSpinBall R₁).attach ×ˢ (apollonianSpinBall R₂).attach).filter
+            (fun p ↦ cCurv * Real.exp (R₁ + R₂) ≤
+              ((apollonianSpinToSO
+                (⟨p.1.1, ((mem_apollonianSpinBall R₁ p.1.1).mp p.1.2).2⟩ *
+                 ⟨p.2.1, ((mem_apollonianSpinBall R₂ p.2.1).mp p.2.2).2⟩) *ᵥ v₀) 0 :
+                ℝ))).card : ℝ)
+
+/-- Effective unweighted congruence-coset equidistribution (`lem:spec0`) on
+`apollonianSpinBall R`, derived from `hcoset_equidist_lipschitz` at $\phi \equiv 1$, $L = 0$. -/
+theorem KontorovichOhBisectorCounting.hcoset_equidist
+    (hKO : KontorovichOhBisectorCounting) (q : ℕ) [NeZero q] [Fintype (varjuGammaBar q)]
+    (γ₀ : varjuGammaBar q) (R : ℝ) (hR : 0 ≤ R) :
     |(((apollonianSpinBall R).attach.filter (fun γ ↦
         apollonianSpinMod q ⟨γ.1, ((mem_apollonianSpinBall R γ.1).mp γ.2).2⟩ = γ₀)).card : ℝ) -
       (1 / (Fintype.card (varjuGammaBar q) : ℝ)) * ((apollonianSpinBall R).card : ℝ)| ≤
-      cMix * Real.exp (Θ₀ * R)
+      hKO.cMix * Real.exp (hKO.Θ₀ * R) := by
+  have h := hKO.hcoset_equidist_lipschitz q γ₀ R 0 hR le_rfl (fun _ ↦ 1)
+    (fun _ _ ↦ by simp) (fun _ _ _ _ ↦ by simp)
+  simp only [Finset.sum_const, nsmul_eq_mul, mul_one, add_zero] at h
+  rw [← Real.norm_eq_abs, ← Complex.norm_real]
+  simpa [Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_natCast] using h
 
 /-- Unweighted hyperbolic-ball upper bound `#(apollonianSpinBall R) ≤ (cMain + cErr) * exp(δ R)`
 for all `R ≥ 0`. -/

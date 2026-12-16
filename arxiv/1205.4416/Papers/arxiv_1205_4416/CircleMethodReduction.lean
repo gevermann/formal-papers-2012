@@ -31,20 +31,23 @@ public section
 
 namespace Papers.arxiv_1205_4416
 
-/-- **Conjecture 1.1 (Local-Global Conjecture)** for a primitive integral Apollonian gasket
-with root quadruple $v_0$: every sufficiently large admissible integer is a curvature in the
-gasket. -/
+/-- **Conjecture 1.1 (Local-Global Conjecture)** for a bounded primitive integral Apollonian
+gasket with root quadruple $v_0$ ($v_0(0) < 0 < v_0(1), v_0(2), v_0(3)$): every sufficiently
+large admissible integer is a curvature in the gasket. -/
 @[expose] def LocalGlobalConjecture (v₀ : Fin 4 → ℤ) : Prop :=
   descartesForm v₀ = 0 →
   Int.gcd (v₀ 0) (Int.gcd (v₀ 1) (Int.gcd (v₀ 2) (v₀ 3))) = 1 →
+  v₀ 0 < 0 → 0 < v₀ 1 → 0 < v₀ 2 → 0 < v₀ 3 →
   ∃ N₀ : ℤ, ∀ n : ℤ, N₀ ≤ n → n ∈ admissibleCurvatures v₀ → n ∈ gasketCurvatures v₀
 
-/-- **Theorem 1.2 (Main Theorem)** statement for a gasket with root quadruple $v_0$:
-the number of admissible integers in $[1, N]$ missing from $\mathcal{B}_{\mathcal{G}}$ is
-$O(N^{1-\eta})$ for some $\eta > 0$. -/
+/-- **Theorem 1.2 (Main Theorem)** statement for a bounded primitive integral Apollonian gasket
+with root quadruple $v_0$ ($v_0(0) < 0 < v_0(1), v_0(2), v_0(3)$): the number of admissible
+integers in $[1, N]$ missing from $\mathcal{B}_{\mathcal{G}}$ is $O(N^{1-\eta})$ for some
+$\eta > 0$. -/
 @[expose] def MainTheoremStatement (v₀ : Fin 4 → ℤ) : Prop :=
   descartesForm v₀ = 0 →
   Int.gcd (v₀ 0) (Int.gcd (v₀ 1) (Int.gcd (v₀ 2) (v₀ 3))) = 1 →
+  v₀ 0 < 0 → 0 < v₀ 1 → 0 < v₀ 2 → 0 < v₀ 3 →
   ∃ (η C : ℝ), 0 < η ∧ 0 < C ∧
     ∀ N : ℕ, 1 ≤ N →
       open scoped Classical in
