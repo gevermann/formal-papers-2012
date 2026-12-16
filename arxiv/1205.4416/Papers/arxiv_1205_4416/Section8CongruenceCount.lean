@@ -18,10 +18,10 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Section 8 Congruence Counting on the Two-Scale Product Ensemble (Lemma 5.1 / `lem:spec3`)
+# Section 8 Congruence Counting on the Two-Scale Product Ensemble (v2 Lemma 5.12 / `lem:spec3`)
 
-Proves **Lemma 5.1** (`lem:spec3`, `Apoll19.tex:1822`) on `spinProdEnsemble R₁ R₂` unconditionally
-from `KontorovichOhBisectorCounting` (`hKO`), combining:
+Proves **v2 Lemma 5.12** (`lem:spec3`, `Apoll19.tex:1822`) on `spinProdEnsemble R₁ R₂` conditional
+on `KontorovichOhBisectorCounting` (`hKO`), combining:
 - **Case 1 (`q ≤ exp((Δ/10) * R₂)`)**: `hKO.hcoset_equidist` at modulus `4 * q` on `B(R₂)` +
   `varjuGammaBar_curv_cong_density_le` from `Section8LocalDensity.lean`.
 - **Case 2 (`q > exp((Δ/10) * R₂)`)**: `exists_coprime_coord_divisor` (4-bucket splitting) +

@@ -77,24 +77,21 @@ theorem BourgainVarjuSpectralGap.hasUniformCombinatorialSpectralGap
 
 /-! ### 2. BGS (2011) + Kontorovich–Oh (2011) + Lax–Phillips (1982) Smoothed Mixing -/
 
-/-- **BGS (2011) + Kontorovich–Oh (2011) Prop. 5.3 + Lax–Phillips (1982) Smoothed Effective Mixing**
-(Bourgain–Gamburd–Sarnak 2011, Acta Math. 207, Thms 1.2 & 2.1; Kontorovich–Oh 2011, JAMS 24,
-Prop. 5.3; Lax–Phillips 1982, JFA 46; together with the Section 5.1 smoothing/automorphization
-bridge citing `[BKS10, §4]`):
-given a genuine uniform combinatorial $L^2$ spectral gap `HasUniformCombinatorialSpectralGap cGap`
-on `varjuGammaBar q` across all moduli $q \ge 1$ (discharged by `BourgainVarjuSpectralGap` and
-our proved all-modulus Appendix A `th_sg_l2_gap_all`), there exist a uniform geometric spectral gap
-$\varepsilon \in (0, \delta - 1]$ (respecting the continuous spectrum starting at $s = 1$) and
-constants $C_{\mathrm{mix}}, C_{\mathrm{sm}} \ge 0$ such that for every smoothing scale
-$\eta \in (0, 1/10]$, every $q \ge 1$, $\gamma_0 \in \mathrm{varjuGammaBar}\ q$, $R \ge 0$,
-$L \ge 0$, and every bounded $L$-Lipschitz observable $\varphi$ on `apollonianSpinBall R`,
-there exist $\eta$-smoothed averages $\mathcal{H}_q, \mathcal{H}_1 \in \mathbb{C}$ satisfying:
-1. Matrix-coefficient decay with 6-dimensional Sobolev cost $\eta^{-10}$ (`Apoll19.tex:1800, 1809`),
-2. Boundary-annulus + Lipschitz interior smoothing error (`Apoll19.tex:1779, 2153`). -/
+/-- **Uniform Lipschitz Congruence-Equidistribution Interface**:
+given `HasUniformCombinatorialSpectralGap cGap` on `varjuGammaBar q` across all moduli $q \ge 1$,
+asserts the existence of $\varepsilon \in (0, \delta - 1]$ and constants
+$C_{\mathrm{mix}}, C_{\mathrm{sm}} \ge 0$ such that for every $\eta \in (0, 1/10]$, $q \ge 1$,
+$\gamma_0 \in \mathrm{varjuGammaBar}\ q$, $R \ge 0$, $L \ge 0$, and every bounded $L$-Lipschitz
+observable $\varphi$ on `apollonianSpinBall R`, there exist complex numbers `Hq, H1` satisfying
+the mixing and boundary-annulus inequalities below.
+
+Note: because `Hq` and `H1` are existentially quantified complex numbers not tied to an explicit
+smoothing operator, this interface is equivalent (given the ball count and combinatorial gap) to
+uniform Lipschitz congruence equidistribution, effectively assuming arXiv v2 Lemmas 5.1
+(`lem:spec0`) and 5.24 (`lem:spec1`). -/
 structure BgsKontorovichOhMixing where
-  /-- Given a uniform combinatorial spectral gap across all $q \ge 1$, produces a uniform
-  geometric spectral gap $\varepsilon \in (0, \delta - 1]$ and the $\eta$-smoothed mixing and
-  boundary-annulus error bounds. -/
+  /-- Given `HasUniformCombinatorialSpectralGap cGap`, produces $\varepsilon \in (0, \delta - 1]$
+  and the mixing / approximation inequalities for existentially quantified `Hq, H1 : ℂ`. -/
   smoothedMixing : ∀ (cGap : ℝ), HasUniformCombinatorialSpectralGap cGap →
     ∃ ε cMixSm cSmooth : ℝ,
       0 < ε ∧ ε ≤ apollonianCriticalExponent - 1 ∧ 0 ≤ cMixSm ∧ 0 ≤ cSmooth ∧

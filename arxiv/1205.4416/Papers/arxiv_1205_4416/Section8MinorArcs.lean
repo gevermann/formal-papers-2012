@@ -15,10 +15,10 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Section 8 Intermediate Minor-Arc Bound (`Q₀ ≤ q < X`, Theorem 8.1 / `thm:IQX`)
+# Section 8 Intermediate Minor-Arc Bound (`Q₀ ≤ q < X`, v2 Theorem 8.14 / `thm:IQX`)
 
-Proves **Theorem 8.1** (`thm:IQX`, `Apoll19.tex:4431`) on `spinProdEnsemble R₁ R₂` unconditionally
-from `KontorovichOhBisectorCounting` (`hKO`), combining:
+Proves **v2 Theorem 8.14** (`thm:IQX`, `Apoll19.tex:4431`) on `spinProdEnsemble R₁ R₂` conditional
+on `KontorovichOhBisectorCounting` (`hKO`), combining:
 - `section8_arc_integral_le` (`Section89BilinearCore.lean`),
 - `section8_trivial_q_sum_le` & `section8_case3_q_sum_le` (`Section8QSumBounds.lean`),
 - `lem_spec3_spinProd` (`Section8CongruenceCount.lean`).

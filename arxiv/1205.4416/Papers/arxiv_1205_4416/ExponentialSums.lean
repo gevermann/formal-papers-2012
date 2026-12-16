@@ -695,25 +695,28 @@ theorem lemma_5_5_general (A B C : ℤ) {q₀ : ℕ} (hq : 0 < q₀)
     mul_nonneg (by norm_num) (Real.rpow_nonneg hqR_nn _)
   nlinarith [norm_nonneg (expSumQuad A B C q₀ r n m)]
 
-/-- Sharpness at $q_0 = 2$: for the primitive form $f(k, \ell) = k^2 + 2 k \ell + \ell^2$ and
-$(r, n, m) = (1, 1, 1)$, every summand is $1$, so $|\mathcal{S}_f(2, 1; 1, 1)| = 1 > 2^{-1/2}$. -/
+/-- Sharpness at $q_0 = 2$ (v2 Lemma 5.30, `eq:cSfbnd1`): for the genuine bounded-gasket form
+$f(k, \ell) = k^2 + \ell^2$ arising from the primitive Descartes quadruple $(-1, 2, 2, 3)$
+($A = -1 + 2 = 1$, $C = -1 + 2 = 1$, $B = (-1 + 2 + 2 - 3)/2 = 0$, $AC - B^2 = 1 = (-1)^2$)
+and $(r, n, m) = (1, 1, 1)$, every summand is $1$, so $|\mathcal{S}_f(2, 1; 1, 1)| = 1 > 2^{-1/2}$.
+-/
 theorem lemma_5_5_even_counterexample :
-    expSumQuad 1 1 1 2 1 1 1 = 1 := by
+    expSumQuad 1 0 1 2 1 1 1 = 1 := by
   dsimp only [expSumQuad]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
-  have h00 : addCharMod 2 (1 * (1 * (0 : ℤ) ^ 2 + 2 * 1 * 0 * 0 + 1 * 0 ^ 2) +
+  have h00 : addCharMod 2 (1 * (1 * (0 : ℤ) ^ 2 + 2 * 0 * 0 * 0 + 1 * 0 ^ 2) +
       1 * 0 + 1 * 0) = 1 := by
     rw [← addCharMod_zero 2]
     exact addCharMod_periodic (by norm_num) _ 0 (by norm_num)
-  have h01 : addCharMod 2 (1 * (1 * (0 : ℤ) ^ 2 + 2 * 1 * 0 * 1 + 1 * 1 ^ 2) +
+  have h01 : addCharMod 2 (1 * (1 * (0 : ℤ) ^ 2 + 2 * 0 * 0 * 1 + 1 * 1 ^ 2) +
       1 * 0 + 1 * 1) = 1 := by
     rw [← addCharMod_zero 2]
     exact addCharMod_periodic (by norm_num) _ 0 (by norm_num)
-  have h10 : addCharMod 2 (1 * (1 * (1 : ℤ) ^ 2 + 2 * 1 * 1 * 0 + 1 * 0 ^ 2) +
+  have h10 : addCharMod 2 (1 * (1 * (1 : ℤ) ^ 2 + 2 * 0 * 1 * 0 + 1 * 0 ^ 2) +
       1 * 1 + 1 * 0) = 1 := by
     rw [← addCharMod_zero 2]
     exact addCharMod_periodic (by norm_num) _ 0 (by norm_num)
-  have h11 : addCharMod 2 (1 * (1 * (1 : ℤ) ^ 2 + 2 * 1 * 1 * 1 + 1 * 1 ^ 2) +
+  have h11 : addCharMod 2 (1 * (1 * (1 : ℤ) ^ 2 + 2 * 0 * 1 * 1 + 1 * 1 ^ 2) +
       1 * 1 + 1 * 1) = 1 := by
     rw [← addCharMod_zero 2]
     exact addCharMod_periodic (by norm_num) _ 0 (by norm_num)

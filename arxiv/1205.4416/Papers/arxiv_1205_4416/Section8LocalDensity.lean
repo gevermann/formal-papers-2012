@@ -18,10 +18,11 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Section 8 Congruence Counting on the Two-Scale Product Ensemble (Lemma 5.1 / `lem:spec3`)
+# Section 8 Local Congruence Density Helpers (for v2 Lemma 5.12 / `lem:spec3`)
 
-Proves **Lemma 5.1** (`lem:spec3`, `Apoll19.tex:1822`) on `spinProdEnsemble R₁ R₂` unconditionally
-from `KontorovichOhBisectorCounting` (`hKO`), with no extra spectral assumptions:
+Supports the proof of **v2 Lemma 5.12** (`lem:spec3`, `Apoll19.tex:1822`) on
+`spinProdEnsemble R₁ R₂` (assembled conditionally on `KontorovichOhBisectorCounting` in
+`Section8CongruenceCount.lean`):
 1. `apollonianSpinToSO_entry_abs_le` & `spinProdMat_curv_le`: archimedean matrix-entry and
    curvature bounds on `apollonianSpinBall R` and `spinProdEnsemble R₁ R₂`.
 2. `exists_coprime_coord_divisor`: 4-bucket prime-power pigeonhole splitting of any modulus

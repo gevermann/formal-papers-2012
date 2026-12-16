@@ -963,9 +963,11 @@ theorem inVarjuGamma12Prod_all (q : ℕ) [NeZero q] (g : varjuGammaBar q) :
     exact inVarjuG12Ak_mul hliftW_ak hh_ak
   exact inVarjuG12Ak_to_inVarjuGamma12Prod (72 + 768 ^ 8) g hg_ak
 
-/-- **Unconditional All-Modulus Theorem A.1 (`th_sg`, `Apoll19.tex:5027`) — $L^2$ Spectral Gap**:
-For **every** modulus $q \ge 1$ (odd or even), uniform $L^2$ spectral gaps $c_1, c_2 > 0$ on
-`varjuGamma1Sub q` and `varjuGamma2Sub q` transfer to the uniform $L^2$ spectral gap
+/-- **All-Modulus Theorem A.3 (`th_sg`, `Apoll19.tex:5027`) — $L^2$ Spectral Gap**
+(conditional on subgroup gaps `hgap₁`, `hgap₂`):
+for **every** modulus $q \ge 1$ (odd or even), uniform $L^2$ spectral gaps $c_1, c_2 > 0$ on
+`varjuGamma1Sub q` and `varjuGamma2Sub q` transfer via our unconditionally proved
+`inVarjuGamma12Prod_all` and v2 Lemma A.4 to the uniform $L^2$ spectral gap
 $\min(c_1, c_2) / (12 \cdot (2 (72 + 768^8))^2)$ on `varjuGammaBar q`. -/
 theorem th_sg_l2_gap_all (q : ℕ) [NeZero q] [Fintype (varjuGammaBar q)]
     (c₁ c₂ : ℝ) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
@@ -998,9 +1000,11 @@ theorem th_sg_l2_gap_all (q : ℕ) [NeZero q] [Fintype (varjuGammaBar q)]
   th_sg_l2_gap q (72 + 768 ^ 8) (by omega) (inVarjuGamma12Prod_all q) c₁ c₂ hc₁ hc₂
     hgap₁ hgap₂ f hf0
 
-/-- **Unconditional All-Modulus Theorem A.1 (`th_sg`, `Apoll19.tex:5027`) — Eigenvalue Gap**:
-For **every** modulus $q \ge 1$ (odd or even), uniform spectral gaps $c_1, c_2 > 0$ on
-`varjuGamma1Sub q` and `varjuGamma2Sub q` transfer to the uniform eigenvalue spectral gap
+/-- **All-Modulus Theorem A.3 (`th_sg`, `Apoll19.tex:5027`) — Eigenvalue Gap**
+(conditional on subgroup gaps `hgap₁`, `hgap₂`):
+for **every** modulus $q \ge 1$ (odd or even), uniform spectral gaps $c_1, c_2 > 0$ on
+`varjuGamma1Sub q` and `varjuGamma2Sub q` transfer via our unconditionally proved
+`inVarjuGamma12Prod_all` and v2 Lemma A.4 to the uniform eigenvalue spectral gap
 $1 - \lambda \ge \min(c_1, c_2) / (12 \cdot (2 (72 + 768^8))^2)$ on `varjuGammaBar q`. -/
 theorem th_sg_varju_bound_all (q : ℕ) [NeZero q] [Fintype (varjuGammaBar q)]
     (c₁ c₂ : ℝ) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
