@@ -14,28 +14,30 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Cited External Peer-Reviewed Spectral Inputs (Kontorovich–Oh / Vinogradov & Bourgain–Varjú)
+# Spectral Input Interfaces (Appendix A Subgroup Gaps & Section 4–5 Counting / Equidistribution)
 
-Defines the two published external journal theorems cited as black-box inputs in
-Bourgain–Kontorovich (`arXiv:1205.4416v2`):
+Defines the two spectral input interfaces used in this formalization of Bourgain–Kontorovich
+(`arXiv:1205.4416v2`):
 
-1. **`BourgainVarjuSpectralGap`** (Bourgain–Varjú 2012,
+1. **`BourgainVarjuSpectralGap`** (used in Appendix A, Theorem A.1 / `th_sg`, where Varjú cites
+   Selberg 1965 + Brooks 1986/2007 and notes Bourgain–Varjú 2012,
    *Expansion in $\mathrm{SL}_d(\mathbb{Z}/q\mathbb{Z})$, $q$ arbitrary*,
-   Invent. Math. 188, 151–173; cited in Appendix A, Theorem A.2):
+   Invent. Math. 188, 151–173 as an alternative):
    uniform congruence spectral gaps $c_1, c_2 > 0$ on the two finite-index subgroup quotients
    $\Gamma_1 / \Gamma_1(q)$ and $\Gamma_2 / \Gamma_2(q)$ across all moduli $q \ge 1$.
-2. **`KontorovichOhBisectorCounting`** (Kontorovich–Oh 2011, *Apollonian circle packings and
-   closed horospheres on hyperbolic 3-manifolds*, J. Amer. Math. Soc. 24, 603–648; and
-   Vinogradov 2012, *Effective bisector estimate with application to Apollonian circle packings*,
-   Int. Math. Res. Not. 2014, 3217–3262; cited in Section 2, `lem:spec0`):
-   effective hyperbolic-ball and congruence-coset counting on $\Gamma \backslash \mathbb{H}^3$
-   with critical exponent $\delta = \mathrm{apollonianCriticalExponent}$ and power-saving
-   remainder exponent $\Theta_0 < \delta$.
+2. **`KontorovichOhBisectorCounting`** (encapsulating the Section 4–5 infinite-volume hyperbolic
+   counting and uniform congruence-coset equidistribution inputs `lem:spec0`, `lem:spec1`, and
+   `lem:spec2` / `thm:Vin`, which in `arXiv:1205.4416v2` combine Kontorovich–Oh 2011,
+   Vinogradov 2014, Lax–Phillips 1982, Bourgain–Gamburd–Sarnak 2011, and Varjú's Appendix A):
+   effective hyperbolic-ball counting, uniform-in-$q$ Lipschitz congruence-coset equidistribution,
+   and two-scale product-ensemble sector counting on $\Gamma \backslash \mathbb{H}^3$ with
+   critical exponent $\delta = \mathrm{apollonianCriticalExponent}$ and spectral remainder
+   exponent $\Theta_0 < \delta$.
 
 Immediately derives the consequences already proved in this package:
 - `BourgainVarjuSpectralGap.varju_odd_spectral_gap`,
   `BourgainVarjuSpectralGap.varju_odd_pointwise_equidist`, and
-  `BourgainVarjuSpectralGap.varju_odd_l2_contraction` (wiring Appendix A), and
+  `BourgainVarjuSpectralGap.varju_odd_l2_contraction` (wiring Appendix A for odd moduli), and
 - `KontorovichOhBisectorCounting.apollonianSpinBall_card_le`,
   `KontorovichOhBisectorCounting.apollonianOrbitFinset_card_le`, and
   `KontorovichOhBisectorCounting.apollonianSpinBall_card_ge`.
@@ -49,8 +51,9 @@ open Matrix Finset
 
 /-! ### 1. Bourgain–Varjú (2012) Uniform Congruence Spectral Gap -/
 
-/-- **Bourgain–Varjú (2012) Uniform Congruence Spectral Gap** (Invent. Math. 188, 151–173;
-cited in Appendix A, Theorem A.2 of `arXiv:1205.4416v2`):
+/-- **Uniform Congruence Spectral Gap on $\Gamma_1 / \Gamma_1(q)$ and $\Gamma_2 / \Gamma_2(q)$**
+(Selberg 1965 + Brooks 1986/2007, or alternatively Bourgain–Varjú 2012, Invent. Math. 188,
+151–173; used in Appendix A, Theorem A.1 / `th_sg` of `arXiv:1205.4416v2`):
 there exist absolute constants $c_1, c_2 > 0$ such that for every modulus $q \ge 1$, the
 Cayley operators on $\overline{\Gamma}_1(q)$ and $\overline{\Gamma}_2(q)$ induced by
 `varjuCayleySet q` have $L^2$ spectral gaps at least $c_1$ and $c_2$, respectively. -/
@@ -134,22 +137,22 @@ theorem BourgainVarjuSpectralGap.varju_odd_l2_contraction
 
 /-! ### 2. Kontorovich–Oh (2011) / Vinogradov (2012) Effective Bisector Counting -/
 
-/-- **Kontorovich–Oh (2011) / Vinogradov (2012) Effective Hyperbolic-Ball & Congruence Counting**
-(J. Amer. Math. Soc. 24, 603–648; IMRN 2014, 3217–3262; cited as `lem:spec0` in Section 2 of
-`arXiv:1205.4416v2`):
+/-- **Section 4–5 Infinite-Volume Hyperbolic Counting & Uniform Congruence Equidistribution**
+(encapsulating `lem:spec0`, `lem:spec1`, and the two-scale product-ensemble sector count
+`lem:spec2` / `thm:Vin` of `arXiv:1205.4416v2`, which in the paper combine Kontorovich–Oh 2011,
+Vinogradov 2014, Lax–Phillips 1982, Bourgain–Gamburd–Sarnak 2011, and Varjú's Appendix A):
 on the Apollonian spin group $\Gamma = \mathrm{apollonianSpinGroup} \le \mathrm{SL}_2(\mathbb{C})$
 with critical exponent $\delta = \mathrm{apollonianCriticalExponent}$, there exist a spectral
 remainder exponent $0 \le \Theta_0 < \delta$ and constants $C_{\mathrm{main}} > 0$,
 $C_{\mathrm{err}} \ge 0$, $C_{\mathrm{mix}} \ge 0$ such that:
 1. For every $R \ge 0$,
    $\bigl|\#(\mathrm{apollonianSpinBall}\ R) - C_{\mathrm{main}} e^{\delta R}\bigr|
-     \le C_{\mathrm{err}} e^{\Theta_0 R}$, and
-2. Uniformly in $q \ge 1$, $\gamma_0 \in \mathrm{varjuGammaBar}\ q$, and $R \ge 0$, the
-   congruence coset count in `apollonianSpinBall R` satisfies
-   $\bigl|\#\{\gamma \in \mathrm{apollonianSpinBall}\ R :
-     \mathrm{apollonianSpinMod}\ q\ \gamma = \gamma_0\} -
-     \#(\mathrm{apollonianSpinBall}\ R) / |\mathrm{varjuGammaBar}\ q|\bigr|
-     \le C_{\mathrm{mix}} e^{\Theta_0 R}$. -/
+     \le C_{\mathrm{err}} e^{\Theta_0 R}$,
+2. Uniformly in $q \ge 1$, $\gamma_0 \in \mathrm{varjuGammaBar}\ q$, $R \ge 0$, and normalized
+   $L$-Lipschitz observables $\phi$ on `apollonianSpinBall R`, congruence-coset averages
+   equidistribute with error $\le C_{\mathrm{mix}} (1 + L) e^{\Theta_0 R}$, and
+3. Two-scale product-ensemble non-cusp sector counting holds for every primitive positive-cone
+   Descartes quadruple $v_0$. -/
 structure KontorovichOhBisectorCounting where
   /-- Spectral remainder exponent $\Theta_0 < \delta$. -/
   Θ₀ : ℝ

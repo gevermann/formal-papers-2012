@@ -8,11 +8,11 @@ Apollonian Gaskets" (with an Appendix by Péter P. Varjú), arXiv:1205.4416v2.
 module
 
 public import Papers.arxiv_1205_4416.CircleMethodReduction
-public import Papers.arxiv_1205_4416.DirichletFareyCover
 public import Papers.arxiv_1205_4416.GaussianScaleParams
-public import Papers.arxiv_1205_4416.Section7MinorArcs
-public import Papers.arxiv_1205_4416.Section8MinorArcs
-public import Papers.arxiv_1205_4416.Section9Assembly
+import Papers.arxiv_1205_4416.DirichletFareyCover
+import Papers.arxiv_1205_4416.Section7MinorArcs
+import Papers.arxiv_1205_4416.Section8MinorArcs
+import Papers.arxiv_1205_4416.Section9Assembly
 import Papers.arxiv_1205_4416.MainTheoremPipeline
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith

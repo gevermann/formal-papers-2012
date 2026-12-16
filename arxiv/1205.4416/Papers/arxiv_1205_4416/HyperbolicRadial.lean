@@ -532,46 +532,40 @@ theorem h3Laplacian_div_sinh {p q : H3Point} (hr : 0 < h3Dist p q) {G : ℝ → 
   ring
 
 /-- **Eigenvalue Equation for the Spherical Function $\Phi_s$**:
-for all $s \in \mathbb{R}$ and $p \ne q$ in $\mathbb{H}^3$,
+for all $s \ne 1$ and $p \ne q$ in $\mathbb{H}^3$,
 $\Delta_{\mathbb{H}^3}(\Phi_s \circ d(\cdot, q))(p) = s (2 - s)\, \Phi_s(d(p, q))$. -/
-theorem h3Laplacian_sphericalFunc {p q : H3Point} (hr : 0 < h3Dist p q) (s : ℝ) :
+theorem h3Laplacian_sphericalFunc {p q : H3Point} (hr : 0 < h3Dist p q) {s : ℝ} (hs1 : s ≠ 1) :
     h3Laplacian (fun x ↦ h3SphericalFunc s (h3Dist x q)) p =
       s * (2 - s) * h3SphericalFunc s (h3Dist p q) := by
-  by_cases hs : s - 1 = 0
-  · have hzero : (fun x ↦ h3SphericalFunc s (h3Dist x q)) = fun _ ↦ 0 := by
-      ext x; simp [h3SphericalFunc, hs]
-    rw [hzero]
-    have hcoord0 : ∀ a b c : ℝ, h3Coord (fun _ : H3Point ↦ (0 : ℝ)) a b c = 0 := by
-      intro a b c; simp [h3Coord]
-    simp [h3Laplacian, hcoord0, h3SphericalFunc, hs]
-  · let G : ℝ → ℝ := fun r ↦ Real.sinh ((s - 1) * r) / (s - 1)
-    have hfun : (fun x ↦ h3SphericalFunc s (h3Dist x q)) =
-        fun x ↦ G (h3Dist x q) / Real.sinh (h3Dist x q) := by
-      ext x; dsimp only [h3SphericalFunc, G]; rw [div_div, mul_comm]
-    have hG1 : ∀ r : ℝ, HasDerivAt G (Real.cosh ((s - 1) * r)) r := fun r ↦ by
-      have h1 : HasDerivAt (fun t ↦ (s - 1) * t) (s - 1) r := by
-        simpa using (hasDerivAt_id r).const_mul (s - 1)
-      have h2 := ((Real.hasDerivAt_sinh ((s - 1) * r)).comp r h1).div_const (s - 1)
-      convert h2 using 1
-      · ext t; rfl
-      · field_simp [hs]
-    have hG1_eq : deriv G = fun r ↦ Real.cosh ((s - 1) * r) :=
-      funext fun r ↦ (hG1 r).deriv
-    have hG2 : HasDerivAt (deriv G) ((s - 1) * Real.sinh ((s - 1) * h3Dist p q)) (h3Dist p q) := by
-      rw [hG1_eq]
-      have h1 : HasDerivAt (fun t ↦ (s - 1) * t) (s - 1) (h3Dist p q) := by
-        simpa using (hasDerivAt_id (h3Dist p q)).const_mul (s - 1)
-      have h2 := (Real.hasDerivAt_cosh ((s - 1) * h3Dist p q)).comp (h3Dist p q) h1
-      convert h2 using 1
-      · ext t; rfl
-      · ring
-    rw [hfun, h3Laplacian_div_sinh hr
-      (Filter.Eventually.of_forall fun t ↦ (hG1 t).differentiableAt) hG2.differentiableAt,
-      hG2.deriv]
-    dsimp only [G, h3SphericalFunc]
-    have hsinh_ne : Real.sinh (h3Dist p q) ≠ 0 := (Real.sinh_pos_iff.mpr hr).ne'
-    field_simp [hs, hsinh_ne]
-    ring
+  have hs : s - 1 ≠ 0 := sub_ne_zero.mpr hs1
+  let G : ℝ → ℝ := fun r ↦ Real.sinh ((s - 1) * r) / (s - 1)
+  have hfun : (fun x ↦ h3SphericalFunc s (h3Dist x q)) =
+      fun x ↦ G (h3Dist x q) / Real.sinh (h3Dist x q) := by
+    ext x; dsimp only [h3SphericalFunc, G]; rw [div_div, mul_comm]
+  have hG1 : ∀ r : ℝ, HasDerivAt G (Real.cosh ((s - 1) * r)) r := fun r ↦ by
+    have h1 : HasDerivAt (fun t ↦ (s - 1) * t) (s - 1) r := by
+      simpa using (hasDerivAt_id r).const_mul (s - 1)
+    have h2 := ((Real.hasDerivAt_sinh ((s - 1) * r)).comp r h1).div_const (s - 1)
+    convert h2 using 1
+    · ext t; rfl
+    · field_simp [hs]
+  have hG1_eq : deriv G = fun r ↦ Real.cosh ((s - 1) * r) :=
+    funext fun r ↦ (hG1 r).deriv
+  have hG2 : HasDerivAt (deriv G) ((s - 1) * Real.sinh ((s - 1) * h3Dist p q)) (h3Dist p q) := by
+    rw [hG1_eq]
+    have h1 : HasDerivAt (fun t ↦ (s - 1) * t) (s - 1) (h3Dist p q) := by
+      simpa using (hasDerivAt_id (h3Dist p q)).const_mul (s - 1)
+    have h2 := (Real.hasDerivAt_cosh ((s - 1) * h3Dist p q)).comp (h3Dist p q) h1
+    convert h2 using 1
+    · ext t; rfl
+    · ring
+  rw [hfun, h3Laplacian_div_sinh hr
+    (Filter.Eventually.of_forall fun t ↦ (hG1 t).differentiableAt) hG2.differentiableAt,
+    hG2.deriv]
+  dsimp only [G, h3SphericalFunc]
+  have hsinh_ne : Real.sinh (h3Dist p q) ≠ 0 := (Real.sinh_pos_iff.mpr hr).ne'
+  field_simp [hs, hsinh_ne]
+  ring
 
 /-- **Eigenvalue Equation for the Critical Spherical Function $\Phi_1(r) = r / \sinh r$**:
 $\Delta_{\mathbb{H}^3}(\Phi_1 \circ d(\cdot, q))(p) = \Phi_1(d(p, q))$ for all $p \ne q$. -/
@@ -588,47 +582,40 @@ theorem h3Laplacian_sphericalFuncOne {p q : H3Point} (hr : 0 < h3Dist p q) :
   simp [h3SphericalFuncOne]
 
 /-- **Eigenvalue Equation for Continuous-Spectrum Oscillatory Spherical Functions**:
-for all $\nu \in \mathbb{R}$ and $p \ne q$ in $\mathbb{H}^3$,
+for all $\nu \ne 0$ and $p \ne q$ in $\mathbb{H}^3$,
 $\Delta_{\mathbb{H}^3}(\Phi_{1 + i\nu} \circ d(\cdot, q))(p)
   = (1 + \nu^2)\, \Phi_{1 + i\nu}(d(p, q))$. -/
-theorem h3Laplacian_sphericalOsc {p q : H3Point} (hr : 0 < h3Dist p q) (ν : ℝ) :
+theorem h3Laplacian_sphericalOsc {p q : H3Point} (hr : 0 < h3Dist p q) {ν : ℝ} (hν : ν ≠ 0) :
     h3Laplacian (fun x ↦ h3SphericalOsc ν (h3Dist x q)) p =
       (1 + ν ^ 2) * h3SphericalOsc ν (h3Dist p q) := by
-  by_cases hν : ν = 0
-  · have hzero : (fun x ↦ h3SphericalOsc ν (h3Dist x q)) = fun _ ↦ 0 := by
-      ext x; simp [h3SphericalOsc, hν]
-    rw [hzero]
-    have hcoord0 : ∀ a b c : ℝ, h3Coord (fun _ : H3Point ↦ (0 : ℝ)) a b c = 0 := by
-      intro a b c; simp [h3Coord]
-    simp [h3Laplacian, hcoord0, h3SphericalOsc, hν]
-  · let G : ℝ → ℝ := fun r ↦ Real.sin (ν * r) / ν
-    have hfun : (fun x ↦ h3SphericalOsc ν (h3Dist x q)) =
-        fun x ↦ G (h3Dist x q) / Real.sinh (h3Dist x q) := by
-      ext x; dsimp only [h3SphericalOsc, G]; rw [div_div, mul_comm]
-    have hG1 : ∀ r : ℝ, HasDerivAt G (Real.cos (ν * r)) r := fun r ↦ by
-      have h1 : HasDerivAt (fun t ↦ ν * t) ν r := by
-        simpa using (hasDerivAt_id r).const_mul ν
-      have h2 := ((Real.hasDerivAt_sin (ν * r)).comp r h1).div_const ν
-      convert h2 using 1
-      · ext t; rfl
-      · field_simp [hν]
-    have hG1_eq : deriv G = fun r ↦ Real.cos (ν * r) :=
-      funext fun r ↦ (hG1 r).deriv
-    have hG2 : HasDerivAt (deriv G) (-ν * Real.sin (ν * h3Dist p q)) (h3Dist p q) := by
-      rw [hG1_eq]
-      have h1 : HasDerivAt (fun t ↦ ν * t) ν (h3Dist p q) := by
-        simpa using (hasDerivAt_id (h3Dist p q)).const_mul ν
-      have h2 := (Real.hasDerivAt_cos (ν * h3Dist p q)).comp (h3Dist p q) h1
-      convert h2 using 1
-      · ext t; rfl
-      · ring
-    rw [hfun, h3Laplacian_div_sinh hr
-      (Filter.Eventually.of_forall fun t ↦ (hG1 t).differentiableAt) hG2.differentiableAt,
-      hG2.deriv]
-    dsimp only [G, h3SphericalOsc]
-    have hsinh_ne : Real.sinh (h3Dist p q) ≠ 0 := (Real.sinh_pos_iff.mpr hr).ne'
-    field_simp [hν, hsinh_ne]
-    ring
+  let G : ℝ → ℝ := fun r ↦ Real.sin (ν * r) / ν
+  have hfun : (fun x ↦ h3SphericalOsc ν (h3Dist x q)) =
+      fun x ↦ G (h3Dist x q) / Real.sinh (h3Dist x q) := by
+    ext x; dsimp only [h3SphericalOsc, G]; rw [div_div, mul_comm]
+  have hG1 : ∀ r : ℝ, HasDerivAt G (Real.cos (ν * r)) r := fun r ↦ by
+    have h1 : HasDerivAt (fun t ↦ ν * t) ν r := by
+      simpa using (hasDerivAt_id r).const_mul ν
+    have h2 := ((Real.hasDerivAt_sin (ν * r)).comp r h1).div_const ν
+    convert h2 using 1
+    · ext t; rfl
+    · field_simp [hν]
+  have hG1_eq : deriv G = fun r ↦ Real.cos (ν * r) :=
+    funext fun r ↦ (hG1 r).deriv
+  have hG2 : HasDerivAt (deriv G) (-ν * Real.sin (ν * h3Dist p q)) (h3Dist p q) := by
+    rw [hG1_eq]
+    have h1 : HasDerivAt (fun t ↦ ν * t) ν (h3Dist p q) := by
+      simpa using (hasDerivAt_id (h3Dist p q)).const_mul ν
+    have h2 := (Real.hasDerivAt_cos (ν * h3Dist p q)).comp (h3Dist p q) h1
+    convert h2 using 1
+    · ext t; rfl
+    · ring
+  rw [hfun, h3Laplacian_div_sinh hr
+    (Filter.Eventually.of_forall fun t ↦ (hG1 t).differentiableAt) hG2.differentiableAt,
+    hG2.deriv]
+  dsimp only [G, h3SphericalOsc]
+  have hsinh_ne : Real.sinh (h3Dist p q) ≠ 0 := (Real.sinh_pos_iff.mpr hr).ne'
+  field_simp [hν, hsinh_ne]
+  ring
 
 /-- **Eigenvalue Equation for the Hyperbolic Green's / Resolvent Kernel $G_s$**:
 for all $s \in \mathbb{R}$ and $p \ne q$ in $\mathbb{H}^3$,
@@ -791,7 +778,7 @@ theorem h3SphericalFunc_bounds {s r : ℝ} (hs : 1 < s) (hr : 0 < r) :
 /-- **Continuous-Spectrum Decay Bound**:
 for all $\nu \ne 0$ and $r > 0$,
 $|\Phi_{1 + i\nu}(r)| \le \frac{1}{|\nu| \sinh r}$. -/
-theorem abs_h3SphericalOsc_le {ν r : ℝ} (hr : 0 < r) :
+theorem abs_h3SphericalOsc_le {ν r : ℝ} (_hν : ν ≠ 0) (hr : 0 < r) :
     |h3SphericalOsc ν r| ≤ 1 / (|ν| * Real.sinh r) := by
   dsimp only [h3SphericalOsc]
   have hsinh_pos : 0 < Real.sinh r := Real.sinh_pos_iff.mpr hr
