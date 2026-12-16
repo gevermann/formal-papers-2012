@@ -20,8 +20,8 @@ import Mathlib.Tactic.Ring
 /-!
 # Appendix A: All-Modulus Generation & Spectral Gap (`th_sg` for All $q \ge 1$)
 
-Extends Varjú's Appendix A generation and Theorem A.1 (`th_sg`) from odd moduli to **all** moduli
-$q \ge 1$ (including even moduli):
+Extends Varjú's Appendix A generation and v2 Theorem A.3 (`th_sg`, for the chosen spin lifts
+without adjoining $-I$) from odd moduli to **all** moduli $q \ge 1$ (including even moduli):
 
 1. **Whitehead / Gaussian elimination at $p = 2$** (`isGamma1_mem_varjuGamma1_of_pow_two_mod16`):
    every real matrix $h \in \mathrm{SL}_2(\mathbb{Z}/2^m\mathbb{Z})$ ($m \ge 4$) satisfying
@@ -37,11 +37,12 @@ $q \ge 1$ (including even moduli):
    is surjective.
 3. **All-modulus alternating factorization** (`inVarjuGamma12Prod_all`):
    for every $q \ge 1$ and every $g \in \bar\Gamma / \bar\Gamma(q)$,
-   `inVarjuGamma12Prod q (72 + 768 ^ 8) g`.
-4. **All-modulus Theorem A.1 (`th_sg_varju_bound_all`, `th_sg_l2_gap_all`)**:
-   discharges the uniform combinatorial spectral gap on $\bar\Gamma / \bar\Gamma(q)$ for **all**
-   moduli $q \ge 1$ (odd and even) directly from the subgroup spectral gaps on
-   $\Gamma_1 / \Gamma_1(q)$ and $\Gamma_2 / \Gamma_2(q)$.
+   `inVarjuGamma12Prod q (72 + 768 ^ 8) g` (a uniform bound in $q$, sufficient for the spectral
+   gap; the paper's Lemma A.5 states the sharper numerical bound $10^{13}$).
+4. **All-modulus v2 Theorem A.3 (`th_sg_varju_bound_all`, `th_sg_l2_gap_all`)**:
+   transfers the uniform subgroup spectral gaps on $\Gamma_1 / \Gamma_1(q)$ and
+   $\Gamma_2 / \Gamma_2(q)$ to a uniform combinatorial spectral gap on $\bar\Gamma / \bar\Gamma(q)$
+   for **all** moduli $q \ge 1$ (odd and even).
 -/
 
 public section

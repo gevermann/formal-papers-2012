@@ -1362,9 +1362,9 @@ theorem exceptional_card_le_of_coord_123
     dyadic_Icc_bound Q C_all η hC_all_pos hη_lt1 hdy_all⟩
 
 /-- **Main Theorem 1.2 (`MainTheoremStatement v₀`) of Bourgain–Kontorovich (`arXiv:1205.4416v2`)**:
-unconditionally proves the density-1 local-global theorem with power-saving exceptional set
-$O(N^{1 - \eta})$ from `KontorovichOhBisectorCounting` alone (all Sections 6–9 major-arc and
-minor-arc analytic estimates are proved unconditionally in Lean). -/
+proves the density-1 local-global theorem with power-saving exceptional set $O(N^{1 - \eta})$
+conditional on `KontorovichOhBisectorCounting` (combining the unconditional Sections 6–9
+local/exponential-sum/ball-cardinality bounds with the conditional assembly). -/
 theorem gaussian_circle_method_main_theorem (v₀ : Fin 4 → ℤ)
     (hKO : KontorovichOhBisectorCounting) :
     MainTheoremStatement v₀ := by

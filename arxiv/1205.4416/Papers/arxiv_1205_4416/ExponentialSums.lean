@@ -695,33 +695,25 @@ theorem lemma_5_5_general (A B C : ℤ) {q₀ : ℕ} (hq : 0 < q₀)
     mul_nonneg (by norm_num) (Real.rpow_nonneg hqR_nn _)
   nlinarith [norm_nonneg (expSumQuad A B C q₀ r n m)]
 
-/-- Sharpness at $q_0 = 2$ (v2 Lemma 5.30, `eq:cSfbnd1`): for the genuine bounded-gasket form
-$f(k, \ell) = k^2 + \ell^2$ arising from the primitive Descartes quadruple $(-1, 2, 2, 3)$
-($A = -1 + 2 = 1$, $C = -1 + 2 = 1$, $B = (-1 + 2 + 2 - 3)/2 = 0$, $AC - B^2 = 1 = (-1)^2$)
-and $(r, n, m) = (1, 1, 1)$, every summand is $1$, so $|\mathcal{S}_f(2, 1; 1, 1)| = 1 > 2^{-1/2}$.
--/
-theorem lemma_5_5_even_counterexample :
-    expSumQuad 1 0 1 2 1 1 1 = 1 := by
-  dsimp only [expSumQuad]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
-  have h00 : addCharMod 2 (1 * (1 * (0 : ℤ) ^ 2 + 2 * 0 * 0 * 0 + 1 * 0 ^ 2) +
-      1 * 0 + 1 * 0) = 1 := by
+/-- Sharpness at $q_0 = 2$ (v2 Lemma 5.30, `eq:cSfbnd1`): for **every** integral binary quadratic
+form $f(k, \ell) = A k^2 + 2 B k \ell + C \ell^2$ (hence every member of the paper's family),
+taking $q_0 = 2$, $r = 1$, $n = A$, $m = C$ makes the phase
+$A k(k + 1) + 2 B k \ell + C \ell(\ell + 1)$ identically even, so every summand is $1$ and
+$\mathcal{S}_f(2, 1; A, C) = 1 > 2^{-1/2}$. -/
+theorem lemma_5_5_even_counterexample (A B C : ℤ) :
+    expSumQuad A B C 2 1 A C = 1 := by
+  have hterm : ∀ k ∈ Finset.range 2, ∀ l ∈ Finset.range 2,
+      addCharMod 2 (1 * (A * (k : ℤ) ^ 2 + 2 * B * k * l + C * (l : ℤ) ^ 2) +
+        A * k + C * l) = 1 := by
+    intro k hk l hl
+    rw [Finset.mem_range] at hk hl
     rw [← addCharMod_zero 2]
-    exact addCharMod_periodic (by norm_num) _ 0 (by norm_num)
-  have h01 : addCharMod 2 (1 * (1 * (0 : ℤ) ^ 2 + 2 * 0 * 0 * 1 + 1 * 1 ^ 2) +
-      1 * 0 + 1 * 1) = 1 := by
-    rw [← addCharMod_zero 2]
-    exact addCharMod_periodic (by norm_num) _ 0 (by norm_num)
-  have h10 : addCharMod 2 (1 * (1 * (1 : ℤ) ^ 2 + 2 * 0 * 1 * 0 + 1 * 0 ^ 2) +
-      1 * 1 + 1 * 0) = 1 := by
-    rw [← addCharMod_zero 2]
-    exact addCharMod_periodic (by norm_num) _ 0 (by norm_num)
-  have h11 : addCharMod 2 (1 * (1 * (1 : ℤ) ^ 2 + 2 * 0 * 1 * 1 + 1 * 1 ^ 2) +
-      1 * 1 + 1 * 1) = 1 := by
-    rw [← addCharMod_zero 2]
-    exact addCharMod_periodic (by norm_num) _ 0 (by norm_num)
-  simp only [Nat.cast_zero, Nat.cast_one]
-  rw [h00, h01, h10, h11]
+    refine addCharMod_periodic (by norm_num) _ 0 ?_
+    have ek : k = 0 ∨ k = 1 := by omega
+    have el : l = 0 ∨ l = 1 := by omega
+    rcases ek with rfl | rfl <;> rcases el with rfl | rfl <;> push_cast <;> omega
+  unfold expSumQuad
+  rw [Finset.sum_congr rfl fun k hk => Finset.sum_congr rfl fun l hl => hterm k hk l hl]
   norm_num
 
 /-! ### Section 5.2: Elementary Kloosterman / Salié Fourth-Moment Bound ($q^{3/4}$) -/
