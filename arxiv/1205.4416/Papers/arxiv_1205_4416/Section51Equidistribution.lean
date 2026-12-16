@@ -15,31 +15,31 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Section 5.1 Deductions (`lem:spec0`/`lem:spec1` Optimization & `lem:spec2` Fibering)
+# Section 5.1 Spectral Interfaces, $\eta$-Optimization & Two-Scale Sector Fibering
 
-Connects the three cited external peer-reviewed spectral/counting interfaces to
-`KontorovichOhBisectorCounting` (and hence to `MainTheoremStatement v₀` in
-`BourgainKontorovichMain.lean`):
+Connects three spectral/counting interfaces to `KontorovichOhBisectorCounting` (and hence to
+`MainTheoremStatement v₀` in `BourgainKontorovichMain.lean`):
 
 1. **All-modulus Varjú Appendix A (`BourgainVarjuSpectralGap.hasUniformCombinatorialSpectralGap`)**:
    wires `BourgainVarjuSpectralGap` (Selberg 1965 + Brooks 1986/2007, or Bourgain–Varjú 2012)
-   through our proved all-modulus `AppendixAAllModuli.th_sg_l2_gap_all` to produce a uniform
-   combinatorial $L^2$ spectral gap on `varjuGammaBar q` for **all** $q \ge 1$ (odd and even).
-2. **BGS (2011) + Kontorovich–Oh (2011) + Lax–Phillips (1982) (`BgsKontorovichOhMixing`)**:
-   given a uniform combinatorial $L^2$ spectral gap `HasUniformCombinatorialSpectralGap cGap`
-   on `varjuGammaBar q` for all $q \ge 1$, asserts the existence of a uniform geometric spectral gap
-   $\varepsilon \in (0, \delta - 1]$ (respecting the continuous spectrum at $s = 1$) and
-   $\eta$-smoothed coset averages $\mathcal{H}_q, \mathcal{H}_1$ with Sobolev cost $\eta^{-10}$
-   and boundary-annulus smoothing error (encapsulating BGS 2011 Thms 1.2 & 2.1, Kontorovich–Oh 2011
-   Prop. 5.3, Lax–Phillips 1982, and the Section 5.1 smoothing/automorphization bridge citing
-   `[BKS10, §4]`). From this we prove **`lem_spec0_spec1_of_mixing`** (the Section 5.1
-   $\eta$-optimization `Apoll19.tex:1812, 2163`).
-3. **Vinogradov (2014) Thm. 2.2 (`VinogradovBisectorCounting`, `thm:Vin`)**:
-   level-1 single-ball counting and its $\mathrm{SO}_F$-projected uniform single-ball non-cusp
-   sector-counting corollary on `apollonianSpinBall R`, from which we prove
-   **`lem_spec2_of_vinogradov`** (the Section 5.1 two-scale fibering `Apoll19.tex:2204-2258`
-   using positive light-cone preservation of `apollonianMonoid`) yielding the two-scale sector count
-   `hsector_count`.
+   through our unconditionally proved all-modulus generation and transference theorem
+   `AppendixAAllModuli.th_sg_l2_gap_all` to produce a uniform combinatorial $L^2$ spectral gap on
+   `varjuGammaBar q` for **all** $q \ge 1$ (odd and even).
+2. **Uniform Lipschitz Congruence Equidistribution (`BgsKontorovichOhMixing`)**:
+   given `HasUniformCombinatorialSpectralGap cGap`, asserts the existence of
+   $\varepsilon \in (0, \delta - 1]$ and complex numbers `Hq, H1` satisfying the smoothed mixing
+   and boundary-annulus bounds. Because `Hq, H1` are existentially quantified without being tied
+   to an explicit smoothing operator, this interface is equivalent (given the ball count and
+   combinatorial gap) to uniform Lipschitz congruence equidistribution — effectively assuming
+   arXiv v2 Lemmas 5.1 (`lem:spec0`) and 5.24 (`lem:spec1`), while `lem_spec0_spec1_of_mixing`
+   performs the algebraic $\eta$-optimization step.
+3. **Vinogradov Single-Ball Counting Corollary (`VinogradovBisectorCounting`)**:
+   level-1 single-ball counting and a uniform-in-$w$ non-cusp sector-counting corollary of
+   Vinogradov (2014, Thm. 2.2) (derivable via two disjoint Patterson–Sullivan caps on $S^2$),
+   from which **`twoScale_sectorCount_of_vinogradov`** proves the two-scale positive-cone sector
+   count `hsector_count` by fibering over $\gamma_2$. (Our Gaussian-window circle method derives
+   the Archimedean lower bound from `hsector_count` via elliptical-annulus counting in
+   `Section6ParityArchimedean.lean`, rather than using v2 Lemma 5.26 / `lem:spec2`.)
 -/
 
 public section
@@ -470,11 +470,13 @@ private lemma coord0_le_sum_of_posCone {w : Fin 4 → ℤ}
     nlinarith
   push_cast; exact hle
 
-/-- **Section 5.1 Two-Scale Product-Ensemble Sector Counting (`lem:spec2`)**:
-derives the two-scale product-ensemble non-cusp counting lower bound (`hsector_count`,
-`Apoll19.tex:2204-2258`) directly from level-1 single-ball `VinogradovBisectorCounting` by
-fibering over $\gamma_2$ and applying positive-cone preservation of `apollonianSpinToSO`. -/
-theorem lem_spec2_of_vinogradov (hVin : VinogradovBisectorCounting)
+/-- **Two-Scale Product-Ensemble Sector Counting**:
+derives the two-scale product-ensemble non-cusp counting lower bound (`hsector_count`) directly
+from level-1 single-ball `VinogradovBisectorCounting` by fibering over $\gamma_2$ and applying
+positive-cone preservation of `apollonianSpinToSO`. (Note: this is not v2 Lemma 5.26 / `lem:spec2`;
+our Gaussian-window proof obtains the Archimedean lower bound from `hsector_count` via
+elliptical-annulus counting in `Section6ParityArchimedean.lean`.) -/
+theorem twoScale_sectorCount_of_vinogradov (hVin : VinogradovBisectorCounting)
     (v₀ : Fin 4 → ℤ)
     (hdesc : descartesForm v₀ = 0)
     (hpos : 0 < v₀ 0 + v₀ 1 + v₀ 2 + v₀ 3) :
@@ -579,16 +581,15 @@ theorem lem_spec2_of_vinogradov (hVin : VinogradovBisectorCounting)
 
 /-! ### 4. Complete Assembly of `KontorovichOhBisectorCounting` from the 3 External Interfaces -/
 
-/-- **Assembly of `KontorovichOhBisectorCounting` from the Three External Spectral Interfaces**:
+/-- **Assembly of `KontorovichOhBisectorCounting` from the Three Spectral/Counting Interfaces**:
 constructs `KontorovichOhBisectorCounting` from:
 1. `hBV : BourgainVarjuSpectralGap` (Selberg 1965 + Brooks 1986/2007, or Bourgain–Varjú 2012),
-   fed through our proved all-modulus Appendix A (`th_sg_l2_gap_all`),
-2. `hMix : BgsKontorovichOhMixing` (BGS 2011 Thms 1.2 & 2.1 + Kontorovich–Oh 2011 Prop. 5.3 +
-   Lax–Phillips 1982 + the Section 5.1 smoothing/automorphization bridge), fed through our proved
-   Section 5.1 $\eta$-optimization (`lem_spec0_spec1_of_mixing`), and
-3. `hVin : VinogradovBisectorCounting` (Vinogradov 2014 Thm. 2.2 level-1 single-ball counting and
-   its $\mathrm{SO}_F$-projected uniform non-cusp sector-counting corollary), fed through our
-   proved Section 5.1 two-scale fibering (`lem_spec2_of_vinogradov`). -/
+   fed through our all-modulus Appendix A generation and transference (`th_sg_l2_gap_all`),
+2. `hMix : BgsKontorovichOhMixing` (which effectively assumes uniform Lipschitz congruence
+   equidistribution, covering arXiv v2 Lemmas 5.1 / `lem:spec0` and 5.24 / `lem:spec1`), and
+3. `hVin : VinogradovBisectorCounting` (level-1 single-ball counting and a uniform-in-$w$
+   non-cusp sector-counting corollary of Vinogradov 2014 Thm. 2.2), fed through
+   `twoScale_sectorCount_of_vinogradov`. -/
 noncomputable def kontorovichOhBisectorCountingOfExternal
     (hBV : BourgainVarjuSpectralGap)
     (hMix : BgsKontorovichOhMixing)
@@ -638,6 +639,6 @@ noncomputable def kontorovichOhBisectorCountingOfExternal
         · exact mul_nonneg hcMix_spec.2.2.1 (by linarith)
         · exact le_max_right _ _
       hsector_count := fun v₀ hdesc _hprim hpos ↦
-        lem_spec2_of_vinogradov hVin v₀ hdesc hpos }
+        twoScale_sectorCount_of_vinogradov hVin v₀ hdesc hpos }
 
 end Papers.arxiv_1205_4416

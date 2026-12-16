@@ -13,26 +13,24 @@ public import Papers.arxiv_1205_4416.Section51Equidistribution
 /-!
 # Capstone Conditional Theorem 1.2 (`MainTheoremStatement v₀`) of Bourgain–Kontorovich
 
-Proves **`MainTheoremStatement v₀`** (Theorem 1.2 of Bourgain–Kontorovich, `arXiv:1205.4416v2`),
-the density-1 local-global theorem for integral Apollonian gaskets with power-saving exceptional
-set $O(N^{1 - \eta})$, conditional on three mathematically true, genuinely required spectral
-interfaces:
-1. `BourgainVarjuSpectralGap`: Selberg (1965) + Brooks (1986/2007), or Bourgain–Varjú (2012,
-   Invent. Math. 188) uniform subgroup spectral gaps on $\Gamma_1 / \Gamma_1(q)$ and
-   $\Gamma_2 / \Gamma_2(q)$, wired through our proved all-modulus Appendix A
-   (`AppendixAAllModuli.th_sg_l2_gap_all`) to discharge `HasUniformCombinatorialSpectralGap`,
-2. `BgsKontorovichOhMixing`: Bourgain–Gamburd–Sarnak (2011, Acta Math. 207, Thms 1.2 & 2.1) +
-   Kontorovich–Oh (2011, JAMS 24, Prop. 5.3) + Lax–Phillips (1982, JFA 46) + the Section 5.1
-   smoothing/automorphization bridge (citing `[BKS10, §4]`), wired through our proved Section 5.1
-   $\eta$-optimization (`Section51Equidistribution.lem_spec0_spec1_of_mixing`), and
-3. `VinogradovBisectorCounting`: Vinogradov (2014, IMRN 2014, Thm. 2.2) level-1 single-ball
-   counting and its $\mathrm{SO}_F$-projected uniform non-cusp sector-counting corollary, wired
-   through our proved Section 5.1 two-scale fibering
-   (`Section51Equidistribution.lem_spec2_of_vinogradov`).
+Proves **`MainTheoremStatement v₀`** (Theorem 1.2 of Bourgain–Kontorovich, `arXiv:1205.4416v2`,
+for bounded primitive integral gaskets, with $\eta > 0$ existentially quantified rather than shown
+effectively computable) conditional on three spectral and counting interfaces:
+1. `BourgainVarjuSpectralGap`: uniform subgroup spectral gaps on $\Gamma_1 / \Gamma_1(q)$ and
+   $\Gamma_2 / \Gamma_2(q)$ for all $q \ge 1$ (Selberg 1965 + Brooks 1986/2007, or
+   Bourgain–Varjú 2012), fed through our unconditionally proved all-modulus Appendix A generation
+   and transference (`AppendixAAllModuli.th_sg_l2_gap_all`) to discharge
+   `HasUniformCombinatorialSpectralGap`,
+2. `BgsKontorovichOhMixing`: given `HasUniformCombinatorialSpectralGap`, a uniform Lipschitz
+   congruence-equidistribution interface (which effectively assumes arXiv v2 Lemmas 5.1 /
+   `lem:spec0` and 5.24 / `lem:spec1`), and
+3. `VinogradovBisectorCounting`: level-1 single-ball counting and a uniform-in-$w$ non-cusp
+   sector-counting corollary of Vinogradov (2014, Thm. 2.2), fed through
+   `Section51Equidistribution.twoScale_sectorCount_of_vinogradov`.
 
-All Sections 2–3, 5.2–9, and Varjú's Appendix A (for **all** moduli $q \ge 1$, odd and even) are
-proved unconditionally in Lean 4 under standard Lean axioms (`propext`, `Classical.choice`,
-`Quot.sound`).
+The circle-method, singular-series, exponential-sum, local-analysis, Gaussian-window Archimedean,
+and Varjú Appendix A generation/transference arguments are formalized in Lean 4 under standard
+Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 -/
 
 public section
@@ -40,11 +38,9 @@ public section
 namespace Papers.arxiv_1205_4416
 
 /-- **Capstone Theorem 1.2 of Bourgain–Kontorovich (`arXiv:1205.4416v2`)**:
-proves **`MainTheoremStatement v₀`** (the density-1 local-global theorem for integral Apollonian
-gaskets with power-saving exceptional set $O(N^{1 - \eta})$) conditional on the three spectral
-interfaces `hBV`, `hMix`, and `hVin` — each genuinely required (in particular, `hBV` is fed
-through our proved all-modulus Appendix A `th_sg_l2_gap_all` to supply
-`HasUniformCombinatorialSpectralGap` to `hMix`). -/
+proves **`MainTheoremStatement v₀`** (density-1 local-global theorem for bounded primitive
+integral Apollonian gaskets with exceptional set $O(N^{1 - \eta})$, $\eta > 0$ existential)
+conditional on the three spectral/counting interfaces `hBV`, `hMix`, and `hVin`. -/
 theorem bourgain_kontorovich_thm_1_2 (v₀ : Fin 4 → ℤ)
     (hBV : BourgainVarjuSpectralGap)
     (hMix : BgsKontorovichOhMixing)

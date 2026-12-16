@@ -410,7 +410,7 @@ status:
     - declaration: "Papers.arxiv_1205_4416.lem_spec0_spec1_of_mixing"
       file: "Papers/arxiv_1205_4416/Section51Equidistribution.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1205_4416.lem_spec2_of_vinogradov"
+    - declaration: "Papers.arxiv_1205_4416.twoScale_sectorCount_of_vinogradov"
       file: "Papers/arxiv_1205_4416/Section51Equidistribution.lean"
       sorry_count: 0
     - declaration: "Papers.arxiv_1205_4416.gaussian_circle_method_main_theorem"
