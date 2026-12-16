@@ -13,12 +13,12 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Full Spin Homomorphism $\mathrm{SL}_2(\mathbb{Z}[i]) \to \mathrm{SO}_F(\mathbb{Z})$
+# Integral Spin Homomorphism on the Chosen Apollonian Subgroup
 
-Constructs the explicit spin double cover
-`apollonianSpinToSO : apollonianSpinGroup →* Matrix (Fin 4) (Fin 4) ℤ`
+Constructs the restriction of the spin map to the chosen lifts
+`apollonianSpinToSOHom : apollonianSpinGroup →* Matrix (Fin 4) (Fin 4) ℤ`
 connecting Varjú's Kleinian spin subgroup `apollonianSpinGroup ≤ SL₂(ℤ[i])` to the
-orientation-preserving Apollonian group `apollonianSOMonoid ≤ apollonianMonoid ≤ SO_F(ℤ)`:
+orientation-preserving Apollonian group `apollonianSOMonoid ≤ SO_F(ℤ)`:
 - `spinIota0Int` / `spinIota0Real`: covariant spin map on $2 \times 2$ matrices (transpose of
   Bourgain–Kontorovich's $\iota_0$),
 - `varjuConjU`, `spinConjJ`, `spinConjJInv4`: exact integer/quarter-integer conjugation matrices

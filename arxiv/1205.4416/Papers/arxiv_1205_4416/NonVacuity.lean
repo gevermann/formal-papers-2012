@@ -198,7 +198,7 @@ example : ∑ n ∈ ({0} : Finset ℤ), ‖minorArcTerm (fun _ ↦ 0) (fun _ ↦
     (Continuous.intervalIntegrable (by fun_prop) _ _)
     (fun _ _ ↦ Continuous.intervalIntegrable (by fun_prop) _ _)
 
--- Witness for Appendix A Eq. (A.5) unipotent generation at p = 5, m = 1, a = 1
+-- Witness for Appendix A Eq. (A.10) unipotent generation at p = 5, m = 1, a = 1
 example : inVarjuAk (5 ^ 1) 12
     ⟨!![1, 0; ZiMod.ofZMod (1 : ZMod (5 ^ 1)) * ZiMod.I (5 ^ 1), 1], by
       simp [Matrix.det_fin_two]⟩ :=

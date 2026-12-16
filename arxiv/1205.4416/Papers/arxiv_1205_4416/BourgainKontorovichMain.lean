@@ -18,14 +18,14 @@ for bounded primitive integral gaskets, with $\eta > 0$ existentially quantified
 effectively computable) conditional on three spectral and counting interfaces:
 1. `BourgainVarjuSpectralGap`: uniform subgroup spectral gaps on $\Gamma_1 / \Gamma_1(q)$ and
    $\Gamma_2 / \Gamma_2(q)$ for all $q \ge 1$ (Selberg 1965 + Brooks 1986/2007, or
-   Bourgain–Varjú 2012), fed through our unconditionally proved all-modulus Appendix A generation
-   and transference (`AppendixAAllModuli.th_sg_l2_gap_all`) to discharge
+   Bourgain–Varjú 2012), used with all-modulus generation and transference
+   in `th_sg_l2_gap_all` to discharge
    `HasUniformCombinatorialSpectralGap`,
 2. `BgsKontorovichOhMixing`: given `HasUniformCombinatorialSpectralGap`, a uniform Lipschitz
-   congruence-equidistribution interface (which effectively assumes arXiv v2 Lemmas 5.1 /
+   congruence-equidistribution interface (playing the role of v2 Lemmas 5.1 /
    `lem:spec0` and 5.24 / `lem:spec1`), and
 3. `VinogradovBisectorCounting`: level-1 single-ball counting and a uniform-in-$w$ non-cusp
-   sector-counting corollary of Vinogradov (2014, Thm. 2.2), fed through
+   sector-counting input motivated by v2 Theorem 4.14, fed through
    `Section51Equidistribution.twoScale_sectorCount_of_vinogradov`.
 
 The circle-method, singular-series, exponential-sum, local-analysis, Gaussian-window Archimedean,

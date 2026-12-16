@@ -22,20 +22,20 @@ Connects three spectral/counting interfaces to `KontorovichOhBisectorCounting` (
 
 1. **All-modulus Varjú Appendix A (`BourgainVarjuSpectralGap.hasUniformCombinatorialSpectralGap`)**:
    wires `BourgainVarjuSpectralGap` (Selberg 1965 + Brooks 1986/2007, or Bourgain–Varjú 2012)
-   through our unconditionally proved all-modulus generation and transference theorem
-   `AppendixAAllModuli.th_sg_l2_gap_all` to produce a uniform combinatorial $L^2$ spectral gap on
+   through the all-modulus generation and transference argument in
+   `th_sg_l2_gap_all` to produce a uniform combinatorial $L^2$ spectral gap on
    `varjuGammaBar q` for **all** $q \ge 1$ (odd and even).
 2. **Uniform Lipschitz Congruence Equidistribution (`BgsKontorovichOhMixing`)**:
    given `HasUniformCombinatorialSpectralGap cGap`, asserts the existence of
    $\varepsilon \in (0, \delta - 1]$ and complex numbers `Hq, H1` satisfying the smoothed mixing
    and boundary-annulus bounds. Because `Hq, H1` are existentially quantified without being tied
    to an explicit smoothing operator, this interface is equivalent (given the ball count and
-   combinatorial gap) to uniform Lipschitz congruence equidistribution — effectively assuming
-   arXiv v2 Lemmas 5.1 (`lem:spec0`) and 5.24 (`lem:spec1`), while `lem_spec0_spec1_of_mixing`
+   combinatorial gap) to uniform Lipschitz congruence equidistribution, playing the role of
+   v2 Lemmas 5.1 (`lem:spec0`) and 5.24 (`lem:spec1`). The lemma `lem_spec0_spec1_of_mixing`
    performs the algebraic $\eta$-optimization step.
 3. **Vinogradov Single-Ball Counting Corollary (`VinogradovBisectorCounting`)**:
-   level-1 single-ball counting and a uniform-in-$w$ non-cusp sector-counting corollary of
-   Vinogradov (2014, Thm. 2.2) (derivable via two disjoint Patterson–Sullivan caps on $S^2$),
+   level-1 single-ball counting and a uniform-in-$w$ non-cusp sector-counting input
+   motivated by v2 Theorem 4.14 (one output cap and two separated input caps),
    from which **`twoScale_sectorCount_of_vinogradov`** proves the two-scale positive-cone sector
    count `hsector_count` by fibering over $\gamma_2$. (Our Gaussian-window circle method derives
    the Archimedean lower bound from `hsector_count` via elliptical-annulus counting in
@@ -63,7 +63,7 @@ open Matrix Finset
 
 /-- **Varjú's Appendix A (`th_sg`) for All Moduli $q \ge 1$**:
 discharges `HasUniformCombinatorialSpectralGap` directly from `BourgainVarjuSpectralGap` via
-`AppendixAAllModuli.th_sg_l2_gap_all`. -/
+`th_sg_l2_gap_all`. -/
 theorem BourgainVarjuSpectralGap.hasUniformCombinatorialSpectralGap
     (hBV : BourgainVarjuSpectralGap) :
     HasUniformCombinatorialSpectralGap
@@ -87,7 +87,7 @@ the mixing and boundary-annulus inequalities below.
 
 Note: because `Hq` and `H1` are existentially quantified complex numbers not tied to an explicit
 smoothing operator, this interface is equivalent (given the ball count and combinatorial gap) to
-uniform Lipschitz congruence equidistribution, effectively assuming arXiv v2 Lemmas 5.1
+uniform Lipschitz congruence equidistribution, playing the role of v2 Lemmas 5.1
 (`lem:spec0`) and 5.24 (`lem:spec1`). -/
 structure BgsKontorovichOhMixing where
   /-- Given `HasUniformCombinatorialSpectralGap cGap`, produces $\varepsilon \in (0, \delta - 1]$

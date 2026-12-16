@@ -19,8 +19,8 @@ import Mathlib.Tactic.Ring
 # Concrete Apollonian Spin-Ball Bilinear Ensemble & Discharged Dispersion Bounds
 
 Constructs the concrete finite orbit ensemble `apollonianOrbitFinset R` as the image of the
-hyperbolic ball `apollonianSpinBall R ⊆ apollonianSpinGroup` under the spin double cover
-`apollonianSpinToSO : apollonianSpinGroup →* SO_F(ℤ)`, and proves unconditionally:
+hyperbolic ball `apollonianSpinBall R ⊆ apollonianSpinGroup` under the spin map
+`apollonianSpinToSO`, and proves unconditionally:
 - `apollonianOrbitFinset_subset_apollonianMonoid`: every matrix in `apollonianOrbitFinset R`
   lies in `apollonianMonoid`,
 - `apollonianOrbitFinset_card_le_of_gt_crit`: for every `s > apollonianCriticalExponent`,

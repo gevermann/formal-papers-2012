@@ -18,7 +18,7 @@ import Mathlib.Tactic.FinCases
 # Appendix A: Local Unipotent Generation in $\mathrm{SL}_2(\mathbb{Z}[i]/(p^m))$
 
 - Formalizes the algebraic and $p$-adic lifting steps of Péter P. Varjú's **Appendix A**
-  (`arXiv:1205.4416v2`, lines 4940–4969 and **Lemma A.4 / Eq. (A.5)** `eq:unip`,
+  (`arXiv:1205.4416v2`, lines 4940–4969 and **Lemma A.8 / Eq. (A.10)** `eq:unip`,
   lines 5224–5315):
 - Conjugation and diagonal isomorphism transforming the Apollonian spin-cover generators
   `(eq_generators1)` into $\gamma_1, \gamma_2, \gamma_3$ `(eq_generators2)`,
@@ -27,7 +27,7 @@ import Mathlib.Tactic.FinCases
   $\begin{pmatrix} 1 & 0 \\ -3 i a^2 / 2 & 1 \end{pmatrix}$,
 - Representation of every residue in $\mathbb{Z}/p^m\mathbb{Z}$ ($p \ge 3$, $m \ge 1$) as a sum of
   $k \le 4$ unit squares via Lagrange's four-square theorem and Hensel lifting,
-- **Eq. (A.5)** (`eq_A_5_unip`): $\begin{pmatrix} 1 & 0 \\ a i & 1 \end{pmatrix} \in A_{12}(p^m)$
+- **Eq. (A.10)** (`eq_A_5_unip`): $\begin{pmatrix} 1 & 0 \\ a i & 1 \end{pmatrix} \in A_{12}(p^m)$
   for all $p \ge 5$, $m \ge 1$, $a \in \mathbb{Z}/p^m\mathbb{Z}$, and the Bruhat unipotent
   factorization (`bruhat_unip_factor`).
 -/
@@ -754,7 +754,7 @@ theorem sum_four_unit_squares_mod_prime_pow {p : ℕ} (hp : Nat.Prime p) (hp3 : 
       dsimp only [δ]
       ring
 
-/-- **Eq. (A.5)** (`eq:unip`): for any prime $p \ge 5$, $m \ge 1$, and
+/-- **Eq. (A.10)** (`eq:unip`): for any prime $p \ge 5$, $m \ge 1$, and
 $a \in \mathbb{Z}/p^m\mathbb{Z}$,
 $$\begin{pmatrix} 1 & 0 \\ a i & 1 \end{pmatrix} \in A_{12}(p^m).$$ -/
 theorem eq_A_5_unip {p : ℕ} (hp : Nat.Prime p) (hp5 : 5 ≤ p) (m : ℕ) (hm : 1 ≤ m)
@@ -1007,7 +1007,7 @@ theorem upperUnip_inVarjuAk_12 {p : ℕ} (hp : Nat.Prime p) (hp5 : 5 ≤ p) (m :
   rw [hmul]
   exact inVarjuAk_mul_gamma1_left (by norm_num) hh hu
 
-/-- **Lemma A.4 (`p ≥ 5` Bruhat coverage in $A_{36}(p^m)$)** (`Apoll19.tex:5305-5308`):
+/-- **Lemma A.8 (`p ≥ 5` Bruhat coverage in $A_{36}(p^m)$)** (`Apoll19.tex:5305-5308`):
 every $g = \begin{pmatrix} a' & b' \\ c' & d' \end{pmatrix} \in \mathrm{SL}_2(\mathbb{Z}[i]/(p^m))$
 with $c' \in (\mathbb{Z}[i]/(p^m))^\times$ belongs to $A_{36}(p^m)$. -/
 theorem lemma_A_4_unit_c_in_A36 {p : ℕ} (hp : Nat.Prime p) (hp5 : 5 ≤ p) (m : ℕ) (hm : 1 ≤ m)
@@ -1194,7 +1194,7 @@ private lemma ziMod_norm_cast_ne_zero_of_sl2 {p m : ℕ} (hp : Nat.Prime p) (hp5
     exact one_ne_zero hre
   exact h10 hdet_p.symm
 
-/-- **Lemma A.4 (`p ≥ 5` full generation)** (`Apoll19.tex:5310-5314`):
+/-- **Lemma A.8 (`p ≥ 5` full generation)** (`Apoll19.tex:5310-5314`):
 for every prime $p \ge 5$ and $m \ge 1$, $A_{72}(p^m) = \mathrm{SL}_2(\mathbb{Z}[i]/(p^m))$. -/
 theorem lemma_A_4 {p : ℕ} (hp : Nat.Prime p) (hp5 : 5 ≤ p) (m : ℕ) (hm : 1 ≤ m)
     (g : SpecialLinearGroup (Fin 2) (ZiMod (p ^ m))) :
